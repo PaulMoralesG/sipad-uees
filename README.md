@@ -40,11 +40,50 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 
 ## Tecnología
 
-Propuesta: **Python + Django + PostgreSQL** (arquitectura MVC). Se confirma con el equipo antes del Sprint 2; la carpeta `src/` se llenará con la estructura base cuando se decida.
+**Python 3.12 + Django 5.2 (LTS) + PostgreSQL**, arquitectura MVC (en Django: modelos, vistas y plantillas). En desarrollo local se puede usar SQLite sin instalar nada más.
 
-## Base de datos (local)
+## Cómo ejecutar el proyecto (local)
 
 ```bash
-createdb sipad
-psql -d sipad -f db/schema.sql
+git clone https://github.com/PaulMoralesG/sipad-uees.git
+cd sipad-uees/src
+python -m venv .venv
+# Windows: .venv\Scripts\activate    ·    Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate                 # crea las tablas y los 6 roles
+python manage.py cargar_datos_demo       # datos de ejemplo (UEES, carreras, cursos, docentes, aulas)
+python manage.py createsuperuser         # tu usuario administrador
+python manage.py runserver               # abre http://127.0.0.1:8000
 ```
+
+- `http://127.0.0.1:8000/` → inicio de sesión y panel de módulos.
+- `http://127.0.0.1:8000/admin/` → mantenimiento de datos base (carreras, cursos, docentes, aulas, períodos, etc.).
+- Pruebas: `python manage.py test`.
+
+Para usar PostgreSQL define las variables `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. El archivo [`db/schema.sql`](db/schema.sql) es la referencia en SQL del modelo; las tablas reales las crean las migraciones de Django.
+
+## Estructura del código
+
+```
+src/
+├── config/            Configuración del proyecto (Alejandro)
+├── seguridad/         Login, roles y usuarios – HU01, HU02 (Christian)
+├── academico/         Datos base: estructura, cursos, períodos, docentes, aulas – HU03–HU06, HU08 (Cristian)
+├── disponibilidad/    Disponibilidad docente – HU07 (Edwin)
+├── demanda/           Demanda y paralelos – HU09 (Edwin)
+├── horarios/          Horarios y asignaciones; motor/ = generación y choques – HU10, HU11, HU16 (Carlos); vistas – HU12, HU13 (Steven)
+├── reportes/          Consultas, reportes e indicadores – HU14, HU15, HU20 (Steven)
+├── notificaciones/    Correos automáticos – HU18 (Wilson)
+├── auditoria/         Bitácora – HU19 (Wilson)
+└── templates/         Plantillas HTML con el diseño UEES
+```
+
+## Estado actual (estructura base, Sprint 2)
+
+| Listo | Pendiente (responsable) |
+| --- | --- |
+| Modelos de las 26 tablas del diagrama entidad-relación + migraciones | Pantallas propias de cada módulo |
+| 6 roles del sistema (grupos) | HU01: bloqueo tras 5 intentos y recuperación de contraseña (Christian) |
+| Inicio de sesión y panel de módulos con diseño UEES | HU10/HU11: motor de generación y detección de choques (Carlos) |
+| Mantenimiento de datos base en `/admin/` | HU07/HU09: registro de disponibilidad y carga de demanda desde Excel (Edwin) |
+| Función base de solapamiento de franjas + 9 pruebas | Reportes, notificaciones y bitácora automática (Steven, Wilson) |
