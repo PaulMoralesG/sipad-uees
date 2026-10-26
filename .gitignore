@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+# Django
+*.sqlite3
+media/
+staticfiles/
+# Entorno y secretos
+.env
+.env.*
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,45 @@
+# Cómo trabajamos con Git – Equipo Scrum 3
+
+Cada historia de usuario se programa en **su propia rama** y entra a `develop` solo mediante un **Pull Request** revisado. Así Jira y GitHub registran quién hizo cada parte (la profesora lo revisa).
+
+## Ramas
+
+| Rama | Para qué | Quién sube |
+| --- | --- | --- |
+| `main` | Versión estable, se actualiza al cierre de cada Sprint | Solo Paúl (Scrum Master) |
+| `develop` | Integración del trabajo del Sprint | Solo vía Pull Request |
+| `feature/SIPAD-XX-descripcion` | Tu historia de usuario | Tú |
+
+**La clave de Jira (`SIPAD-XX`) va siempre en el nombre de la rama.** Así la rama aparece sola dentro de la historia en Jira. La forma más fácil: abre tu historia en Jira → botón **Crear rama**.
+
+## Paso a paso
+
+```bash
+# 1. Clonar (solo la primera vez)
+git clone https://github.com/PaulMoralesG/sipad-uees.git
+cd sipad-uees
+
+# 2. Partir siempre de develop actualizado
+git checkout develop
+git pull
+
+# 3. Crear tu rama con la clave de tu historia
+git checkout -b feature/SIPAD-23-login
+
+# 4. Trabajar y guardar cambios (la clave al inicio del mensaje)
+git add .
+git commit -m "SIPAD-23 crea formulario de login"
+git push -u origin feature/SIPAD-23-login
+```
+
+5. En GitHub abre un **Pull Request** de tu rama hacia `develop`, con título `SIPAD-23 Iniciar sesión`.
+6. **Wilson** (QA) lo prueba y comenta; **Paúl** lo aprueba e integra.
+7. En Jira mueve tu historia: **En curso** al crear la rama → **In Review** al abrir el PR → **Listo** al integrarse.
+
+## Reglas
+
+- Nunca subas directo a `main` ni a `develop`.
+- Un Pull Request = una historia.
+- Commits pequeños y frecuentes, cada uno con la clave `SIPAD-XX`.
+- No subas contraseñas, `.env` ni archivos de la base de datos local.
+- Dudas en el grupo de WhatsApp; avances siempre en Jira y GitHub.
