@@ -1,6 +1,6 @@
 """Horarios y asignaciones (HU10–HU13, HU16).
 
-Motor de generación y validación de choques: Carlos Cabrera (horarios/motor/).
+Motor de generación y validación de choques: Wilson Muñoz (horarios/motor/).
 Vistas de calendario, aprobación y publicación: Steven Montenegro.
 """
 from django.core.exceptions import ValidationError

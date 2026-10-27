@@ -1,6 +1,6 @@
 """Motor de generación de horarios (HU10) y validación de choques (HU11).
 
-Responsable: Carlos Cabrera. Rama sugerida: feature/SIPAD-32-generar-horario y
+Responsable: Wilson Muñoz. Rama sugerida: feature/SIPAD-32-generar-horario y
 feature/SIPAD-33-choques-horario.
 
 Este paquete solo trae la función base de solapamiento para que el equipo parta

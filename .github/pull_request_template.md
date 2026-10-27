@@ -12,5 +12,5 @@ SIPAD-XX – <nombre de la historia>
 - [ ] 
 
 ## Revisión
-- [ ] Revisado y probado por otro integrante del equipo
+- [ ] Probado por QA (Carlos)
 - [ ] Aprobado por el Scrum Master (Paúl)

@@ -1,4 +1,4 @@
-"""Bitácora de auditoría (HU19, RF16). Responsable: Wilson Muñoz."""
+"""Bitácora de auditoría (HU19, RF16). Responsable: por asignar."""
 from django.conf import settings
 from django.db import models
 

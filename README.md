@@ -23,11 +23,11 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Paúl Morales | Scrum Master | Aprobación e integración de PR; consolida la documentación | — |
 | Edwin Baque | Product Owner | HU07, HU09 | `src/disponibilidad`, `src/demanda` |
 | Alejandro Salgado | Arquitectura y BD | Estructura base y modelos | `src/config`, `db/` |
-| Carlos Cabrera | Backend – motor de horarios | HU10, HU11, HU16 | `src/horarios/motor` |
+| Carlos Cabrera | QA y pruebas | Plan de pruebas y revisión de PR | `tests/` |
 | Christian Cela | Backend – API e integración | HU01, HU02, HU17 | `src/seguridad`, `src/api` |
 | Cristian Mejía | Frontend | HU03, HU04, HU05, HU06, HU08 | `src/academico` |
 | Steven Montenegro | Frontend y UX | HU12, HU13, HU14, HU15, HU20 | `src/horarios/vistas`, `src/reportes` |
-| Wilson Muñoz | Backend – notificaciones y auditoría; apoyo al motor de horarios | HU18, HU19 | `src/notificaciones`, `src/auditoria`, `src/horarios/motor` (apoyo) |
+| Wilson Muñoz | Backend – motor de horarios | HU10, HU11, HU16 | `src/horarios/motor` |
 
 ## Calendario
 
@@ -71,10 +71,10 @@ src/
 ├── academico/         Datos base: estructura, cursos, períodos, docentes, aulas – HU03–HU06, HU08 (Cristian)
 ├── disponibilidad/    Disponibilidad docente – HU07 (Edwin)
 ├── demanda/           Demanda y paralelos – HU09 (Edwin)
-├── horarios/          Horarios y asignaciones; motor/ = generación y choques – HU10, HU11, HU16 (Carlos); vistas – HU12, HU13 (Steven)
+├── horarios/          Horarios y asignaciones; motor/ = generación y choques – HU10, HU11, HU16 (Wilson); vistas – HU12, HU13 (Steven)
 ├── reportes/          Consultas, reportes e indicadores – HU14, HU15, HU20 (Steven)
-├── notificaciones/    Correos automáticos – HU18 (Wilson)
-├── auditoria/         Bitácora – HU19 (Wilson)
+├── notificaciones/    Correos automáticos – HU18 (por asignar)
+├── auditoria/         Bitácora – HU19 (por asignar)
 └── templates/         Plantillas HTML con el diseño UEES
 ```
 
@@ -84,6 +84,6 @@ src/
 | --- | --- |
 | Modelos de las 26 tablas del diagrama entidad-relación + migraciones | Pantallas propias de cada módulo |
 | 6 roles del sistema (grupos) | HU01: bloqueo tras 5 intentos y recuperación de contraseña (Christian) |
-| Inicio de sesión y panel de módulos con diseño UEES | HU10/HU11: motor de generación y detección de choques (Carlos) |
+| Inicio de sesión y panel de módulos con diseño UEES | HU10/HU11: motor de generación y detección de choques (Wilson) |
 | Mantenimiento de datos base en `/admin/` | HU07/HU09: registro de disponibilidad y carga de demanda desde Excel (Edwin) |
-| Función base de solapamiento de franjas + 9 pruebas | Reportes, notificaciones y bitácora automática (Steven, Wilson) |
+| Función base de solapamiento de franjas + 9 pruebas | Reportes (Steven); notificaciones y bitácora automática (por asignar) |
