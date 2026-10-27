@@ -62,6 +62,34 @@ python manage.py runserver               # abre http://127.0.0.1:8000
 
 Para usar PostgreSQL define las variables `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. El archivo [`db/schema.sql`](db/schema.sql) es la referencia en SQL del modelo; las tablas reales las crean las migraciones de Django.
 
+## Base de datos compartida del equipo (PostgreSQL en la nube)
+
+Creada por Wilson Muñoz el 27/10/2026 en databaseasp.net (servidor en la UE). Es la base común para las pruebas integradas y la demostración; para programar en tu computadora sigue usando SQLite.
+
+| Dato | Valor |
+| --- | --- |
+| Servidor (acceso remoto) | `db76299.public.databaseasp.net` |
+| Servidor (solo desde un sitio alojado en el mismo proveedor) | `db76299.databaseasp.net` |
+| Puerto | `5432` |
+| Usuario | `db76299` |
+| Base de datos | `db76299` |
+| Contraseña | **No se publica aquí.** Pídela por interno a Wilson o a Paúl. |
+
+Para conectar Django a esta base, define las variables antes de ejecutar `manage.py`:
+
+```bash
+# Windows (PowerShell)
+$env:SIPAD_DB_NAME="db76299"; $env:SIPAD_DB_USER="db76299"; $env:SIPAD_DB_HOST="db76299.public.databaseasp.net"; $env:SIPAD_DB_PORT="5432"; $env:SIPAD_DB_PASSWORD="<contraseña>"
+# Linux / Mac
+export SIPAD_DB_NAME=db76299 SIPAD_DB_USER=db76299 SIPAD_DB_HOST=db76299.public.databaseasp.net SIPAD_DB_PORT=5432 SIPAD_DB_PASSWORD='<contraseña>'
+```
+
+Reglas para no dañar la base compartida:
+
+- **Nunca** subas la contraseña al repositorio (ni en código ni en commits). El archivo `.env` ya está ignorado por Git.
+- Las migraciones (`python manage.py migrate`) sobre esta base las ejecuta **solo Alejandro** (responsable del modelo de datos), después de integrar los cambios en `develop`.
+- Para ver los datos puedes usar pgAdmin o DBeaver con los datos de la tabla.
+
 ## Estructura del código
 
 ```
