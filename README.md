@@ -23,11 +23,11 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Paúl Morales | Scrum Master | Aprobación e integración de PR; consolida la documentación | — |
 | Edwin Baque | Product Owner | HU07, HU09 | `src/disponibilidad`, `src/demanda` |
 | Alejandro Salgado | Arquitectura y BD | Estructura base y modelos | `src/config`, `db/` |
-| Carlos Cabrera | QA y pruebas | Plan de pruebas y revisión de PR | `tests/` |
+| Wilson Muñoz | Backend – motor de horarios | HU10, HU11, HU16 | `src/horarios/motor` |
 | Christian Cela | Backend – API e integración | HU01, HU02, HU17 | `src/seguridad`, `src/api` |
 | Cristian Mejía | Frontend | HU03, HU04, HU05, HU06, HU08 | `src/academico` |
 | Steven Montenegro | Frontend y UX | HU12, HU13, HU14, HU15, HU20 | `src/horarios/vistas`, `src/reportes` |
-| Wilson Muñoz | Backend – motor de horarios | HU10, HU11, HU16 | `src/horarios/motor` |
+| Carlos Cabrera | QA y pruebas | Plan de pruebas y revisión de PR | `tests/` |
 
 ## Calendario
 
