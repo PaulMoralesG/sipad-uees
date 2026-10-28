@@ -90,6 +90,25 @@ Reglas para no dañar la base compartida:
 - Las migraciones (`python manage.py migrate`) sobre esta base las ejecuta **solo Alejandro** (responsable del modelo de datos), después de integrar los cambios en `develop`.
 - Para ver los datos puedes usar pgAdmin o DBeaver con los datos de la tabla.
 
+## Publicación (despliegue) en PythonAnywhere
+
+Creado por Wilson Muñoz el 28/10/2026 para publicar la aplicación Django (API REST y pantallas) y presentarla al final del proyecto.
+
+| Dato | Valor |
+| --- | --- |
+| Proveedor | PythonAnywhere – https://www.pythonanywhere.com/login/ |
+| Vigencia | 1 mes; se renueva un mes adicional si hace falta para la entrega final |
+| Usuario y contraseña | **No se publican aquí.** Los tiene Wilson (enviados por correo al Scrum Master). |
+
+Pasos previstos para el despliegue (Sprint 4):
+
+1. Clonar la rama `main` en la consola Bash de PythonAnywhere y crear el entorno virtual con `pip install -r src/requirements.txt`.
+2. Configurar la aplicación web (WSGI) apuntando a `src/config/wsgi.py`.
+3. Definir las variables `SIPAD_SECRET_KEY`, `SIPAD_DEBUG=False`, `SIPAD_ALLOWED_HOSTS` y las `SIPAD_DB_*` en el archivo WSGI o en el entorno, nunca en el repositorio.
+4. Ejecutar `python manage.py migrate` y `collectstatic`.
+
+> **Verificar antes del Sprint 4:** las cuentas gratuitas de PythonAnywhere restringen las conexiones salientes, por lo que podrían no conectarse a la base PostgreSQL externa (databaseasp.net). Probar la conexión al inicio; si falla, usar el plan pagado o la base que ofrece el mismo proveedor.
+
 ## Estructura del código
 
 ```
