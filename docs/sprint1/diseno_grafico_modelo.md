@@ -522,3 +522,39 @@ node docs/sprint1/generar_modelos.mjs
 ```
 
 El generador soporta exclusivamente los nodos, flujos y relaciones ER utilizados en este documento; si se incorpora otra sintaxis Mermaid debe ampliarse su interpretación. Las cardinalidades se imprimen como 1, 0..1 y 0..N en los SVG, equivalentes a las marcas de los bloques Mermaid. La generación se ejecutó para las 13 vistas sin errores. Se contrastó la cobertura de las vistas ER con las 26 tablas, 116 atributos y 35 FK del SQL de referencia.
+
+## 8. Correspondencia con Django y base de datos compartida
+
+La existencia de un servidor PostgreSQL compartido no modifica las entidades del dominio. Sí requiere distinguir el esquema lógico de referencia de la estructura física creada por las migraciones. Se revisaron `src/academico/models.py`, `src/academico/migrations/0001_initial.py`, `src/horarios/models.py`, `src/seguridad/models.py` y `src/config/settings.py` en develop. El PDF de contexto actualizado tiene 29 páginas y conserva el diseño de entidades; sus cambios se concentran en la organización del equipo.
+
+### 8.1 Diferencias verificadas en el código
+
+| Referencia lógica de este anexo y db/schema.sql | Implementación Django revisada |
+|---|---|
+| institucion.id_institucion | Institucion utiliza `id` automático; sin db_table explícito, la tabla esperada es academico_institucion. |
+| docente_valor_hora con PK (id_docente, id_periodo) | DocenteValorHora tiene PK `id` BigAutoField; la combinación docente/período se protege con unique_together. Es una clave candidata única, no la PK física. |
+| plan_estudio_curso con PK compuesta | PlanEstudioCurso tiene `id` y unique_together (plan, curso). |
+| docente_curso con PK compuesta | DocenteCurso tiene `id` y unique_together (docente, curso). |
+| docente_campus y recurso_tipo_uso | Se crean mediante ManyToManyField; sus nombres físicos y columnas los determina Django, no el SQL ilustrativo. |
+| usuario, rol y usuario_rol | seguridad/models.py no declara estas tablas; no debe inferirse su existencia física a partir del diagrama lógico. Se debe contrastar la seguridad con las tablas de autenticación y grupos del proyecto y sus migraciones. |
+
+Las cardinalidades del diseño no obligan a sustituir las PK automáticas de Django. Se debe mantener una única vía de creación de tablas mediante migraciones y evitar ejecutar el SQL ilustrativo encima de una base ya migrada. La cifra de 26 tablas de este anexo corresponde al esquema SQL de referencia, no a un inventario certificado del servidor: Django puede añadir tablas de autenticación, sesiones, administración, migraciones y relaciones automáticas.
+
+### 8.2 Ajustes técnicos identificados para una implementación posterior
+
+| Punto revisado | Ajuste recomendado |
+|---|---|
+| Jornada y PeriodoAcademico | Sus comparaciones de horas/fechas están en clean(); incorporar CheckConstraint mediante una migración nueva si se exige integridad también desde importadores, ORM y SQL directo. |
+| AsignacionHorario | La validación de hora inicial menor que final está en clean(); reforzar con una restricción de BD. La compatibilidad de período/carrera/campus y los choques requieren validación del motor. |
+| DocenteValorHora.valor_hora | El modelo permite DecimalField sin mínimo explícito; alinear con el CHECK valor_hora >= 0 del SQL de referencia mediante validador y restricción de BD. |
+| Conexión PostgreSQL | settings.py obtiene credenciales desde variables de entorno y no fija OPTIONS de SSL. Confirmar los requisitos TLS del proveedor y configurar explícitamente la política admitida antes de usar el endpoint público desde otros entornos. |
+
+`clean()` no se ejecuta automáticamente por llamar a `save()`; por ello, una validación de formulario no sustituye una restricción de base de datos. Las nuevas restricciones deben aplicarse después de revisar y sanear los datos que pudieran incumplirlas, sin editar migraciones iniciales ya utilizadas.
+
+### 8.3 Límite de la comprobación remota
+
+El intento de conexión de solo lectura no llegó a PostgreSQL: el entorno no pudo resolver el hostname público proporcionado. No se ejecutaron consultas de catálogo, pruebas de autenticación ni cambios sobre el servidor. La captura acredita que el acceso remoto está habilitado, pero no demuestra qué tablas o migraciones se han aplicado.
+
+Antes de migrar la base compartida, falta verificar con acceso efectivo: inventario de tablas, django_migrations, restricciones existentes, datos incompatibles y respaldo recuperable. La comprobación se limita a estructura y agregados de integridad; no requiere extraer datos personales. Las credenciales suministradas no forman parte del anexo ni deben incluirse en el repositorio o en Jira.
+
+Referencias técnicas: [validación de modelos Django 5.2](https://docs.djangoproject.com/en/5.2/ref/models/instances/#validating-objects) y [nombres físicos de tablas](https://docs.djangoproject.com/en/5.2/ref/models/options/#table-names).
