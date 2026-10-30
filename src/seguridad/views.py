@@ -12,7 +12,7 @@ MODULOS = [
     ("Demanda académica", "Paralelos a abrir por curso", "/admin/demanda/", "Edwin Baque"),
     ("Horarios", "Generación, choques, aprobación y publicación", "/admin/horarios/", "Wilson Muñoz / Steven Montenegro"),
     ("Reportes", "Carga horaria, costos e indicadores", "#", "Steven Montenegro"),
-    ("Auditoría", "Bitácora de cambios", "/admin/auditoria/", "Por asignar"),
+    ("Auditoría", "Bitácora de cambios", "/admin/auditoria/", "Christian Cela"),
 ]
 
 
