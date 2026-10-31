@@ -27,7 +27,6 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Christian Cela | Backend – API e integración | HU01, HU02, HU17, HU19 | `src/seguridad`, `src/api`, `src/auditoria` |
 | Cristian Mejía | Frontend | HU03, HU04, HU05, HU06, HU08 | `src/academico` |
 | Steven Montenegro | Frontend y UX | HU12, HU13, HU14, HU15, HU20 | `src/horarios/vistas`, `src/reportes` |
-| Carlos Cabrera | Sin integrarse al equipo (situación informada a la docente el 31/10) | — | — |
 
 ## Calendario
 
