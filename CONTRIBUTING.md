@@ -12,6 +12,13 @@ Cada historia de usuario se programa en **su propia rama** y entra a `develop` s
 
 **La clave de Jira (`SIPAD-XX`) va siempre en el nombre de la rama.** Así la rama aparece sola dentro de la historia en Jira. La forma más fácil: abre tu historia en Jira → botón **Crear rama**.
 
+**Nombre de la rama:** empieza con `feature/`, lleva la clave de Jira y una descripción corta **sin tildes, sin ñ, sin espacios y sin guiones largos (–)**: solo letras minúsculas, números y guiones normales (`-`). Si creas la rama desde Jira, **edita el nombre antes de confirmar**, porque Jira copia el título de la tarea con sus tildes y GitHub lo marca con el aviso de "caracteres ocultos".
+
+| ✅ Correcto | ❌ Evitar |
+| --- | --- |
+| `feature/SIPAD-20-revisar-hu11-hu20` | `SIPAD-20-Revisar-historias-HU11–HU20-y-criterios-de-aceptación` |
+| `feature/SIPAD-23-login` | `feature/SIPAD-23 Iniciar sesión` |
+
 ## Paso a paso
 
 ```bash
