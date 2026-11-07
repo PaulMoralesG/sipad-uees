@@ -50,3 +50,4 @@ git push -u origin feature/SIPAD-23-login
 - Commits pequeños y frecuentes, cada uno con la clave `SIPAD-XX`.
 - No subas contraseñas, `.env` ni archivos de la base de datos local.
 - Dudas en el grupo de WhatsApp; avances siempre en Jira y GitHub.
+- Los diagramas siguen la notación UML de la [Guía UML](docs/guia_uml.md) (visibilidad, tipos, multiplicidades, nombres de asociación y tipo de relación).
