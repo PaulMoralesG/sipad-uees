@@ -12,6 +12,11 @@ Todos los diagramas del proyecto (Documento Visión y documentos de cada Sprint)
 
 ## Diagrama de clases (Sprint 2)
 
+- Se elabora en **draw.io** (como el ejemplo de clase) y se suben al repo el archivo `.drawio` y el PNG exportado.
+- Cada clase tiene **tres compartimentos**: nombre, atributos y métodos (al menos un método por clase).
+- Las clases catálogo (Jornada, TipoUso, Rol) van como clases propias relacionadas por su id.
+- Se usa una sola notación de cardinalidad en todo el diagrama: `1`, `0..*`, `1..*`.
+
 | Elemento | Qué debe tener | Ejemplo en SIPAD |
 | --- | --- | --- |
 | Nombre | Sustantivo en singular, mayúscula inicial | `Docente`, `Horario` |
