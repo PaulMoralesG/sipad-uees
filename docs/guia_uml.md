@@ -1,4 +1,4 @@
-# Guía UML para los diagramas de SIPAD
+# Guía UML y de wireframes de SIPAD
 
 Todos los diagramas del proyecto (Documento Visión y documentos de cada Sprint) siguen la notación UML revisada en tutoría. Antes de subir un diagrama, revisa esta lista.
 
@@ -31,6 +31,26 @@ Todos los diagramas del proyecto (Documento Visión y documentos de cada Sprint)
 | Dependencia (- - ->) | Una clase usa a otra temporalmente | MotorGeneracion - - -> DisponibilidadDocente |
 | Clase asociación | Relación muchos a muchos con datos propios | `DocenteCurso`, `PlanEstudioCurso` |
 | Paquetes | Agrupar clases por módulo | Seguridad, Académico, Planificación, Reportes |
+
+## Wireframes de pantallas (Sprint 2)
+
+Bocetos de baja fidelidad de cada pantalla, antes de programar (la programación inicia en el Sprint 3).
+
+- Herramienta: **Balsamiq** o **draw.io** (formas *Mockups*).
+- Cada HU tiene su wireframe en **versión web y móvil**, usando la plantilla base de SIPAD-48 (cabecera, menú, colores UEES).
+- Debe reflejar los criterios de aceptación de la HU (campos, botones, mensajes de error).
+- Archivos: `docs/sprint2/wireframes/HU0X_web.png`, `HU0X_movil.png` y el archivo editable (`.bmpr` o `.drawio`).
+- Lo aprueba el PO (Edwin) y lo revisa QA (Alejandro) en el Pull Request.
+
+| HU | Pantalla | Responsable |
+| --- | --- | --- |
+| HU01 | Iniciar sesión | Christian Cela |
+| HU02 | Usuarios y roles | Christian Cela |
+| HU03 | Estructura institucional | Cristian Mejía |
+| HU04 | Planes de estudio y cursos | Cristian Mejía |
+| HU05 | Período y jornadas | Steven |
+| HU06 | Docentes | Edwin |
+| — | Plantilla base, calendario y consulta de horarios (SIPAD-48) | Steven |
 
 ## Coherencia entre artefactos
 
