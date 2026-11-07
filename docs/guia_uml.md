@@ -41,6 +41,7 @@ Bocetos de baja fidelidad de cada pantalla, antes de programar (la programación
 - Debe reflejar los criterios de aceptación de la HU (campos, botones, mensajes de error).
 - Archivos: `docs/sprint2/wireframes/HU0X_web.png`, `HU0X_movil.png` y el archivo editable (`.bmpr` o `.drawio`).
 - Lo aprueba el PO (Edwin) y lo revisa QA (Alejandro) en el Pull Request.
+- **Fechas:** guía de estilo y plantilla base el 09/11; wireframes y diagrama de clases el 12/11; revisión PO/QA el 13/11; **presentación en la tutoría del sábado 14/11**.
 
 | HU | Pantalla | Responsable |
 | --- | --- | --- |
@@ -51,6 +52,21 @@ Bocetos de baja fidelidad de cada pantalla, antes de programar (la programación
 | HU05 | Período y jornadas | Steven |
 | HU06 | Docentes | Edwin |
 | — | Plantilla base, calendario y consulta de horarios (SIPAD-48) | Steven |
+
+## Guía de estilo de interfaz
+
+Todo lo que se define en los wireframes es un **compromiso**: la docente lo verificará en el sistema programado (semanas 5 a 8). Por eso se eligen reglas simples, iguales en todas las pantallas y fáciles de implementar con Bootstrap.
+
+| Elemento | Regla |
+| --- | --- |
+| Colores | Vino UEES `#791632` (principal), blanco (fondo), verde (éxito), rojo (error/alerta) |
+| Botones | Misma forma y tamaño en todo el sistema; acción principal a la derecha (Guardar), secundaria a la izquierda (Cancelar) |
+| Ventanas modales | Se cierran con la X, con Cancelar o con clic fuera; en todos los casos **no se guarda nada** |
+| Eliminar | Siempre pide confirmación |
+| Mensajes | Éxito en verde, error en rojo, debajo del campo o en la parte superior |
+| Navegación | Menú lateral igual en todas las páginas; en móvil, menú hamburguesa |
+
+La define Steven en SIPAD-48 y todos la usan en sus wireframes. Cualquier cambio se acuerda en el grupo antes de aplicarlo.
 
 ## Coherencia entre artefactos
 
