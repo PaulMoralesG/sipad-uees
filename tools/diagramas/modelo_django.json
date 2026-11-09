@@ -1,0 +1,1437 @@
+[
+  {
+    "name": "Institucion",
+    "app": "academico",
+    "table": "academico_institucion",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "ruc",
+        "column": "ruc",
+        "type": "CharField",
+        "null": true,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "direccion",
+        "column": "direccion",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Facultad",
+    "app": "academico",
+    "table": "academico_facultad",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "institucion",
+        "column": "institucion_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Institucion",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Departamento",
+    "app": "academico",
+    "table": "academico_departamento",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "facultad",
+        "column": "facultad_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Facultad",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Carrera",
+    "app": "academico",
+    "table": "academico_carrera",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "facultad",
+        "column": "facultad_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Facultad",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "modalidad",
+        "column": "modalidad",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Campus",
+    "app": "academico",
+    "table": "academico_campus",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "institucion",
+        "column": "institucion_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Institucion",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "ciudad",
+        "column": "ciudad",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Curso",
+    "app": "academico",
+    "table": "academico_curso",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "creditos",
+        "column": "creditos",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "horas_teoria",
+        "column": "horas_teoria",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "horas_practica",
+        "column": "horas_practica",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "horas_laboratorio",
+        "column": "horas_laboratorio",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "PlanEstudio",
+    "app": "academico",
+    "table": "academico_planestudio",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "carrera",
+        "column": "carrera_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Carrera",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "anio_vigencia",
+        "column": "anio_vigencia",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "estado",
+        "column": "estado",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "PlanEstudioCurso",
+    "app": "academico",
+    "table": "academico_planestudiocurso",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "plan",
+        "column": "plan_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "PlanEstudio",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "curso",
+        "column": "curso_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Curso",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "nivel",
+        "column": "nivel",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [
+      [
+        "plan",
+        "curso"
+      ]
+    ],
+    "methods": [],
+    "auto_created": false
+  },
+  {
+    "name": "Jornada",
+    "app": "academico",
+    "table": "academico_jornada",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "hora_inicio",
+        "column": "hora_inicio",
+        "type": "TimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "hora_fin",
+        "column": "hora_fin",
+        "type": "TimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__",
+      "clean"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "PeriodoAcademico",
+    "app": "academico",
+    "table": "academico_periodoacademico",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "fecha_inicio",
+        "column": "fecha_inicio",
+        "type": "DateField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "fecha_fin",
+        "column": "fecha_fin",
+        "type": "DateField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "fecha_limite_disponibilidad",
+        "column": "fecha_limite_disponibilidad",
+        "type": "DateField",
+        "null": true,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "estado",
+        "column": "estado",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__",
+      "clean"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Docente",
+    "app": "academico",
+    "table": "academico_docente",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "departamento",
+        "column": "departamento_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Departamento",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "cedula",
+        "column": "cedula",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "nombres",
+        "column": "nombres",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "email",
+        "column": "email",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "tipo_contrato",
+        "column": "tipo_contrato",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "carga_maxima",
+        "column": "carga_maxima",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "DocenteCurso",
+    "app": "academico",
+    "table": "academico_docentecurso",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "docente",
+        "column": "docente_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Docente",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "curso",
+        "column": "curso_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Curso",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "prioridad",
+        "column": "prioridad",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [
+      [
+        "docente",
+        "curso"
+      ]
+    ],
+    "methods": [],
+    "auto_created": false
+  },
+  {
+    "name": "DocenteValorHora",
+    "app": "academico",
+    "table": "academico_docentevalorhora",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "docente",
+        "column": "docente_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Docente",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "periodo",
+        "column": "periodo_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "PeriodoAcademico",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "valor_hora",
+        "column": "valor_hora",
+        "type": "DecimalField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "evaluacion",
+        "column": "evaluacion",
+        "type": "DecimalField",
+        "null": true,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [
+      [
+        "docente",
+        "periodo"
+      ]
+    ],
+    "methods": [],
+    "auto_created": false
+  },
+  {
+    "name": "TipoUso",
+    "app": "academico",
+    "table": "academico_tipouso",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "nombre",
+        "column": "nombre",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Recurso",
+    "app": "academico",
+    "table": "academico_recurso",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "campus",
+        "column": "campus_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Campus",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "capacidad",
+        "column": "capacidad",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [
+      [
+        "campus",
+        "codigo"
+      ]
+    ],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "DisponibilidadDocente",
+    "app": "disponibilidad",
+    "table": "disponibilidad_disponibilidaddocente",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "docente",
+        "column": "docente_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Docente",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "periodo",
+        "column": "periodo_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "PeriodoAcademico",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "dia_semana",
+        "column": "dia_semana",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "hora_inicio",
+        "column": "hora_inicio",
+        "type": "TimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "hora_fin",
+        "column": "hora_fin",
+        "type": "TimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__",
+      "clean"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Demanda",
+    "app": "demanda",
+    "table": "demanda_demanda",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "periodo",
+        "column": "periodo_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "PeriodoAcademico",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "curso",
+        "column": "curso_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Curso",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "carrera",
+        "column": "carrera_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Carrera",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "jornada",
+        "column": "jornada_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Jornada",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "campus",
+        "column": "campus_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Campus",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "num_paralelos",
+        "column": "num_paralelos",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "cupo",
+        "column": "cupo",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Paralelo",
+    "app": "demanda",
+    "table": "demanda_paralelo",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "demanda",
+        "column": "demanda_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Demanda",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "codigo",
+        "column": "codigo",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "cupo",
+        "column": "cupo",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Horario",
+    "app": "horarios",
+    "table": "horarios_horario",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "periodo",
+        "column": "periodo_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "PeriodoAcademico",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "carrera",
+        "column": "carrera_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Carrera",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "version",
+        "column": "version",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "estado",
+        "column": "estado",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "observacion",
+        "column": "observacion",
+        "type": "TextField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [
+      [
+        "periodo",
+        "carrera",
+        "version"
+      ]
+    ],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "AsignacionHorario",
+    "app": "horarios",
+    "table": "horarios_asignacionhorario",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "horario",
+        "column": "horario_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Horario",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "paralelo",
+        "column": "paralelo_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Paralelo",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "docente",
+        "column": "docente_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Docente",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "recurso",
+        "column": "recurso_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Recurso",
+        "on_delete": "PROTECT"
+      },
+      {
+        "name": "dia_semana",
+        "column": "dia_semana",
+        "type": "PositiveSmallIntegerField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "hora_inicio",
+        "column": "hora_inicio",
+        "type": "TimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "hora_fin",
+        "column": "hora_fin",
+        "type": "TimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__",
+      "clean"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "Auditoria",
+    "app": "auditoria",
+    "table": "auditoria_auditoria",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "usuario",
+        "column": "usuario_id",
+        "type": "ForeignKey",
+        "null": true,
+        "pk": false,
+        "unique": false,
+        "target": "User",
+        "on_delete": "SET_NULL"
+      },
+      {
+        "name": "fecha_hora",
+        "column": "fecha_hora",
+        "type": "DateTimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "entidad",
+        "column": "entidad",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "accion",
+        "column": "accion",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "detalle",
+        "column": "detalle",
+        "type": "TextField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "User",
+    "app": "auth",
+    "table": "auth_user",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "AutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "password",
+        "column": "password",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "last_login",
+        "column": "last_login",
+        "type": "DateTimeField",
+        "null": true,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "is_superuser",
+        "column": "is_superuser",
+        "type": "BooleanField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "username",
+        "column": "username",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      },
+      {
+        "name": "first_name",
+        "column": "first_name",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "last_name",
+        "column": "last_name",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "email",
+        "column": "email",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "is_staff",
+        "column": "is_staff",
+        "type": "BooleanField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "is_active",
+        "column": "is_active",
+        "type": "BooleanField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      },
+      {
+        "name": "date_joined",
+        "column": "date_joined",
+        "type": "DateTimeField",
+        "null": false,
+        "pk": false,
+        "unique": false
+      }
+    ],
+    "unique_together": [],
+    "methods": [],
+    "auto_created": false
+  },
+  {
+    "name": "Group",
+    "app": "auth",
+    "table": "auth_group",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "AutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "name",
+        "column": "name",
+        "type": "CharField",
+        "null": false,
+        "pk": false,
+        "unique": true
+      }
+    ],
+    "unique_together": [],
+    "methods": [
+      "__str__"
+    ],
+    "auto_created": false
+  },
+  {
+    "name": "User_groups",
+    "app": "auth",
+    "table": "auth_user_groups",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "AutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "user",
+        "column": "user_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "User",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "group",
+        "column": "group_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Group",
+        "on_delete": "CASCADE"
+      }
+    ],
+    "unique_together": [
+      [
+        "user",
+        "group"
+      ]
+    ],
+    "methods": [],
+    "auto_created": true
+  },
+  {
+    "name": "Docente_campus",
+    "app": "academico",
+    "table": "academico_docente_campus",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "docente",
+        "column": "docente_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Docente",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "campus",
+        "column": "campus_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Campus",
+        "on_delete": "CASCADE"
+      }
+    ],
+    "unique_together": [
+      [
+        "docente",
+        "campus"
+      ]
+    ],
+    "methods": [],
+    "auto_created": true
+  },
+  {
+    "name": "Recurso_tipos_uso",
+    "app": "academico",
+    "table": "academico_recurso_tipos_uso",
+    "fields": [
+      {
+        "name": "id",
+        "column": "id",
+        "type": "BigAutoField",
+        "null": false,
+        "pk": true,
+        "unique": true
+      },
+      {
+        "name": "recurso",
+        "column": "recurso_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "Recurso",
+        "on_delete": "CASCADE"
+      },
+      {
+        "name": "tipouso",
+        "column": "tipouso_id",
+        "type": "ForeignKey",
+        "null": false,
+        "pk": false,
+        "unique": false,
+        "target": "TipoUso",
+        "on_delete": "CASCADE"
+      }
+    ],
+    "unique_together": [
+      [
+        "recurso",
+        "tipouso"
+      ]
+    ],
+    "methods": [],
+    "auto_created": true
+  }
+]
