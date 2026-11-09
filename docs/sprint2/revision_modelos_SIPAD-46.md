@@ -6,19 +6,40 @@
 
 Se revisaron los modelos de `src/academico`, `disponibilidad`, `demanda`, `horarios`, `seguridad` y `auditoria`, sus migraciones, el esquema SQL de referencia y el diagrama anterior. La estructura Django supera las nueve pruebas existentes y no presenta migraciones pendientes de generar. Esto valida la base actual; no acredita la implementación completa de las historias.
 
-La entrega incluye el [diagrama de clases editable](diagrama_clases.drawio), el [E-R editable](diagrama_entidad_relacion.drawio), sus vistas PNG/SVG por módulo y el [índice de diagramas](README.md). El PNG anterior se sustituye por un índice visual; las vistas individuales conservan la legibilidad para el documento y la exposición. El material histórico de Sprint 1 se conserva para que Paúl integre la revisión al documento del examen.
+La entrega incluye el [diagrama de clases editable](diagrama_clases.drawio), el [E-R editable](diagrama_entidad_relacion.drawio), una [vista general UML](diagramas/clases_00_general.png) y vistas PNG por módulo. Los índices visuales permiten ubicar los detalles; las vistas individuales conservan la legibilidad para el documento y la exposición. El material histórico de Sprint 1 se conserva para que Paúl integre la revisión al documento del examen.
 
 El E-R recoge **26 tablas seleccionadas** de la implementación: 21 modelos del negocio, `auth_user`, `auth_group`, `auth_user_groups` y las dos tablas M:N automáticas del dominio. No es el inventario completo de Django: se omiten tablas internas de sesiones, permisos, content types y log del administrador. Los tipos indicados son tipos de campo Django, no un DDL PostgreSQL ejecutable.
 
 ## Convenciones UML
 
-- Clases completas: nombre, atributos con visibilidad/tipo y operaciones con retorno. `save(...)` se identifica como operación heredada; `horas_semanales` es una propiedad, no una operación invocable.
+- Clases completas: nombre, atributos con visibilidad/tipo y operaciones con retorno. Cada clase principal incluye operaciones de negocio con la etiqueta `{propuesto}`: son contratos del diseño para la implementación futura. `save(...)` se identifica como operación heredada; `horas_semanales` es una propiedad, no una operación invocable.
 - Las cajas grises son referencias a la misma clase detallada en otra vista, sin duplicar entidades.
-- Las asociaciones muestran el nombre del campo y multiplicidad en ambos extremos. Una FK obligatoria corresponde a `1` en el padre y `0..*` en los hijos; `Auditoria.usuario` permite `0..1`.
+- Las asociaciones UML usan los verbos de la Figura 3 (`docs/sprint1/modelo_dominio.png`): tiene, ofrece, incluye, registra, dicta, genera, contiene, etc. Para las relaciones adicionales se usan verbos del dominio, como determina o identifica actor. El E-R conserva los nombres de FK para el trabajo técnico. Una FK obligatoria corresponde a `1` en el padre y `0..*` en los hijos; `Auditoria.usuario` permite `0..1`.
 - Composición en `Demanda`–`Paralelo` y `Horario`–`AsignacionHorario`: coincide con el ciclo de vida y `CASCADE` de la parte. No todo `CASCADE` se interpreta automáticamente como composición.
 - Agregación compartida en `PlanEstudio`–`Curso` y `Recurso`–`TipoUso`: los catálogos pueden existir independientemente. Las cardinalidades M:N se materializan mediante tablas intermedias.
 - `PlanEstudioCurso` y `DocenteCurso` se dibujan como **clases de asociación**, con línea discontinua hasta el vínculo entre sus extremos. En el E-R se muestran sus FK y claves únicas reales.
 - La vista 09 contiene exclusivamente diseño propuesto: especializaciones conceptuales de Usuario por rol y dependencia de `MotorGeneracion` respecto de disponibilidad y horario. Esas subclases y ese servicio no existen aún en Python. El rol docente no es la entidad académica `Docente`.
+
+## Ajustes para el examen y navegación
+
+La primera página del draw.io es **00 · Vista general**, con las 31 clases y todas las relaciones de las nueve vistas de detalle. Solo muestra nombres para facilitar la exposición. Conserva multiplicidades, clases de asociación, composición, agregación, herencia y dependencias. Las clases propuestas se distinguen de las implementadas y la clase conceptual Usuario se mantiene separada de `User`.
+
+Las operaciones añadidas incluyen `Horario.aprobar()`, `publicar()` y `rechazar()`, `Docente.registrarDisponibilidad()`, `Demanda.generarParalelos()` y `AsignacionHorario.validarChoque()`, con parámetros y retornos en el diagrama. Todas llevan `{propuesto}` porque no están implementadas en el código revisado. Los métodos de Django ya existentes se conservan para comparar diseño e implementación.
+
+| Vista | Clases UML | E-R Django |
+|---|---|---|
+| 00 · General | [PNG](diagramas/clases_00_general.png) | — |
+| 01 · Estructura | [PNG](diagramas/clases_01_estructura.png) | [PNG](diagramas/er_01_estructura.png) |
+| 02 · Planes y cursos | [PNG](diagramas/clases_02_oferta.png) | [PNG](diagramas/er_02_oferta.png) |
+| 03 · Docentes | [PNG](diagramas/clases_03_docentes.png) | [PNG](diagramas/er_03_docentes.png) |
+| 04 · Recursos | [PNG](diagramas/clases_04_recursos.png) | [PNG](diagramas/er_04_recursos.png) |
+| 05 · Disponibilidad | [PNG](diagramas/clases_05_disponibilidad.png) | [PNG](diagramas/er_05_disponibilidad.png) |
+| 06 · Demanda | [PNG](diagramas/clases_06_demanda.png) | [PNG](diagramas/er_06_demanda.png) |
+| 07 · Horarios | [PNG](diagramas/clases_07_horarios.png) | [PNG](diagramas/er_07_horarios.png) |
+| 08 · Seguridad | [PNG](diagramas/clases_08_seguridad.png) | [PNG](diagramas/er_08_seguridad.png) |
+| 09 · Diseño propuesto | [PNG](diagramas/clases_09_diseno.png) | No crea tablas |
+
+Los archivos de apoyo están en [tools/diagramas](../../tools/diagramas/README.md): generador, exportador, dependencias, inventario JSON, manifiesto y SVG. `docs/sprint2/` conserva los diagramas editables, PNG, esta revisión y las entregas independientes de otras tareas, como el plan QA.
 
 ## Diferencias que debe considerar SIPAD-50
 
@@ -41,7 +62,7 @@ El E-R recoge **26 tablas seleccionadas** de la implementación: 21 modelos del 
 
 ## Entrega a Wilson y Paúl
 
-1. Usar `src/*/models.py`, las migraciones y `modelo_django.json` como inventario de lo implementado; `db/schema.sql` sigue siendo referencia lógica histórica.
+1. Usar `src/*/models.py`, las migraciones y [tools/diagramas/modelo_django.json](../../tools/diagramas/modelo_django.json) como inventario de lo implementado; `db/schema.sql` sigue siendo referencia lógica histórica.
 2. Tomar nombres y columnas del E-R nuevo. Cada página repite solo las entidades necesarias para leer ese módulo.
 3. Resolver con los responsables las brechas de reglas, seguridad y Curso–TipoUso antes de cerrar scripts o stored procedures. No crear tablas para las clases propuestas de la vista UML 09.
 4. Para APA 7, insertar las vistas individuales: **Figura N**, *Diagrama de clases de [módulo]*, imagen, y *Nota. Elaboración del equipo Scrum 3. Se muestran atributos, operaciones, asociaciones y multiplicidades UML; las clases propuestas se identifican expresamente.* El número depende del documento consolidado.
@@ -54,10 +75,10 @@ Desde `src`, con entorno virtual y dependencias del proyecto:
 $env:SIPAD_DB_NAME = ''  # usar exclusivamente SQLite local
 .\.venv\Scripts\python.exe manage.py test
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
-.\.venv\Scripts\python.exe ..\docs\sprint2\exportar_modelos.py
+.\.venv\Scripts\python.exe ..\tools\diagramas\exportar_modelos.py
 ```
 
-Desde `docs/sprint2`, con Node y npm:
+Desde `tools/diagramas`, con Node y npm:
 
 ```powershell
 npm ci
@@ -68,4 +89,4 @@ npm run diagramas
 
 Resultados de la revisión: nueve pruebas aprobadas, comprobación Django sin incidencias y `makemigrations --check --dry-run` sin cambios. La cobertura actual solo alcanza roles, acceso al inicio, unicidad de facultad, fechas de período, suma de horas y tres casos de solapamiento; el resto debe comprobarse con el plan SIPAD-49.
 
-Se aplicaron las migraciones y se cargaron los datos demo en SQLite local. Con el servidor local se verificó `/login/` → 200, `/` → 302 al login y `/admin/` → 302 al login del administrador. No se creó una cuenta administrativa persistente. Se comprobó la estructura XML/SVG de las 17 páginas, cobertura de campos de las 26 tablas seleccionadas, existencia de operaciones UML, extremos de conectores y ancho mínimo de 1600 px de las vistas PNG. Se inspeccionaron visualmente el índice UML y vistas de asociación, composición y seguridad; esa inspección corresponde a las exportaciones generadas, no a una aprobación del PO o Scrum Master.
+Se aplicaron las migraciones y se cargaron los datos demo en SQLite local. Con el servidor local se verificó `/login/` → 200, `/` → 302 al login y `/admin/` → 302 al login del administrador. No se creó una cuenta administrativa persistente. La entrega revisada contiene 18 páginas (10 UML y 8 E-R), conserva los campos de las 26 tablas seleccionadas y añade operaciones de negocio, verbos de dominio y una vista general. Las vistas PNG tienen un ancho mínimo de 1600 px. La validación de estructura y las inspecciones visuales no equivalen a una aprobación del PO o Scrum Master.

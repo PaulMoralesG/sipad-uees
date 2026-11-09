@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const base = path.dirname(fileURLToPath(import.meta.url));
+const output = path.resolve(base, '../../docs/sprint2');
 const require = createRequire(process.env.SIPAD_DIAGRAM_MODULES || import.meta.url);
 const { instance } = require('@viz-js/viz');
 const { Resvg } = require('@resvg/resvg-js');
@@ -14,10 +15,53 @@ const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').repl
 const q = JSON.stringify;
 const types = { BigAutoField:'Integer', AutoField:'Integer', CharField:'String', TextField:'String', EmailField:'String', PositiveSmallIntegerField:'Integer', IntegerField:'Integer', BooleanField:'Boolean', DateTimeField:'DateTime', DateField:'Date', TimeField:'Time', DecimalField:'Decimal' };
 const names = {User:'Usuario «Django User»', Group:'Rol «Django Group»'};
+// Operaciones del diseño: no se presentan como métodos Python ya implementados.
+const business = {
+  Institucion:['registrarFacultad(nombre: String): Facultad'],
+  Facultad:['ofrecerCarrera(carrera: Carrera): void'],
+  Departamento:['adscribirDocente(docente: Docente): void'],
+  Carrera:['definirPlan(plan: PlanEstudio): void'],
+  Campus:['asignarRecurso(recurso: Recurso): void'],
+  Curso:['calcularCargaSemanal(): Integer','actualizarHoras(horas: List[Integer]): void'],
+  PlanEstudio:['agregarCurso(curso: Curso, nivel: Integer): void'],
+  PlanEstudioCurso:['cambiarNivel(nivel: Integer): void'],
+  Jornada:['validarFranjas(): Boolean'],
+  PeriodoAcademico:['abrirPlanificacion(): void','cerrar(): void'],
+  Docente:['registrarDisponibilidad(franja: DisponibilidadDocente): void','validarCarga(horas: Integer): Boolean'],
+  DocenteCurso:['habilitar(): void'],
+  DocenteValorHora:['actualizarTarifa(valor: Decimal): void'],
+  TipoUso:['clasificarRecurso(recurso: Recurso): void'],
+  Recurso:['validarCapacidad(cupo: Integer): Boolean'],
+  DisponibilidadDocente:['validarFranja(): Boolean'],
+  Demanda:['generarParalelos(): List[Paralelo]'],
+  Paralelo:['actualizarCupo(cupo: Integer): void'],
+  Horario:['aprobar(revisor: Usuario): void','publicar(): void','rechazar(motivo: String): void'],
+  AsignacionHorario:['validarChoque(): Boolean'],
+  User:['asignarRol(rol: Rol): void','desactivar(): void'],
+  Group:['asignarPermiso(permiso: String): void'],
+  Auditoria:['registrarCambio(entidad: String, accion: String): void']
+};
+// Verbos del modelo de dominio (Figura 3); el E-R conserva nombres de FK.
+const verbs = {
+  'Institucion:Facultad':'tiene', 'Institucion:Campus':'opera en',
+  'Facultad:Departamento':'agrupa', 'Facultad:Carrera':'ofrece',
+  'Carrera:PlanEstudio':'define', 'Departamento:Docente':'adscribe',
+  'Docente:Campus':'labora en', 'Docente:DisponibilidadDocente':'registra',
+  'PeriodoAcademico:DisponibilidadDocente':'enmarca',
+  'Docente:DocenteValorHora':'tiene', 'PeriodoAcademico:DocenteValorHora':'determina',
+  'Campus:Recurso':'contiene', 'Recurso:TipoUso':'admite',
+  'PeriodoAcademico:Demanda':'planifica', 'Curso:Demanda':'se solicita en',
+  'Carrera:Demanda':'solicita', 'Jornada:Demanda':'se oferta en',
+  'Campus:Demanda':'ubica', 'Demanda:Paralelo':'genera',
+  'PeriodoAcademico:Horario':'corresponde a', 'Carrera:Horario':'tiene',
+  'Horario:AsignacionHorario':'contiene', 'Paralelo:AsignacionHorario':'se programa en',
+  'Docente:AsignacionHorario':'dicta', 'Recurso:AsignacionHorario':'se ocupa en',
+  'User:Group':'tiene', 'User:Auditoria':'identifica actor'
+};
 const specs = [
   {id:'01_estructura', title:'Académico · estructura institucional', own:['Institucion','Facultad','Departamento','Carrera','Campus']},
-  {id:'02_oferta', title:'Académico · planes y cursos', own:['PlanEstudio','Curso','PlanEstudioCurso'], refs:['Carrera'], association:['PlanEstudio','Curso','PlanEstudioCurso','agrupa']},
-  {id:'03_docentes', title:'Académico · docentes y carga', own:['Docente','DocenteCurso','DocenteValorHora'], refs:['Departamento','Curso','Campus','PeriodoAcademico'], association:['Docente','Curso','DocenteCurso','habilitado para']},
+  {id:'02_oferta', title:'Académico · planes y cursos', own:['PlanEstudio','Curso','PlanEstudioCurso'], refs:['Carrera'], association:['PlanEstudio','Curso','PlanEstudioCurso','incluye']},
+  {id:'03_docentes', title:'Académico · docentes y carga', own:['Docente','DocenteCurso','DocenteValorHora'], refs:['Departamento','Curso','Campus','PeriodoAcademico'], association:['Docente','Curso','DocenteCurso','puede dictar']},
   {id:'04_recursos', title:'Académico · recursos físicos', own:['Recurso','TipoUso'], refs:['Campus']},
   {id:'05_disponibilidad', title:'Disponibilidad · franjas docentes', own:['DisponibilidadDocente'], refs:['Docente','PeriodoAcademico']},
   {id:'06_demanda', title:'Demanda · apertura de paralelos', own:['Demanda','Paralelo','Jornada','PeriodoAcademico'], refs:['Curso','Carrera','Campus']},
@@ -49,6 +93,7 @@ function build(spec, er) {
     const methods = ref||er ? [] : m.methods.map(n => n==='clean'?'+ clean(): None':'+ __str__(): String');
     if(!ref&&!er&&methods.length===0) methods.push('+ save(...): None {heredado}');
     if(id==='Curso'&&!er&&!ref) methods.unshift('+ horas_semanales: Integer {property}');
+    if(!er&&!ref) methods.push(...(business[id]||[]).map(method=>'+ '+method+' {propuesto}'));
     return node(id, er?m.table:(names[id]||id), rows, methods, ref);
   });
   const edges=[];
@@ -57,18 +102,21 @@ function build(spec, er) {
     for(const f of models.get(id).fields.filter(f=>f.target&&ids.has(f.target))) {
       if(association&&id===association[2]) continue;
       const kind=!er&&composition.has(`${f.target}:${id}`)?'composition':'association';
-      edges.push(relation(f.target,id,f.name,f.null?'0..1':'1','0..*',kind));
+      const label=er?f.name:verbs[`${f.target}:${id}`];
+      if(!label) throw new Error(`Falta verbo de dominio para ${f.target}:${id}`);
+      edges.push(relation(f.target,id,label,f.null?'0..1':'1','0..*',kind));
     }
   }
-  if(!er&&spec.id==='03_docentes') edges.push(relation('Docente','Campus','campus','0..*','0..*'));
-  if(!er&&spec.id==='04_recursos') edges.push(relation('Recurso','TipoUso','tipos_uso','0..*','0..*','aggregation'));
-  if(!er&&spec.id==='08_seguridad') edges.push(relation('User','Group','groups','0..*','0..*'));
+  if(!er&&spec.id==='03_docentes') edges.push(relation('Docente','Campus',verbs['Docente:Campus'],'0..*','0..*'));
+  if(!er&&spec.id==='04_recursos') edges.push(relation('Recurso','TipoUso',verbs['Recurso:TipoUso'],'0..*','0..*','aggregation'));
+  if(!er&&spec.id==='08_seguridad') edges.push(relation('User','Group',verbs['User:Group'],'0..*','0..*'));
   if(association) {
     const [a,b,cls,label]=association;
-    nodes.push(node('union','',[],[],true));
-    edges.push(relation(a,'union',label,'0..*','','aggregation'));
-    edges.push(relation('union',b,'','','0..*'));
-    edges.push(relation('union',cls,'clase asociación','','','link'));
+    const union='union_'+spec.id;
+    nodes.push(node(union,'',[],[],true));
+    edges.push(relation(a,union,label,'0..*','','aggregation'));
+    edges.push(relation(union,b,'','','0..*'));
+    edges.push(relation(union,cls,'clase asociación','','','link'));
     // Docente–Curso no expresa propiedad: asociación simple.
     if(a==='Docente') edges.at(-3).kind='association';
   }
@@ -87,8 +135,19 @@ function build(spec, er) {
   }
   return {nodes,edges};
 }
+function overview() {
+  const nodes=new Map(), edges=new Map();
+  for(const spec of specs) {
+    const view=build(spec,false);
+    for(const n of view.nodes) {
+      if(!nodes.has(n.id)||!n.ref) nodes.set(n.id,{...n,rows:[],methods:[],ref:false});
+    }
+    for(const e of view.edges) edges.set(JSON.stringify(e),e);
+  }
+  return {nodes:[...nodes.values()],edges:[...edges.values()]};
+}
 function table(n) {
-  if(n.id==='union') return 'shape=point, width=0.03, height=0.03, label="", color="#ffffff"';
+  if(n.id.startsWith('union_')) return 'shape=point, width=0.03, height=0.03, label="", color="#ffffff"';
   const color=n.proposed?'#68727e':n.ref?'#e7eaf0':'#791632';
   const fg=n.proposed||!n.ref?'white':'#344054';
   const rows=n.rows.map(r=>`<TR><TD ALIGN="LEFT">${esc(r)}</TD></TR>`).join('');
@@ -117,7 +176,7 @@ function drawioPage(spec,view,layout,title) {
     const [cx,cy]=obj.pos.split(',').map(Number);
     const nw=Number(obj.width)*72, nh=Number(obj.height)*72;
     const x=cx-nw/2+30,y=h-cy-nh/2+50;
-    if(n.id==='union') { xml+=`<mxCell id="union" style="ellipse;fillColor=none;strokeColor=none;" vertex="1" parent="1"><mxGeometry x="${x}" y="${y}" width="2" height="2" as="geometry"/></mxCell>`;continue; }
+    if(n.id.startsWith('union_')) { xml+=`<mxCell id="${n.id}" style="ellipse;fillColor=none;strokeColor=none;" vertex="1" parent="1"><mxGeometry x="${x}" y="${y}" width="2" height="2" as="geometry"/></mxCell>`;continue; }
     const color=n.proposed?'#68727e':n.ref?'#e7eaf0':'#791632';
     xml+=`<mxCell id="${n.id}" value="${esc(n.title)}" style="swimlane;startSize=34;horizontal=1;fillColor=${color};swimlaneFillColor=#ffffff;fontColor=${n.ref?'#344054':'#ffffff'};fontStyle=1;fontFamily=Arial;fontSize=13;strokeColor=#9a9fa8;rounded=0;" vertex="1" parent="1"><mxGeometry x="${x}" y="${y}" width="${nw}" height="${nh}" as="geometry"/></mxCell>`;
     let offset=34;
@@ -144,33 +203,35 @@ function drawioPage(spec,view,layout,title) {
   });
   return xml+'</root></mxGraphModel></diagram>';
 }
-await mkdir(path.join(base,'diagramas'),{recursive:true});
+await mkdir(path.join(output,'diagramas'),{recursive:true});
+await mkdir(path.join(base,'svg'),{recursive:true});
 const manifest=[];
 for(const er of [false,true]) {
   const kind=er?'er':'clases';
   const thumbs=[];
   let xml='<mxfile host="app.diagrams.net" agent="SIPAD-46" version="24.7.17">';
-  for(const spec of specs.filter(s=>!er||!s.conceptual)) {
-    const view=build(spec,er), title=`${er?'E-R Django':'UML'} · ${spec.title}`;
+  const pages=er?specs.filter(s=>!s.conceptual):[{id:'00_general',title:'Vista general · todas las clases y relaciones',general:true},...specs];
+  for(const spec of pages) {
+    const view=spec.general?overview():build(spec,er), title=`${er?'E-R Django':'UML'} · ${spec.title}`;
     const dot=dotSource(view,title);
     const svg=viz.renderString(dot,{format:'svg',engine:'dot'});
     const layout=viz.renderJSON(dot);
     const png=new Resvg(svg,{fitTo:{mode:'width',value:Math.max(1800,Math.ceil(Number(layout.bb.split(',')[2])*1.6))},font:{fontFiles:['C:/Windows/Fonts/arial.ttf','C:/Windows/Fonts/arialbd.ttf'],loadSystemFonts:true}}).render().asPng();
     const file=`diagramas/${kind}_${spec.id}`;
-    await writeFile(path.join(base,file+'.svg'),svg);
-    await writeFile(path.join(base,file+'.png'),png);
-    thumbs.push({id:spec.id,png});
+    await writeFile(path.join(base,'svg',`${kind}_${spec.id}.svg`),svg);
+    await writeFile(path.join(output,file+'.png'),png);
+    if(!spec.general) thumbs.push({id:spec.id,png});
     xml+=drawioPage(spec,view,layout,title);
-    manifest.push({kind,id:spec.id,title,file,classes:view.nodes.filter(n=>n.id!=='union').map(n=>n.id),relations:view.edges.length});
+    manifest.push({kind,id:spec.id,title,file,classes:view.nodes.filter(n=>!n.id.startsWith('union_')).map(n=>n.id),relations:view.edges.length});
   }
-  await writeFile(path.join(base,er?'diagrama_entidad_relacion.drawio':'diagrama_clases.drawio'),xml+'</mxfile>\n');
+  await writeFile(path.join(output,er?'diagrama_entidad_relacion.drawio':'diagrama_clases.drawio'),xml+'</mxfile>\n');
   const height=160+1080*Math.ceil(thumbs.length/3);
   const cells=thumbs.map((t,i)=>{
     const x=(i%3)*1200,y=160+Math.floor(i/3)*1080;
     return `<rect x="${x+10}" y="${y+10}" width="1180" height="1060" fill="white" stroke="#d0d5dd"/><text x="${x+28}" y="${y+47}" font-size="24" fill="#791632">${t.id.replaceAll('_',' ')}</text><image x="${x+30}" y="${y+65}" width="1140" height="980" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,${t.png.toString('base64')}"/>`;
   }).join('');
   const atlas=`<svg xmlns="http://www.w3.org/2000/svg" width="3600" height="${height}"><rect width="100%" height="100%" fill="#f2f4f7"/><g font-family="Arial"><text x="35" y="60" font-size="34" font-weight="bold" fill="#791632">SIPAD · ${er?'Modelo E-R de la implementación Django':'Diagrama de clases UML'}</text><text x="35" y="110" font-size="24" fill="#344054">SIPAD-46 · Alejandro Salgado · 09/11/2026 · Vistas completas en diagramas/ y páginas editables en .drawio</text>${cells}</g></svg>`;
-  await writeFile(path.join(base,er?'diagrama_entidad_relacion.png':'diagrama_clases.png'),new Resvg(atlas).render().asPng());
+  await writeFile(path.join(output,er?'diagrama_entidad_relacion.png':'diagrama_clases.png'),new Resvg(atlas).render().asPng());
 }
-await writeFile(path.join(base,'diagramas/manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+await writeFile(path.join(base,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 console.log(`${manifest.length} vistas: draw.io, SVG y PNG generados.`);

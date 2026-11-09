@@ -126,7 +126,7 @@ src/
 
 ## Estado actual (estructura base, Sprint 2)
 
-Revisión de modelos, diagramas UML y E-R editables, diferencias con el SQL de referencia y vistas para el examen: [entrega SIPAD-46](docs/sprint2/README.md).
+Revisión de modelos, diagramas UML y E-R editables, diferencias con el SQL de referencia y vistas para el examen: [entrega SIPAD-46](docs/sprint2/revision_modelos_SIPAD-46.md).
 
 | Listo | Pendiente (responsable) |
 | --- | --- |

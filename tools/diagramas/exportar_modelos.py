@@ -1,6 +1,6 @@
 r"""Extrae el modelo Django sin consultar ni modificar la base de datos.
 
-Desde src: .venv\Scripts\python ../docs/sprint2/exportar_modelos.py
+Desde src: .venv\Scripts\python ../tools/diagramas/exportar_modelos.py
 """
 import json
 import os
