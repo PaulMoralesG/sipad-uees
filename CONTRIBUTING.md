@@ -2,7 +2,7 @@
 
 Cada historia de usuario se programa en **su propia rama** y entra a `develop` solo mediante un **Pull Request** revisado. Así Jira y GitHub registran quién hizo cada parte (la profesora lo revisa).
 
-> 🎥 **Videos cortos (1 min):** [cómo crear tu rama feature y abrir el PR](docs/guias/video_ramas_feature.mp4) · [cómo mover tu tarea en Jira](docs/guias/video_jira.mp4) · [cómo subir documentos](docs/guias/video_documentos.mp4)
+> 🎥 **Videos cortos (1 min):** [cómo crear tu rama feature y abrir el PR](docs/guias/video_ramas_feature.mp4) · [cómo mover tu tarea en Jira](docs/guias/video_jira.mp4) · [cómo subir documentos](docs/guias/video_documentos.mp4) · [cómo activar los avisos de GitHub](docs/guias/video_notificaciones_github.mp4)
 
 ## Ramas
 
