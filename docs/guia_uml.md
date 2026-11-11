@@ -41,7 +41,8 @@ Bocetos de baja fidelidad de cada pantalla, antes de programar (la programación
 - Debe reflejar los criterios de aceptación de la HU (campos, botones, mensajes de error).
 - Archivos: `docs/sprint2/wireframes/HU0X_web.png`, `HU0X_movil.png` y el archivo editable (`.bmpr` o `.drawio`).
 - Lo aprueba el PO (Edwin) y lo revisa QA (Alejandro) en el Pull Request.
-- Los wireframes aprobados se incluyen como imágenes en el **Acta de Constitución** (SIPAD-45), en una sección de prototipo de pantallas. El Acta lleva solo lo que ve el cliente; el detalle técnico va en el Documento Visión.
+- Los wireframes aprobados (web y móvil de cada HU, con la guía de estilo) se incluyen completos en el **Documento Visión** del Sprint 2 (sección 8.7).
+- El **Acta de Constitución** (SIPAD-45) es un documento aparte, con su propio índice y solo lo que ve el cliente; ahí van únicamente las pantallas principales en su sección de prototipo. El detalle técnico se queda en el Documento Visión.
 - **Fechas:** guía de estilo y plantilla base el 09/11; wireframes y diagrama de clases el 12/11; revisión PO/QA el 13/11; **presentación en la tutoría del sábado 14/11**.
 
 | HU | Pantalla | Responsable |
