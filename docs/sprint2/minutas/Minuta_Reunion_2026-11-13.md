@@ -1,0 +1,90 @@
+# Minuta de reunión del equipo – Sprint 2
+
+**Proyecto:** SIPAD · Equipo Scrum 3 · Ingeniería de Software II (UEES)
+**Fecha y hora:** viernes 13/11/2026, 20:00
+**Modalidad:** virtual
+**Conduce:** Paúl Andrés Morales García (Scrum Master)
+
+## Asistencia
+
+| Integrante | Rol | Asistió |
+|---|---|---|
+| Paúl Andrés Morales García | Scrum Master | |
+| Edwin Xavier Baque Gutiérrez | Product Owner | |
+| Alejandro Salgado Gaspar | QA | |
+| Christian Cela Figueroa | Backend | |
+| Cristian David Mejía Guillen | Frontend | |
+| Steven Montenegro Montenegro Torres | Frontend | |
+| Wilson Fidel Muñoz Recalde | Backend | |
+
+## Orden del día
+
+1. Bienvenida y asistencia.
+2. Estado del Sprint 2.
+3. Observaciones encontradas.
+4. Decisiones del Product Owner.
+5. Retrospectiva del Sprint 2.
+6. Organización del Examen Parcial I (sábado 14/11/2026, 10:00).
+7. Acuerdos y cierre.
+
+## 1. Estado del Sprint 2 (corte 13/11/2026)
+
+- 12 de 22 tareas finalizadas (55 %): HU01–HU06, casos de uso, BPMN, diagrama de clases, entidad-relación, guía de estilo y calendario.
+- En revisión: SIPAD-45 Acta de Constitución (PR #26), SIPAD-50 scripts de base de datos (PR #12) y SIPAD-51 tabla de reglas (PR #15).
+- En curso: SIPAD-49 plan de pruebas y revisión de PR.
+- Por hacer: SIPAD-52, SIPAD-53, SIPAD-54, SIPAD-55 (18/11/2026) y SIPAD-47 (20/11/2026).
+- GitHub: 17 Pull Requests integrados a develop; Documento Visión de los Sprints 1 y 2 en `docs/sprint2/`.
+
+## 2. Observaciones encontradas
+
+| N.º | Observación | Responsable | Fecha |
+|---|---|---|---|
+| 1 | PR #12 y #15 con cambios solicitados por QA | Wilson | 18/11/2026 |
+| 2 | Tareas pendientes SIPAD-52, 53, 54, 55 y 47 sin avance visible: indicar estado y bloqueos | David, Steven, Wilson | 18 y 20/11/2026 |
+| 3 | Wireframes web de HU01 y HU02 en develop son capturas combinadas: reemplazar por la exportación del tablero completo | Christian | Inicio del Sprint 3 |
+| 4 | Falta el archivo editable `.bmpr` de Balsamiq en `docs/examen_parcial_1/` | Paúl | 14/11/2026 |
+| 5 | Título y plantilla completa en los Pull Requests (formato «SIPAD-XX descripción») | Todos | Desde hoy |
+| 6 | Descripción del PR y comentario en Jira el mismo día de la entrega | Todos | Desde hoy |
+| 7 | Unificar fechas: fin del Sprint 2 (Jira 22/11, documentos 21/11) y del Sprint 3 (Blackboard 04/12, documentos 05/12) | Edwin | 14/11/2026 |
+
+## 3. Decisiones del Product Owner
+
+- El director de carrera aprueba y publica el horario solo cuando todas las clases están asignadas y no existen cruces de docente, aula o paralelo. Si quedan clases pendientes, el horario se mantiene como borrador y el sistema muestra cuáles faltan por asignar (aplica a SIPAD-53).
+- El Sprint 4 se desarrolla del 05/12/2026 al 12/12/2026, con revisión y entrega final el 12/12/2026.
+
+## 4. Retrospectiva del Sprint 2
+
+| Qué salió bien | Qué mejorar | Qué cambiamos para el Sprint 3 |
+|---|---|---|
+| | | |
+
+## 5. Examen Parcial I (14/11/2026, 10:00)
+
+- Exposición de 20 minutos con la presentación y los entregables de `docs/examen_parcial_1/`.
+- El Documento Visión se entrega en PDF en Blackboard antes de las 10:00 del 14/11/2026.
+- Reparto de láminas:
+
+| Tema | Presenta |
+|---|---|
+| Problema, requisitos e historias de usuario | |
+| Scrum, avance y evidencias en Jira y GitHub | Paúl |
+| Guía de estilo y wireframes HU01–HU06 y calendario | |
+| Casos de uso | Wilson |
+| BPMN | Christian |
+| Clases y entidad-relación | |
+| Cierre y preguntas | Paúl |
+
+## 6. Acuerdos
+
+| N.º | Acuerdo | Responsable | Fecha |
+|---|---|---|---|
+| 1 | Registrar el campo «Colaboradores» en cada tarea de Jira desde el Sprint 3 (trabajo en pareja) | Todos | Sprint 3 |
+| 2 | Completar la descripción del PR y el comentario en Jira el mismo día de la entrega | Todos | Permanente |
+| 3 | Entregas internas un día antes del límite para dar tiempo a la revisión de QA | Todos | Permanente |
+| 4 | Exportar los wireframes del tablero completo de Balsamiq, con la convención de nombres | Frontend | Permanente |
+
+## Cierre
+
+Se cierra la reunión a las ____ horas.
+
+Elaborada por: Paúl Andrés Morales García, Scrum Master.
