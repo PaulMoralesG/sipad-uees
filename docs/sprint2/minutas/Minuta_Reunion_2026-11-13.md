@@ -46,10 +46,14 @@
 | 5 | Título y plantilla completa en los Pull Requests (formato «SIPAD-XX descripción») | Todos | Desde hoy |
 | 6 | Descripción del PR y comentario en Jira el mismo día de la entrega | Todos | Desde hoy |
 | 7 | Unificar fechas: fin del Sprint 2 (Jira 22/11, documentos 21/11) y del Sprint 3 (Blackboard 04/12, documentos 05/12) | Edwin | 14/11/2026 |
+| 8 | Decidir el máximo de horas continuas por docente y el tratamiento de las pausas (SIPAD-51); el valor 4 de los scripts era un ejemplo | Edwin (PO) | 14/11/2026 |
+| 9 | Subir el Documento Visión corregido a Blackboard (Examen parcial I) y pasar SIPAD-56 a En curso en Jira | Paúl | 14/11/2026, antes de las 10:00 |
+| 10 | SIPAD-49 (plan de pruebas y revisión de PR) sigue en curso hasta cerrar la revisión de QA de los PR #12 y #15 | Alejandro | Tras las correcciones de Wilson |
 
 ## 3. Decisiones del Product Owner
 
 - El director de carrera aprueba y publica el horario solo cuando todas las clases están asignadas y no existen cruces de docente, aula o paralelo. Si quedan clases pendientes, el horario se mantiene como borrador y el sistema muestra cuáles faltan por asignar (aplica a SIPAD-53).
+- Pendiente de decisión: máximo de horas continuas por docente y tratamiento de las pausas (SIPAD-51, observación 8).
 - El Sprint 4 se desarrolla del 05/12/2026 al 12/12/2026, con revisión y entrega final el 12/12/2026.
 
 ## 4. Retrospectiva del Sprint 2
@@ -82,6 +86,7 @@
 | 2 | Completar la descripción del PR y el comentario en Jira el mismo día de la entrega | Todos | Permanente |
 | 3 | Entregas internas un día antes del límite para dar tiempo a la revisión de QA | Todos | Permanente |
 | 4 | Exportar los wireframes del tablero completo de Balsamiq, con la convención de nombres | Frontend | Permanente |
+| 5 | Wilson corrige los PR #12 y #15 después de la exposición y avisa en Jira para la revisión de QA | Wilson, Alejandro | Tras el 14/11/2026 |
 
 ## Cierre
 
