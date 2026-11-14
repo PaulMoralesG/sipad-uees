@@ -10,6 +10,7 @@ Esta carpeta reúne, ordenada por herramienta, todo lo que se abre y se ejecuta 
 
 | Orden | Entregable (rúbrica) | Carpeta | Herramienta | Archivo |
 |---|---|---|---|---|
+| 0 | Presentación de la exposición | `00_Presentacion/` | PowerPoint / lector de PDF | `SIPAD_Presentacion_Examen_Parcial_I.pdf`, `.pptx` |
 | 1 | Documento Visión: requisitos, actores, módulos, modelo ágil, usuarios, Product Backlog, historias de usuario | `01_Documento_Vision/` | Lector de PDF | `Documento_Vision_SIPAD.pdf` |
 | 2 | Planificador (Backlog, Sprints, tareas) | `04_Jira_Planificador/` | Jira (navegador) | enlaces en su `README.md` |
 | 3 | Wireframes web y móvil (HU01–HU06, calendario, guía de estilo) | `02_Balsamiq_Wireframes/` | Balsamiq / visor de imágenes | `HU0X_web.png`, `HU0X_movil.png` |
