@@ -66,17 +66,20 @@
 
 - Exposición de 20 minutos con la presentación y los entregables de `docs/examen_parcial_1/`.
 - El Documento Visión se entrega en PDF en Blackboard antes de las 10:00 del 14/11/2026.
-- Reparto de láminas:
+- Reparto de láminas (según la presentación, 20 minutos):
 
-| Tema | Presenta |
-|---|---|
-| Problema, requisitos e historias de usuario | Edwin |
-| Scrum, avance y evidencias en Jira y GitHub | Paúl |
-| Guía de estilo y wireframes HU01–HU06 y calendario | Steven (respaldo: Edwin) |
-| Casos de uso | Wilson |
-| BPMN | Christian |
-| Clases y entidad-relación | Alejandro (respaldo: Edwin) |
-| Cierre y preguntas | Paúl |
+| Bloque | Presenta | Min. |
+|---|---|---|
+| 1. Qué hicimos y cómo trabajamos | Paúl Morales y Edwin Baque | 3 |
+| 2. Guía de estilo | Steven Montenegro | 1 |
+| 2. Wireframes HU01 y HU02 | Christian Cela | 2 |
+| 2. Wireframes HU03 y HU04 | David Mejía | 2 |
+| 2. Wireframes HU05 y calendario | Steven Montenegro | 2 |
+| 2. Wireframe HU06 | Edwin Baque | 2 |
+| 3. Casos de uso | Wilson Muñoz | 2 |
+| 3. Proceso de negocio (BPMN) | Christian Cela | 1 |
+| 3. Diagrama de clases y entidad-relación | Alejandro Salgado | 4 |
+| 4. Cierre y preguntas | Paúl Morales | 1 |
 
 ## 6. Acuerdos
 
