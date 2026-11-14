@@ -78,7 +78,7 @@
 | 2. Wireframe HU06 | Edwin Baque | 2 |
 | 3. Casos de uso | Wilson Muñoz | 2 |
 | 3. Proceso de negocio (BPMN) | Christian Cela | 1 |
-| 3. Diagrama de clases y entidad-relación | Alejandro Salgado | 4 |
+| 3. Modelo de dominio, diagrama de clases y entidad-relación | Alejandro Salgado | 4 |
 | 4. Cierre y preguntas | Paúl Morales | 1 |
 
 ## 6. Acuerdos
