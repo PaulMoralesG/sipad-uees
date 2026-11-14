@@ -70,12 +70,12 @@
 
 | Tema | Presenta |
 |---|---|
-| Problema, requisitos e historias de usuario | |
+| Problema, requisitos e historias de usuario | Edwin |
 | Scrum, avance y evidencias en Jira y GitHub | Paúl |
-| Guía de estilo y wireframes HU01–HU06 y calendario | |
+| Guía de estilo y wireframes HU01–HU06 y calendario | Steven (respaldo: Edwin) |
 | Casos de uso | Wilson |
 | BPMN | Christian |
-| Clases y entidad-relación | |
+| Clases y entidad-relación | Alejandro (respaldo: Edwin) |
 | Cierre y preguntas | Paúl |
 
 ## 6. Acuerdos
