@@ -9,13 +9,13 @@
 
 | Integrante | Rol | Asistió |
 |---|---|---|
-| Paúl Andrés Morales García | Scrum Master | |
-| Edwin Xavier Baque Gutiérrez | Product Owner | |
-| Alejandro Salgado Gaspar | QA | |
-| Christian Cela Figueroa | Backend | |
-| Cristian David Mejía Guillen | Frontend | |
-| Steven Montenegro Montenegro Torres | Frontend | |
-| Wilson Fidel Muñoz Recalde | Backend | |
+| Paúl Andrés Morales García | Scrum Master | Sí |
+| Edwin Xavier Baque Gutiérrez | Product Owner | Sí |
+| Alejandro Salgado Gaspar | QA | No (diligencia personal; la reunión se grabó y se le compartió el enlace) |
+| Christian Cela Figueroa | Backend | Sí |
+| Cristian David Mejía Guillen | Frontend | Sí |
+| Steven Montenegro Montenegro Torres | Frontend | Sí |
+| Wilson Fidel Muñoz Recalde | Backend | Sí |
 
 ## Orden del día
 
@@ -60,12 +60,13 @@
 
 | Qué salió bien | Qué mejorar | Qué cambiamos para el Sprint 3 |
 |---|---|---|
-| | | |
+| Diseño completo y aprobado por QA antes del examen (HU01–HU06, casos de uso, BPMN, diagramas)<br>Revisión obligatoria de QA en GitHub funcionando | Entregas el mismo día del límite<br>Tareas técnicas sin avance visible (SIPAD-47, 52, 53, 55)<br>PR #12 y #15 sin respuesta a QA | Primer PR a los 2 días de recibir la tarea<br>Respuesta a QA y al PO en 24 horas<br>Entrega interna un día antes<br>Campo «Colaboradores» en Jira |
 
 ## 5. Examen Parcial I (14/11/2026, 10:00)
 
 - Exposición de 20 minutos con la presentación y los entregables de `docs/examen_parcial_1/`.
 - El Documento Visión se entrega en PDF en Blackboard antes de las 10:00 del 14/11/2026.
+- Resultado (registrado el 15/11/2026): el Documento Visión corregido se subió a Blackboard el 14/11/2026 y todos los integrantes presentaron las láminas asignadas en la tutoría.
 - Reparto de láminas (según la presentación, 20 minutos):
 
 | Bloque | Presenta | Min. |
