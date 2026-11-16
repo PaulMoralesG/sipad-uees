@@ -2,8 +2,6 @@
 
 Cada historia de usuario se programa en **su propia rama** y entra a `develop` solo mediante un **Pull Request** revisado. Así Jira y GitHub registran quién hizo cada parte (la profesora lo revisa).
 
-> 🎥 **Video corto (1 min):** [cómo activar los avisos de GitHub](docs/guias/video_notificaciones_github.mp4)
-
 ## Ramas
 
 | Rama | Para qué | Quién sube |
