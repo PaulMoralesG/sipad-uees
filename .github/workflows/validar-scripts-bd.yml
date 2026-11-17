@@ -1,0 +1,63 @@
+name: Validar scripts de base de datos
+
+# Corre en los PR que tocan la carpeta db/ y también se puede lanzar a mano
+on:
+  pull_request:
+    paths:
+      - 'db/**'
+  workflow_dispatch:
+
+jobs:
+  scripts-bd:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Crear rol, base de datos y permisos (01)
+        env:
+          PGPASSWORD: postgres
+        run: psql -U postgres -v ON_ERROR_STOP=1 -f db/01_init_db_permisos.sql
+
+      # Se ejecutan los scripts 02 en adelante (nunca el 00, que es destructivo).
+      # Cada uno corre dos veces: si falla la segunda, el script no se puede repetir.
+      - name: Crear tablas y datos semilla (primera ejecución)
+        env:
+          PGPASSWORD: CambiarPorPasswordSeguro_2026!
+        run: |
+          for f in $(ls db/0[2-9]_*.sql | sort); do
+            echo "==> $f"
+            psql -U sipad_user -d sipad -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Repetir los scripts (deben conservar datos y no fallar)
+        env:
+          PGPASSWORD: CambiarPorPasswordSeguro_2026!
+        run: |
+          for f in $(ls db/0[2-9]_*.sql | sort); do
+            echo "==> $f (segunda vez)"
+            psql -U sipad_user -d sipad -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Mostrar las tablas creadas
+        env:
+          PGPASSWORD: CambiarPorPasswordSeguro_2026!
+        run: psql -U sipad_user -d sipad -c '\dt'
