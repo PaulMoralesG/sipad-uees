@@ -4,20 +4,23 @@ Carpeta de documentos del Sprint 3 (21/11 al 05/12). Aquí se guarda todo lo que
 
 ## Qué hay dentro
 
-| Carpeta o archivo | Contenido | Estado |
-|---|---|---|
-| `wireframes/` | Wireframes de las HU07 a HU11, HU13, HU14 y HU16 (web y móvil donde aplique) | En curso |
-| `minutas/` | Minutas de las reuniones del Sprint | Se agrega durante el Sprint |
-| `qa/` | Plan y resultados de pruebas | Se agrega durante el Sprint |
+Una carpeta por cada entregable del Sprint. Cada una tiene su README con lo que va dentro y quién lo sube.
 
-Las carpetas `minutas/` y `qa/` se crean cuando llega el primer archivo, con el mismo formato del Sprint 2.
+| Carpeta | Contenido | Tareas Jira | Responsable |
+|---|---|---|---|
+| `wireframes/` | Wireframes de las HU07 a HU11, HU13, HU14 y HU16 | SIPAD-113 a 116 | Edwin, David, Wilson y Steven |
+| `qa/` | Pruebas de QA de las historias del Sprint | SIPAD-103 a 106 | Alejandro |
+| `calidad/` | Matriz de calidad del producto | SIPAD-107 | Alejandro |
+| `riesgos/` | Matriz de riesgos del proyecto | SIPAD-108 | Paúl |
+| `gestion_cambios/` | Procedimiento de gestión de cambios | SIPAD-109 | Christian |
+| `minutas/` | Minutas de las reuniones del Sprint | n/a | Paúl |
 
 ## Fechas
 
 | Hito | Fecha |
 |---|---|
 | Planificación del Sprint 3 | 21/11 |
-| Entrega de wireframes (primeros) | 25/11 |
+| Primeros wireframes | 25/11 |
 | Cierre del Sprint 3 en Jira y Blackboard | 04/12 |
 
 ## Cómo se sube un archivo
