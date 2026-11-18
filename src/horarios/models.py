@@ -2,6 +2,7 @@
 
 Motor de generación y validación de choques: Wilson Muñoz (horarios/motor/).
 Vistas de calendario, aprobación y publicación: Steven Montenegro.
+
 """
 import json
 
@@ -72,6 +73,10 @@ class ReglaAsignacion(models.Model):
       BOOLEANO -> "true" o "false"
       TEXTO    -> cualquier texto
       LISTA    -> arreglo JSON, por ejemplo ["LUNES", "MARTES"]
+
+    Vigencia de reglas: las reglas podrán ser globales o específicas por período 
+    académico. Cuando exista una configuración particular para un período, esta 
+    tendrá prioridad sobre la regla global.      
     """
 
     TIPOS = [("PRIORIDAD", "Prioridad"), ("RESTRICCION", "Restricción")]
