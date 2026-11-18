@@ -8,7 +8,7 @@ Una carpeta por cada entregable del Sprint. Cada una tiene su README con lo que 
 
 | Carpeta | Contenido | Tareas Jira | Responsable |
 |---|---|---|---|
-| `wireframes/` | Wireframes de las HU07 a HU11, HU13, HU14 y HU16 | SIPAD-113 a 116 | Edwin, David, Wilson y Steven |
+| `wireframes/` | Wireframes web y móvil de las HU07 a HU14 y HU16 (la HU12 es del Sprint 4) | SIPAD-113 a 116 y 118 | David y Steven (Edwin valida) |
 | `qa/` | Pruebas de QA de las historias del Sprint | SIPAD-103 a 106 | Alejandro |
 | `calidad/` | Matriz de calidad del producto | SIPAD-107 | Alejandro |
 | `riesgos/` | Matriz de riesgos del proyecto | SIPAD-108 | Paúl |
