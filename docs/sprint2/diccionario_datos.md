@@ -1,7 +1,7 @@
 # Diccionario de datos – SIPAD
 
 > Diccionario de datos elaborado a partir de `src/*/models.py` por Cristian Mejia. 
-**. Los tipos son los equivalentes en PostgreSQL.
+Los tipos son los equivalentes en PostgreSQL.
 
 > **Fuente única:** por decisión del PO (17/11/2026, SIPAD-50) y con la aprobación del QA, las tablas se crean solo con los modelos y migraciones de Django; no hay scripts SQL paralelos. Este diccionario describe esos modelos.
 
