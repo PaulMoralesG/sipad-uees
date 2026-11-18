@@ -23,7 +23,7 @@ Los wireframes los hace el equipo de frontend. Backend se ajusta al diseño y el
 | HU07 | Registrar mi disponibilidad | web y móvil | SIPAD-113 | David | 25/11 |
 | HU09 | Cargar demanda académica | web y móvil | SIPAD-113 | David | 25/11 |
 | HU08 | Registrar aulas y laboratorios | web y móvil | SIPAD-114 | David | 25/11 |
-| HU10 | Generar propuesta de horario | web y móvil | SIPAD-115 | Steven | 26/11 |
+| HU10 | Generar propuesta de horario | web y móvil | SIPAD-113 | David | 25/11 |
 | HU11 | Detectar choques de horario | web y móvil | SIPAD-115 | Steven | 26/11 |
 | HU16 | Configurar reglas de asignación | web y móvil | SIPAD-115 | Steven | 26/11 |
 | HU13 | Aprobar y publicar horario | web y móvil | SIPAD-116 | Steven | 02/12 |
