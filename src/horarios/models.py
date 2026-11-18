@@ -66,7 +66,6 @@ class ReglaAsignacion(models.Model):
     Alcance: ``periodo`` y ``carrera`` vacíos significan "aplica a todos". Si hay varias
     reglas activas con el mismo código, gana la más específica:
     carrera + período > solo carrera > solo período > general.
-    (Reglas generales sin período: pendiente de confirmar con el PO.)
 
     Formato de ``valor`` según ``tipo_valor``:
       ENTERO   -> "4"

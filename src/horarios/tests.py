@@ -27,8 +27,10 @@ class ReglaAsignacionTests(TestCase):
     def test_reglas_base_cargadas_por_la_migracion(self):
         maximo = ReglaAsignacion.objects.get(codigo="MAX_HORAS_CONTINUAS", periodo=None, carrera=None)
         pausa = ReglaAsignacion.objects.get(codigo="PAUSA_MINIMA", periodo=None, carrera=None)
+        hora = ReglaAsignacion.objects.get(codigo="DURACION_HORA_ACADEMICA", periodo=None, carrera=None)
         self.assertEqual(maximo.valor_tipado, 4)
         self.assertEqual(pausa.valor_tipado, 15)
+        self.assertEqual((hora.valor_tipado, hora.unidad), (60, "minutos"))
 
     def test_unicidad_con_periodo_y_carrera_nulos(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
