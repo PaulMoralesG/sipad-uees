@@ -1,2 +1,11 @@
 # Revisor de QA asignado automáticamente en todo Pull Request
 * @AlejoSG1
+
+# Documentos de gestión del Scrum Master (minutas, Acta de Constitución,
+# Documento Visión y matriz de riesgos). Los elabora el Scrum Master y los
+# valida el Product Owner, por lo que no requieren revisión de QA.
+# La última regla que coincide es la que se aplica.
+/docs/**/minutas/ @PaulMoralesG
+/docs/**/acta_constitucion/ @PaulMoralesG
+/docs/**/documento_vision/ @PaulMoralesG
+/docs/**/riesgos/ @PaulMoralesG
