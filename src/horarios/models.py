@@ -2,9 +2,13 @@
 
 Motor de generación y validación de choques: Wilson Muñoz (horarios/motor/).
 Vistas de calendario, aprobación y publicación: Steven Montenegro.
+
 """
+import json
+
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 
 from academico.models import Carrera, Docente, PeriodoAcademico, Recurso
 from demanda.models import Paralelo
@@ -52,3 +56,110 @@ class AsignacionHorario(models.Model):
 
     def __str__(self):
         return f"{self.paralelo} · {self.docente} · {self.recurso} · {self.get_dia_semana_display()} {self.hora_inicio:%H:%M}"
+
+
+class ReglaAsignacion(models.Model):
+    """Regla configurable del generador de horarios (SIPAD-51, RF17 / HU16).
+
+    Permite ajustar parámetros como el máximo de horas continuas o la pausa mínima
+    sin tocar el código. El motor busca cada regla por su ``codigo``.
+
+    Alcance: ``periodo`` y ``carrera`` vacíos significan "aplica a todos". Si hay varias
+    reglas activas con el mismo código, gana la más específica:
+    carrera + período > solo carrera > solo período > general.
+
+    Formato de ``valor`` según ``tipo_valor``:
+      ENTERO   -> "4"
+      BOOLEANO -> "true" o "false"
+      TEXTO    -> cualquier texto
+      LISTA    -> arreglo JSON, por ejemplo ["LUNES", "MARTES"]
+
+    Vigencia de reglas: las reglas podrán ser globales o específicas por período 
+    académico. Cuando exista una configuración particular para un período, esta 
+    tendrá prioridad sobre la regla global.      
+    """
+
+    TIPOS = [("PRIORIDAD", "Prioridad"), ("RESTRICCION", "Restricción")]
+    TIPOS_VALOR = [("ENTERO", "Entero"), ("BOOLEANO", "Booleano"), ("TEXTO", "Texto"), ("LISTA", "Lista")]
+
+    codigo = models.CharField(max_length=60)
+    nombre = models.CharField(max_length=150)
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+    periodo = models.ForeignKey(
+        PeriodoAcademico, on_delete=models.CASCADE, null=True, blank=True, related_name="reglas_asignacion"
+    )
+    carrera = models.ForeignKey(
+        Carrera, on_delete=models.CASCADE, null=True, blank=True, related_name="reglas_asignacion"
+    )
+    tipo_valor = models.CharField(max_length=10, choices=TIPOS_VALOR)
+    valor = models.TextField()
+    unidad = models.CharField(max_length=30, blank=True, help_text="Por ejemplo: horas académicas, minutos.")
+    descripcion = models.TextField(blank=True)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "regla de asignación"
+        verbose_name_plural = "reglas de asignación"
+        ordering = ["codigo", "periodo", "carrera"]
+        # En PostgreSQL los NULL no se consideran iguales, por eso la unicidad se
+        # declara una vez por cada combinación de período/carrera vacíos o no.
+        constraints = [
+            models.UniqueConstraint(
+                fields=["codigo", "periodo", "carrera"],
+                condition=Q(periodo__isnull=False, carrera__isnull=False),
+                name="uq_regla_codigo_periodo_carrera",
+            ),
+            models.UniqueConstraint(
+                fields=["codigo", "periodo"],
+                condition=Q(periodo__isnull=False, carrera__isnull=True),
+                name="uq_regla_codigo_periodo",
+            ),
+            models.UniqueConstraint(
+                fields=["codigo", "carrera"],
+                condition=Q(periodo__isnull=True, carrera__isnull=False),
+                name="uq_regla_codigo_carrera",
+            ),
+            models.UniqueConstraint(
+                fields=["codigo"],
+                condition=Q(periodo__isnull=True, carrera__isnull=True),
+                name="uq_regla_codigo_general",
+            ),
+            models.CheckConstraint(
+                condition=Q(tipo__in=["PRIORIDAD", "RESTRICCION"]), name="ck_regla_tipo"
+            ),
+            models.CheckConstraint(
+                condition=Q(tipo_valor__in=["ENTERO", "BOOLEANO", "TEXTO", "LISTA"]), name="ck_regla_tipo_valor"
+            ),
+        ]
+
+    @property
+    def valor_tipado(self):
+        """Devuelve ``valor`` convertido según ``tipo_valor``. Lanza ValueError si no coincide."""
+        if self.tipo_valor == "ENTERO":
+            return int(self.valor)
+        if self.tipo_valor == "BOOLEANO":
+            texto = self.valor.strip().lower()
+            if texto not in ("true", "false"):
+                raise ValueError("Un valor booleano debe ser 'true' o 'false'.")
+            return texto == "true"
+        if self.tipo_valor == "LISTA":
+            datos = json.loads(self.valor)
+            if not isinstance(datos, list):
+                raise ValueError("Una lista debe ser un arreglo JSON.")
+            return datos
+        return self.valor
+
+    def clean(self):
+        if self.tipo_valor:
+            try:
+                self.valor_tipado
+            except ValueError as error:
+                raise ValidationError({"valor": f"Valor no válido para el tipo {self.tipo_valor}: {error}"})
+
+    def __str__(self):
+        alcance = []
+        if self.periodo_id:
+            alcance.append(str(self.periodo))
+        if self.carrera_id:
+            alcance.append(str(self.carrera))
+        return f"{self.codigo} = {self.valor}" + (f" ({' · '.join(alcance)})" if alcance else " (general)")
