@@ -1,102 +1,224 @@
-# SIPAD-49 · Plan de pruebas HU01–HU06
+# Plan de pruebas SIPAD Sprint 2
 
-**Responsable QA:** Alejandro Salgado · **Preparado:** 09/11/2026 · **Entrega prevista:** 21/11/2026.
+**SIPAD-49 · Versión 0.2 para revisión · 20 de noviembre de 2026**  
+**Responsable de QA:** Alejandro Salgado · **Revisión del plan:** Paúl Morales  
+**Ubicación de referencia:** `docs/sprint2/qa/plan_pruebas_SIPAD-49.md` · **Destino del eventual PR:** `develop`
 
-## Alcance y referencias
+## 1. Objetivo y alcance
 
-Plan derivado de los criterios de aceptación vigentes en Jira, consultados el 09/11/2026: [HU01 / SIPAD-23](https://sipad-uees.atlassian.net/browse/SIPAD-23), [HU02 / SIPAD-24](https://sipad-uees.atlassian.net/browse/SIPAD-24), [HU03 / SIPAD-25](https://sipad-uees.atlassian.net/browse/SIPAD-25), [HU04 / SIPAD-26](https://sipad-uees.atlassian.net/browse/SIPAD-26), [HU05 / SIPAD-27](https://sipad-uees.atlassian.net/browse/SIPAD-27) y [HU06 / SIPAD-28](https://sipad-uees.atlassian.net/browse/SIPAD-28). La tarea de QA es [SIPAD-49](https://sipad-uees.atlassian.net/browse/SIPAD-49).
+El plan define cómo verificar HU01–HU06, registrar la revisión de los entregables del Sprint 2 y preparar la regresión de las decisiones técnicas que pasan a los sprints siguientes. Contiene 28 casos funcionales, 6 revisiones de prototipos, 10 pruebas de base de datos y reglas, 8 escenarios de regresión para el MVP y una matriz de veredicto de las 28 incidencias del Sprint 2.
 
-Hay dos momentos de revisión: los wireframes y unidades de trabajo para el examen del 14/11, con revisión PO/QA el 13/11; y las pruebas funcionales cuando se implemente cada historia. Un wireframe aprobado no demuestra que la función esté programada. La guía vigente de referencia es `docs/guia_uml.md` y la plantilla compartida corresponde a SIPAD-48.
+El cierre documental del Sprint 2 se evalúa con prototipos, decisiones, documentos y revisiones de PR. La aceptación funcional de cada HU se evalúa sobre la versión ejecutable de su unidad de trabajo (UT6). El estado «Finalizada» de una tarea de diseño representa el cierre registrado en Jira. Las pruebas automatizadas de la línea base se reportan en la sección 8.
 
-## Preparación y datos
+**Fuentes:** [SIPAD-49](https://sipad-uees.atlassian.net/browse/SIPAD-49), criterios de [HU01–HU06](https://sipad-uees.atlassian.net/issues/?jql=key%20in%20%28SIPAD-23%2CSIPAD-24%2CSIPAD-25%2CSIPAD-26%2CSIPAD-27%2CSIPAD-28%29), [decisión del alcance MVP](https://sipad-uees.atlassian.net/browse/SIPAD-90) y [plan base del PR #5](https://github.com/PaulMoralesG/sipad-uees/pull/5).
 
-- Usar SQLite local o una base de pruebas aislada. Nunca ejecutar pruebas destructivas sobre la BD compartida del equipo.
-- Instalar `src/requirements.txt` en `src/.venv`; aplicar migraciones y ejecutar `cargar_datos_demo` solo en la base local. La suite Django crea y destruye su propia base de pruebas.
-- Preparar usuarios de prueba: administrador, coordinador, docente, usuario con dos roles, usuario activo e inactivo. No usar credenciales personales. La migración crea grupos, pero los permisos funcionales deben ser configurados por HU02; `is_staff` no equivale a pertenecer al grupo Administrador.
-- Datos académicos: institución y facultad, dos carreras, dos planes, dos campus y dos cursos. Curso de control: teoría 2 h, práctica 1 h, laboratorio 1 h, total 4 h. Período válido: 05/04/2027–20/08/2027. Jornadas 07:00–13:00 y 13:00–18:00; jornada solapada 12:00–14:00.
-- Docente ficticio de control: cédula `0900000001`, correo `qa.docente@example.invalid`, dos campus y dos cursos habilitados. Verificar primero que no exista ese registro en la base aislada. Limpiar los datos propios al terminar o descartar la base.
-- Para recuperación de contraseña, usar un backend de correo local/de pruebas que permita inspeccionar el mensaje y el enlace. No enviar correos reales desde QA.
+## 2. Entorno y datos de prueba
 
-## Matriz funcional
+| Elemento | Preparación |
+|---|---|
+| Versión | Registrar SHA completo del PR, rama base y fecha. Para probar integración, usar el SHA integrado. Mantener evidencia separada por versión. |
+| Aplicación | Python y dependencias de `src/requirements.txt`. Ejecutar los comandos dentro de `src`. Usar datos ficticios y una copia aislada. |
+| Bases de datos | SQLite para el control rápido. PostgreSQL 16 aislado para migraciones, persistencia, restricciones dependientes del motor y regresión del PR #12. Confirmar el motor y destino efectivo antes de migrar. Las variables del proyecto son `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. Los comandos se ejecutan sobre bases de QA desechables. |
+| Clientes | Navegador de escritorio y un cliente móvil o emulación. Registrar versiones, resolución y dispositivo. Probar web y móvil cuando la pantalla esté en alcance. |
+| Identidades | Administrador, coordinador, director, docente, usuario activo sin permiso, usuario con dos roles autorizados y usuario inactivo. Usar identificadores sintéticos y cuentas separadas para cada caso de bloqueo. |
+| Correo | Backend de pruebas con buzón inspeccionable. Usar `example.invalid` y evitar la salida a destinatarios reales. Mantener ocultos los tokens de recuperación en la evidencia compartida. |
+| Tiempo | Zona del proyecto `America/Guayaquil`. Controlar el reloj en las pruebas de bloqueo y expiración. Registrar cuándo empieza el bloqueo y verificar el límite de 15 minutos. |
+| Catálogos | Institución I01, facultad F01, carreras C01 y C02, campus Norte y Sur, planes P01 y P02, curso A con 2 h de teoría, 1 h práctica y 1 h de laboratorio, curso B sin laboratorio. Preparar un curso apto para dos tipos de aula y otro sin aula compatible. |
+| Períodos y jornadas | P2027A del 05/04/2027 al 20/08/2027 y P2027B posterior. En una jornada, franjas 07:00–10:00 y 10:00–13:00. Usar 09:00–11:00 como caso de cruce y 10:00–10:00 como intervalo inválido. |
+| Docentes y demanda | Dos docentes vigentes, dos cursos, dos campus y aulas de teoría y laboratorio. Para la regresión del motor, cargar paralelos con solución, choques controlados y una demanda imposible. Usar una identificación sintética única que cumpla el formato que aplique. |
 
-**Estado inicial de todos los casos de esta matriz: no ejecutado.** Las pruebas automatizadas existentes se detallan por separado; no se atribuye su resultado a casos que no cubren. P1 = requisito que bloquea la aceptación funcional; P2 = comprobación complementaria.
+**Controles de ejecución.** Crear un juego nuevo de datos por caso o restablecerlo mediante una transacción o un entorno desechable. Para migraciones repetidas, guardar la clave y valores de un registro de control y compararlos antes y después. Registrar el número de pruebas descubiertas. Una ejecución con cero pruebas requiere revisar el directorio y la configuración.
 
-| ID | Criterio / prioridad | Precondición y pasos | Resultado esperado |
+```powershell
+Set-Location src
+python -m pip install -r requirements.txt
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test --verbosity 2
+```
+
+Para cambios de esquema, ejecutar además `python manage.py showmigrations --plan` y `python manage.py migrate --noinput` sobre la base aislada. El comando `cargar_datos_demo` se usa únicamente en un entorno de QA y previa comprobación del destino.
+
+## 3. Casos funcionales HU01 a HU06
+
+**Prioridad:** P1 para criterios de aceptación, seguridad o integridad. P2 para comprobaciones complementarias. **Estado inicial de esta matriz:** sin ejecución individual registrada en esta versión. Al iniciar cada ronda, los casos cuya función o definición indispensable falte se marcan «Bloqueado». Se conserva el ID y se registra la dependencia concreta.
+
+| ID | Historia y criterio | Prioridad | Datos y pasos | Resultado esperado |
+|---|---|---|---|---|
+| QA-01 | HU01 CA1 · acceso válido | P1 | Enviar el formulario de acceso con cada cuenta activa y verificar la ruta de destino y las funciones visibles. | Se crea una sesión y se muestra el panel y las funciones autorizadas para el rol. |
+| QA-02 | HU01 CA1 · credenciales inválidas | P1 | Probar contraseña incorrecta, identificador desconocido y usuario inactivo. Intentar acceder al panel después de cada caso. | No se crea sesión. Se presenta un mensaje de error que no expone estados internos ni permite acceder al panel. |
+| QA-03 | HU01 CA2 · quinto intento | P1 | En una cuenta limpia, provocar cuatro fallos y verificar que aún no se active el bloqueo. En otra cuenta limpia, provocar cinco fallos y probar la contraseña correcta inmediatamente. | Tras cuatro fallos aún se puede autenticar. El quinto activa el bloqueo y el ingreso se rechaza durante su vigencia. |
+| QA-04 | HU01 CA2 · expiración | P1 | Con cuentas bloqueadas equivalentes y reloj controlado, intentar ingresar a los 14 min 59 s y a los 15 min. | La cuenta permanece bloqueada antes del límite y la autenticación válida se habilita a los 15 min. |
+| QA-05 | HU01 CA3 · recuperación por correo | P1 | Solicitar recuperación para la cuenta de control. Inspeccionar el mensaje, abrir el enlace, cambiar la contraseña e intentar ingresar con ambas claves. | El mensaje corresponde a la cuenta y el enlace permite una operación válida. La clave anterior falla y la nueva permite ingresar. |
+| QA-06 | HU01 CA3 · token inválido | P2 | Repetir el enlace consumido y probar un token inválido y uno vencido según la vigencia configurada. | Ninguno cambia la contraseña. La vigencia aplicada queda registrada en la evidencia. |
+| QA-07 | HU02 CA1 · ciclo del usuario | P1 | Como administrador, crear, editar y desactivar una cuenta. Recargar la ficha y comprobar un nuevo ingreso con la cuenta desactivada. | Los cambios persisten y el nuevo acceso de la cuenta queda deshabilitado. |
+| QA-08 | HU02 CA2 · varios roles | P1 | Asignar dos roles permitidos, guardar, recargar y reenviar la misma selección. | Los dos roles persisten una sola vez. Las capacidades coinciden con la matriz aprobada. |
+| QA-09 | HU02 CA3 · bitácora | P1 | Crear, editar, cambiar roles y desactivar un usuario mediante las funciones de HU02. Consultar los registros asociados. | Quedan vinculados autor, fecha, acción, entidad y datos de cambio suficientes para trazar cada operación. |
+| QA-10 | HU01 CA1 / HU02 · control por rol | P1 | Ingresar como docente o usuario sin permiso. Usar directamente rutas autorizadas solo para administración y probar lectura y escritura. | El servidor deniega las operaciones y no modifica registros. El acceso permitido se mantiene para el administrador. |
+| QA-11 | HU03 CA1 · códigos duplicados | P1 | Registrar facultad F01 y carrera C01. Repetir el código de cada entidad dentro del ámbito de unicidad definido por su modelo y criterio. | La segunda alta se rechaza con mensaje identificable y permanece un solo registro por código en su ámbito. |
+| QA-12 | HU03 CA2 · integridad de carrera | P1 | Asociar un plan a C01 e intentar eliminarla desde la interfaz. Consultar después el plan y la carrera. | El sistema comunica la dependencia, impide el borrado y conserva ambos registros. |
+| QA-13 | HU03 RF03 · relaciones de catálogo | P2 | Crear facultad, carrera y campus con datos válidos. Editar un nombre y volver a los listados. | Los nombres y vínculos configurados persisten. La verificación de un eventual código de campus depende de confirmación. |
+| QA-14 | HU04 CA1 · horas semanales | P1 | Crear curso A con valores 2, 1 y 1. Abrir el detalle y editar a 3, 1 y 1. | Se guardan los tres componentes. El total pasa de 4 h a 5 h y coincide en las vistas. |
+| QA-15 | HU04 CA1 · límites de horas | P2 | Registrar curso con un componente en cero. Probar un negativo en cada componente por separado. | Se admite cero para el componente que no se imparte. Cada negativo se rechaza y el último dato válido se preserva. |
+| QA-16 | HU04 CA2 · curso en varios planes | P1 | Asociar curso A a P01 y P02, abrir ambos planes y quitar solo el vínculo con P01. | El curso se comparte sin duplicarse. Quitar un vínculo preserva P02 y el curso original. |
+| QA-17 | HU04 CA2 · vínculo repetido | P2 | Repetir el vínculo de un curso con el mismo plan, y comprobar el conteo. | Existe una sola asociación. La duplicidad se rechaza o se trata de forma idempotente. |
+| QA-18 | HU05 CA1 · fechas del período | P1 | Crear un período válido. Repetir con inicio igual al fin y con inicio posterior al fin. | Solo se guarda el intervalo con inicio anterior al fin. Los demás muestran mensaje y conservan el estado anterior. |
+| QA-19 | HU05 CA2 · franjas consecutivas | P1 | En la misma jornada, registrar 07:00–10:00 y 10:00–13:00. Recargar la configuración. | Ambas persisten. El límite compartido no se considera solapamiento. |
+| QA-20 | HU05 CA2 · cruces e intervalos inválidos | P1 | En la jornada de QA-19, probar 09:00–11:00, 10:00–10:00 y 11:00–10:00. | Cada caso se rechaza con su motivo y no modifica las franjas existentes. |
+| QA-21 | HU06 CA1 · identificación única | P1 | Registrar un docente y repetir su identificación con un nombre y correo distintos. | La segunda alta se rechaza y se conserva un solo registro con la identificación de prueba. |
+| QA-22 | HU06 CA2 · campus y cursos | P1 | Asignar dos campus y dos cursos. Recargar, retirar un curso y comprobar las relaciones restantes. Repetir en la pantalla móvil cuando esté disponible. | Los vínculos persisten. La edición de un vínculo no borra los demás. |
+| QA-23 | HU06 RF06 · valor hora por período | P2 | Registrar valores diferentes para el mismo docente en P2027A y P2027B. Editar solo P2027A y volver a consultar ambos. | El valor actualizado corresponde al período elegido. El otro período conserva su valor. |
+| QA-24 | HU01 RNF01 · sesión cerrada | P2 | Ingresar, cerrar sesión y volver a una ruta protegida usando el mismo navegador. | La sesión queda invalidada y la ruta protegida requiere autenticación. |
+| QA-25 | HU03 CA2 · borrado sin dependencia | P2 | Intentar borrar una carrera de control sin planes, con el rol autorizado y confirmación de borrado. | Si el flujo incluye la operación, se elimina la carrera aislada y se preservan los demás catálogos. |
+| QA-26 | HU04 / SIPAD-52 · tipos de aula | P1 | Cuando se integre la extensión, elegir Teoría y Laboratorio de cómputo para un curso. Guardar y reabrir. | Ambos tipos quedan como alternativas y el sistema conserva vínculos distintos. Las horas siguen registradas en el curso. |
+| QA-27 | HU05 CA2 · independencia de jornadas | P2 | Crear la misma franja en dos jornadas diferentes. Verificar además el alcance por período según la implementación aprobada. | Se aplica la validación dentro de la jornada correspondiente. Una restricción global adicional requiere respaldo en la definición aprobada. |
+| QA-28 | HU06 RF06 · valor hora inválido | P2 | Probar un valor no numérico y un negativo una vez confirmada la regla monetaria con el PO. | Se comunica el error de formato. El negativo se procesa conforme a la regla aprobada y se preserva el último valor válido cuando corresponde rechazarlo. |
+
+**Dependencias que condicionan el resultado.** HU03 requiere confirmar la identificación de campus. HU05 requiere comprobar el vínculo Período–Jornada–Franja en el PR de construcción y documentar el ámbito persistido. HU02 requiere la matriz de permisos por rol y el contrato de bitácora. HU06 requiere que el PO confirme límites y obligatoriedad del valor hora. Ejecutar las comprobaciones dependientes cuando esté disponible el artefacto o definición y registrar en Jira cualquier diferencia con el criterio.
+
+
+## 4. Revisión de prototipos y unidades de trabajo
+
+Para cada fila, contrastar PNG web, PNG móvil y el editable común cuando corresponda. Revisar legibilidad, navegación, consistencia con SIPAD-48, campos, estados, errores y trazabilidad entre criterios y unidades de trabajo. Registrar versión y evidencia por plataforma. La aprobación de PO se registra por separado, con su fuente.
+
+| ID | Criterio | Comprobación | Evidencia histórica y seguimiento |
 |---|---|---|---|
-| QA-01 | HU01 CA1 · P1 | Usuario activo con rol configurado. Enviar el formulario real de login con credenciales válidas. | Se crea la sesión y se muestra el panel autorizado para ese rol. |
-| QA-02 | HU01 CA1 · P1 | Repetir QA-01 con contraseña incorrecta y con usuario inactivo. | No se inicia sesión; se muestra error sin exponer datos sensibles. |
-| QA-03 | HU01 CA2 · P1 | Usuario activo sin bloqueos. Realizar cuatro intentos erróneos y luego el quinto. Intentar credenciales válidas durante el bloqueo. | El quinto fallo bloquea la cuenta durante 15 min; durante ese tiempo tampoco acepta la contraseña válida. |
-| QA-04 | HU01 CA2 · P1 | Cuenta bloqueada en QA-03. Con reloj de prueba, comprobar a los 14 min 59 s y a los 15 min desde el bloqueo. | Continúa bloqueada antes del límite y permite autenticación válida al cumplirse los 15 min. No requiere esperar 15 min reales en una prueba automatizada. |
-| QA-05 | HU01 CA3 · P1 | Solicitar recuperación para una cuenta de prueba con correo. Abrir el enlace recibido, cambiar la clave y volver a ingresar. | Se genera el mensaje de recuperación; la clave anterior deja de funcionar y la nueva permite iniciar sesión. |
-| QA-06 | HU01 CA3 · P2 | Reutilizar el enlace ya consumido y probar uno inválido o vencido. | No permite cambiar otra vez la contraseña con ese enlace. La duración debe estar documentada por HU01. |
-| QA-07 | HU02 CA1 · P1 | Administrador autorizado crea un usuario, lo edita y lo desactiva. Verificar los cambios y probar el login de la cuenta desactivada. | Cambios persistentes y cuenta inactiva sin acceso. |
-| QA-08 | HU02 CA2 · P1 | Administrador asigna dos roles a un usuario y consulta nuevamente su ficha. | Ambos roles persisten; no se duplica la asociación. |
-| QA-09 | HU02 CA3 · P1 | Crear, editar y desactivar un usuario mediante el flujo de HU02. Consultar la bitácora de negocio. | Cada operación registra autor, fecha, entidad, acción y detalle suficiente; el log interno del admin no sustituye por sí solo la bitácora del requisito. |
-| QA-10 | HU01 CA1 / HU02 propósito · P1 | Usuario docente o sin permiso solicita directamente la URL de gestión de usuarios. | La operación se rechaza aunque se evite el menú; el panel no concede funciones ajenas al rol. |
-| QA-11 | HU03 CA1 · P1 | Registrar una facultad y carrera; intentar registrar otra con el mismo código respectivamente. | Se rechazan ambos duplicados, se informa el campo y no queda un segundo registro. |
-| QA-12 | HU03 CA2 · P1 | Carrera asociada a un plan. Intentar eliminarla mediante su pantalla. | Se bloquea el borrado y se explica la dependencia; carrera y plan siguen existiendo. |
-| QA-13 | HU03 / RF03 · P2 | Crear facultad, carrera y campus con relaciones válidas, volver al listado y editar un nombre. | Los datos y relaciones persisten y se visualizan correctamente. |
-| QA-14 | HU04 CA1 · P1 | Crear curso con teoría 2, práctica 1 y laboratorio 1. Consultar el detalle y sus horas semanales. | Conserva los tres componentes y calcula 4 h semanales. |
-| QA-15 | HU04 CA1 · P2 | Probar horas 0 y valores negativos en cada componente. | Acepta cero donde procede y rechaza negativos sin guardar datos inválidos. |
-| QA-16 | HU04 CA2 · P1 | Asociar un mismo curso a dos planes y consultar ambos. | Existe un único curso compartido y aparece en los dos planes. |
-| QA-17 | HU04 CA2 / integridad · P2 | Repetir la asociación del mismo curso al mismo plan. | Se rechaza la pareja repetida y se conserva una sola asociación. |
-| QA-18 | HU05 CA1 · P1 | Crear período con inicio < fin. Repetir con inicio = fin y con inicio > fin. | Solo se guarda el caso válido; los otros muestran error de fechas. |
-| QA-19 | HU05 CA2 · P1 | Registrar jornadas contiguas 07:00–13:00 y 13:00–18:00, en el ámbito que defina HU05. | Acepta la contigüidad sin reportar cruce; el límite compartido no solapa. |
-| QA-20 | HU05 CA2 · P1 | En el mismo ámbito, intentar añadir 12:00–14:00 cuando existe 07:00–13:00. Probar también inicio >= fin. | Rechaza el solapamiento y los intervalos inválidos; identifica la franja afectada. |
-| QA-21 | HU06 CA1 · P1 | Crear docente y repetir su cédula en un segundo registro. | Rechaza el duplicado y conserva un solo docente con esa cédula. |
-| QA-22 | HU06 CA2 · P1 | Asociar dos campus y dos cursos habilitados al mismo docente; volver a abrir su ficha. | Todas las asociaciones persisten; ninguna sustituye involuntariamente a la anterior. |
-| QA-23 | HU06 / propósito · P2 | Registrar valor hora para docente y período; consultar, editar y volver a consultar. | El valor corresponde al período y docente elegidos. La política de negativos debe quedar acordada antes de aceptar ese campo. |
+| WF-01 | HU01 CA4 | Verificar acceso institucional, error de credenciales, bloqueo y recuperación en ambas vistas. | PR #9, `6cd9de8`. Conformidad retrospectiva de diseño. La captura web adicional quedó como ajuste. |
+| WF-02 | HU02 CA4 | Verificar listado, alta, edición, varios roles, confirmación de desactivación y trazabilidad de bitácora. | PR #10, `20fb54c`. Conformidad retrospectiva. Falta evidencia visual móvil de alta, edición, selección de roles y desactivación. |
+| WF-03 | HU03 CA3 | Verificar facultad, carrera, campus, duplicidad y bloqueo por plan. | PR #18, `b687e6b`. Aprobación de QA. Quedaron formulario y mensajes móviles y la definición del código de campus. |
+| WF-04 | HU04 CA3 | Verificar horas por componente, total semanal y asociación a varios planes. | PR #19, `738fb8a`. Aprobación de QA. Quedó completar la selección de varios planes en móvil. |
+| WF-05 | HU05 CA3 | Verificar fechas, jornadas, franjas y mensajes de cruce, con navegación web y móvil. | PR #14, `50919fd`. Aprobación de QA. Quedó completar el formulario móvil de edición de período y franjas. |
+| WF-06 | HU06 CA3 | Verificar cédula, campus, varios cursos y valor hora identificado por período. | PR #6, `ccfda31`. Aprobación de QA después de corregir cursos múltiples y valor hora por período. |
 
-## Matriz de revisión de wireframes y unidades de trabajo
+Para Acta y Visión, comprobar que sean documentos separados, que sus Word y PDF correspondan a la misma versión, que las figuras y referencias sean legibles y que roles y fechas coincidan con las decisiones del PO. Distinguir la evidencia del Parcial I de la entrega académica final del Sprint 2. Para UML, BPMN y casos de uso, abrir el editable, compararlo con la exportación y verificar actores, relaciones, fuentes y excepciones relevantes. Los seguimientos documentales se detallan en la sección 7.
 
-Los seis casos siguientes tienen estado **pendiente de entrega y revisión del artefacto**. Cada uno requiere dos versiones (web y móvil), PNG y editable Balsamiq/draw.io, navegación clara, campos, botones, errores y unidades de trabajo trazables a los criterios. Las pantallas deben aplicar la guía y plantilla de SIPAD-48. Registrar la versión y aprobación del PO; QA no aprueba en nombre del PO.
+## 5. Base de datos y reglas de asignación
 
-| ID | Historia / criterio | Comprobaciones específicas |
-|---|---|---|
-| WF-01 | HU01 CA4 | Credenciales, error de login, aviso de bloqueo y acceso al flujo de recuperación. |
-| WF-02 | HU02 CA4 | Listado, alta, edición, desactivación, asignación de varios roles y acceso a evidencia de auditoría según alcance de la historia. |
-| WF-03 | HU03 CA3 | Facultad, carrera y campus; error de código duplicado y bloqueo de borrado por planes asociados. La regla de código de campus requiere aclaración. |
-| WF-04 | HU04 CA3 | Planes y cursos, tres tipos de horas, total semanal y asociación de un curso a varios planes. |
-| WF-05 | HU05 CA3 | Inicio/fin del período, jornadas y franjas, errores de fechas y de solapamiento. |
-| WF-06 | HU06 CA3 | Datos del docente, cédula duplicada, varios campus y cursos habilitados; valor hora identificado por período si se incluye en esta entrega. |
+Vinculado con [SIPAD-50](https://sipad-uees.atlassian.net/browse/SIPAD-50), [SIPAD-51](https://sipad-uees.atlassian.net/browse/SIPAD-51), [SIPAD-55](https://sipad-uees.atlassian.net/browse/SIPAD-55), [SIPAD-91](https://sipad-uees.atlassian.net/browse/SIPAD-91) y [SIPAD-105](https://sipad-uees.atlassian.net/browse/SIPAD-105). Usar PostgreSQL 16 aislado para las pruebas de integración. SQLite permite una verificación rápida de lo que cubre la suite disponible.
 
-## Decisiones pendientes antes de aceptar las historias
+| ID | Prioridad | Datos y pasos | Resultado esperado |
+|---|---|---|---|
+| BD-01 | P1 | Aplicar todas las migraciones Django en una base vacía e inspeccionar tablas, estado de migraciones y reglas iniciales. | Esquema creado desde Django con el conjunto inicial de reglas y sin errores. |
+| BD-02 | P1 | Migrar desde la revisión anterior en una copia de QA con datos. Insertar o identificar un registro de control. Ejecutar `migrate` de nuevo y comparar clave, atributos y conteos. | La primera migración incorpora los cambios. La repetición conserva los datos, evita duplicados y no vuelve a aplicar cambios ya registrados. |
+| BD-03 | P1 | Consultar la regla inicial de máximo continuo, pausa y duración académica tras migrar. | Los valores iniciales son 4 horas académicas continuas, 15 minutos de pausa y 60 minutos por hora académica. Las unidades quedan explícitas. |
+| BD-04 | P1 | Intentar repetir el código de una regla en el mismo período y ámbito, con carrera nula y con carrera asignada. Registrar una configuración de control en un ámbito distinto. | Se impiden duplicados en el mismo ámbito, incluso para la regla con carrera nula. Una configuración válida para un ámbito distinto se conserva. |
+| BD-05 | P1 | Cargar una regla global y otra para el período. Cuando el selector esté implementado, consultar ambos períodos y desactivar la específica para probar el retorno a la global. | El período configurado toma su regla específica. Los demás usan la global aplicable. Confirmar la precedencia con carrera en SIPAD-91 antes de adjudicar el caso combinado. |
+| BD-06 | P1 | Guardar un valor de regla válido y otro incompatible con su tipo. Consultar el valor persistido y cómo lo consume el selector. | El valor válido se interpreta según su tipo. El valor incompatible se rechaza sin afectar la configuración válida. |
+| BD-07 | P1 | Ejecutar `db/ejecutar.bat` en QA con destino PostgreSQL válido, sin variables requeridas y con conexión que falle. | Se reconoce el destino esperado. La falta de configuración no continúa sobre SQLite y el fallo de migración devuelve error. Seguimiento de SIPAD-91. |
+| BD-08 | P2 | Comparar modelos y migraciones con el diccionario mediante una lista de tablas, columnas, tipos, obligatoriedad, PK, FK, unicidad y reglas base. | No hay omisiones materiales para los modelos en alcance. Los detalles de redacción y tipos quedan registrados por campo. |
+| BD-09 | P1 | Inspeccionar README, scripts y opciones de reinicio. Ejecutar únicamente la ruta estándar sobre una base aislada con un dato de control. | La guía identifica a Django como fuente del esquema, y la ruta estándar conserva datos. Cualquier reinicio queda fuera de esa ruta y se revisa en SIPAD-91. |
+| BD-10 | P2 | Si se entrega el CI de reemplazo, modificar un archivo del workflow en un PR de prueba y revisar el resultado sobre PostgreSQL 16. | Se dispara el control cuando cambia su configuración, aplica migraciones, comprueba que el dato de control se conserva y ejecuta las pruebas. La ausencia de pruebas o de validación requerida deja una señal de fallo. |
 
-1. **HU03:** Campus no tiene atributo `codigo`, aunque el criterio dice «no se permiten códigos duplicados». Confirmar con el PO si el criterio se limita a facultades y carreras o si requiere ampliar el modelo. No inventar un criterio al ejecutar QA-11/WF-03.
-2. **HU05:** Acordar a qué período/jornada pertenecen las franjas y en qué ámbito se compara el solapamiento. El modelo actual solo contiene inicio/fin de Jornada y no tiene relación Jornada–Período. QA-19/20 queda bloqueado hasta definir y programar esa regla.
-3. **HU02:** Definir los permisos por rol y la bitácora de negocio. La existencia de los seis grupos no demuestra autorización ni auditoría automática.
-4. **HU01:** El bloqueo temporal y la recuperación no están implementados en la base revisada; esos casos no se pueden dar por aprobados con el login estándar.
-5. **HU06:** Acordar validación no negativa del valor hora y su alcance de pantalla. La cédula es única en el modelo, pero no hay prueba automatizada específica todavía.
+## 6. Regresión para los siguientes sprints
 
-## Ejecución y revisión de cada PR
+Estos escenarios trasladan decisiones de Sprint 2 a la ejecución futura y complementan el plan funcional de HU01–HU06. Los casos de construcción se registran inicialmente como pendientes de ejecución.
 
-1. Registrar número de PR, historia, autor, commit exacto y rama base; revisar solo el diff correspondiente y las dependencias relevantes. Obtener una copia aislada del commit si contiene código.
-2. Ejecutar `python manage.py test` **desde la carpeta `src`** con SQLite; para cambios de modelos, añadir `python manage.py makemigrations --check --dry-run` y revisar que la migración correspondiente exista. Verificar que se descubran las pruebas esperadas: lanzarlas desde la raíz puede encontrar cero pruebas y devolver código 0; eso no es una validación aprobada. Fallos de pruebas bloquean la aceptación hasta resolverlos.
-3. Seleccionar los casos de la matriz afectados y hacer las comprobaciones manuales o automatizadas necesarias. Registrar pasos, esperado, observado, evidencia y entorno. Los casos sin función implementada son «no ejecutado» o «bloqueado», nunca «aprobado».
-4. Para diagramas: contrastar nombres con modelos/diccionario, notación, multiplicidades y legibilidad; abrir el editable y comparar su contenido con la imagen entregada. Para wireframes: comprobar web/móvil y editable, reglas de la plantilla y criterios de la HU.
-5. Registrar el resultado en el PR y la historia cuando se publique la evidencia. Alejandro revisa las entregas de sus compañeros; Paúl revisa las de Alejandro y aprueba/integra. No aprobar el trabajo propio.
+| ID | Prioridad | Referencia y pasos | Resultado esperado |
+|---|---|---|---|
+| RG-01 | P1 | HU07/HU08: cargar disponibilidad y catálogos sintéticos. Generar para docentes con franjas compatibles y aulas con tipos y capacidades diferentes. | Solo se asignan franjas disponibles y aulas compatibles con capacidad suficiente. |
+| RG-02 | P1 | HU09: importar un lote con filas válidas y una inválida. Contrastar resultados e incidencias contra el archivo original. | Se conservan las filas válidas y la fila incorrecta se reporta con causa verificable. |
+| RG-03 | P1 | HU10 / SIPAD-47 y 52: generar un horario con un paralelo sin aula compatible. Consultar estado, porcentaje asignado y detalle. | La propuesta nace en Borrador. El paralelo queda sin aula y con incidencia. El indicador y su denominador se corresponden con la demanda de la prueba. |
+| RG-04 | P1 | HU11 / SIPAD-54: provocar choques separados de docente, aula y paralelo. Incluir franjas contiguas, propuesta en curso, Aprobado y Publicado vigentes del mismo período, versiones antiguas, otro período y el bloque que se reemplaza. | Solo se reportan cruces pertinentes según el tipo de recurso y la coincidencia temporal. Se excluyen el bloque reemplazado, otro período y versiones antiguas o rechazadas. |
+| RG-05 | P1 | HU16: comparar escenarios con 4 y más de 4 horas académicas continuas, y pausas de 14 y 15 min. Repetir con configuración específica de período. | Se respetan el límite y pausa vigentes, considerando la duración académica parametrizada. El selector aplica la regla del período cuando corresponde. |
+| RG-06 | P1 | HU13 / SIPAD-53: recorrer Borrador, revisión, aprobación y publicación con cuentas separadas. Probar saltos, rechazo sin observación y aprobación/publicación ante clases pendientes o conflictos. | Coordinación envía y publica, Dirección aprueba o rechaza con observación. Se bloquean saltos, acciones de roles no autorizados y publicación o aprobación cuando la propuesta no cumple las condiciones. Queda trazabilidad de rechazos y cambios de versión. |
+| RG-07 | P1 | HU13/HU14: publicar V1, abrir una corrección V2 y consultar por docente, aula y paralelo. Repetir después de publicar V2. | V1 sigue visible como vigente hasta su reemplazo. Después aparece V2 como publicada vigente. Una corrección no edita directamente V1. |
+| RG-08 | P2 | HU12: si el PO confirma su inclusión, intentar un ajuste manual válido y uno que provoque cruce, en Borrador y sobre un horario publicado. | Se guarda el cambio válido en una versión editable. Se informa el conflicto y se mantiene la integridad de las versiones aprobadas o publicadas. |
 
-Plantilla de evidencia para cada ejecución:
+**Alcance validado por el PO en SIPAD-90.** HU01–HU11, HU13, HU14 y HU16 dentro del MVP. HU15, HU17, HU18, HU19 y HU20 fuera del alcance informado. HU12 queda pendiente de decisión de alcance en ese registro. La bitácora de cambios exigida por HU02 conserva su trazabilidad como criterio propio de HU02, con independencia del alcance de HU19.
+
+## 7. Veredicto de las 28 incidencias del Sprint 2
+
+Los veredictos indican el alcance de la evidencia disponible al 20/11/2026. **QA aprobado** corresponde a una aprobación registrada. **Conforme retrospectivo** indica que QA revisó después de integrar. **Conforme documental para revisión** es el veredicto propuesto a partir de la evidencia citada, pendiente de validación y registro en Jira. **Cierre registrado** identifica tareas finalizadas sin evidencia suficiente para una conformidad independiente. El commit es el revisado o la referencia local indicada. «No aplica» identifica una decisión en Jira. «No corroborado» se usa cuando no se verificó el SHA.
+
+| Tarea | Qué se revisó o qué acredita el cierre | PR o documento | Commit | Veredicto y seguimiento |
+|---|---|---|---|---|
+| [SIPAD-23](https://sipad-uees.atlassian.net/browse/SIPAD-23) | HU01, prototipos web y móvil con acceso, errores, bloqueo y recuperación. | PR #9, WF-01 | `6cd9de8` | Conforme retrospectivo con ajuste menor de PNG. Bloqueo, recuperación y panel por rol requieren validación funcional. |
+| [SIPAD-24](https://sipad-uees.atlassian.net/browse/SIPAD-24) | HU02, altas, roles y desactivación representados en diseño. | PR #10, WF-02 | `20fb54c` | Conforme retrospectivo con observaciones. Completar el flujo móvil y probar bitácora, roles y permisos. |
+| [SIPAD-25](https://sipad-uees.atlassian.net/browse/SIPAD-25) | HU03, estructura institucional, código duplicado y borrado protegido. | PR #18, WF-03 | `b687e6b` | QA aprobado para prototipo. Seguimiento de formulario y mensajes móvil e identificación de campus. |
+| [SIPAD-26](https://sipad-uees.atlassian.net/browse/SIPAD-26) | HU04, tres tipos de horas y asociación a planes. | PR #19, WF-04 | `738fb8a` | QA aprobado para prototipo. Falta selección de varios planes en el formulario móvil. |
+| [SIPAD-27](https://sipad-uees.atlassian.net/browse/SIPAD-27) | HU05, períodos, jornadas, fechas y cruce de franjas. | PR #14, WF-05 | `50919fd` | QA aprobado para prototipo. Completar formulario móvil de edición y probar validaciones. |
+| [SIPAD-28](https://sipad-uees.atlassian.net/browse/SIPAD-28) | HU06, cursos múltiples y valor hora por período en web y móvil. | PR #6, WF-06 | `ccfda31` | QA aprobado para prototipo tras correcciones. Pendiente ejecución funcional. |
+| [SIPAD-44](https://sipad-uees.atlassian.net/browse/SIPAD-44) | Archivo CODEOWNERS de la entrega inicial y revisión de configuración del repositorio. | PR #17, `.github/CODEOWNERS` | `03afb79` | QA aprobado para el archivo. Confirmación operativa de asignación y protección de rama como seguimiento. |
+| [SIPAD-45](https://sipad-uees.atlassian.net/browse/SIPAD-45) | Acta de Constitución en Word y PDF, documento independiente. | PR #26 y corrección PR #28 | `7b06b48` · `ebf422b` | QA aprobado con observaciones documentales. Aplicar la definición de roles posterior de SIPAD-86. |
+| [SIPAD-46](https://sipad-uees.atlassian.net/browse/SIPAD-46) | Revisión de modelos, UML y entidad-relación en editable y exportaciones. | PR #4, diagramas y revisión de modelos | `e582857` | Entrega integrada y tarea cerrada. Evidencia de entrega y 9 pruebas registradas por el autor. |
+| [SIPAD-47](https://sipad-uees.atlassian.net/browse/SIPAD-47) | Propuesta compara enfoque voraz y programación con restricciones. Justifica esta última para las reglas simultáneas y prevé incidencias de demanda sin solución. | Propuesta de Wilson y constancia de Paúl en Jira, 18/11 | No aplica | Conforme documental para revisión. La comprobación del motor se traslada a HU10/HU11. |
+| [SIPAD-48](https://sipad-uees.atlassian.net/browse/SIPAD-48) | Guía de estilo, plantillas y calendario web/móvil. | PR #13 | `77456f1` | QA aprobado para diseño. Seguimiento de filtros por rol y distinción entre consulta publicada y planificación. |
+| [SIPAD-49](https://sipad-uees.atlassian.net/browse/SIPAD-49) | Plan original integrado y ampliación con veredictos, cobertura y evidencias. | PR #5 y presente versión 0.2 | `788636a` para el plan original | En curso. La ampliación está para revisión independiente y registro de cierre. |
+| [SIPAD-50](https://sipad-uees.atlassian.net/browse/SIPAD-50) | Modelos y migraciones como fuente única del esquema y retiro de SQL paralelo. | PR #12 | `406c3b4` · integración `dd8b14f` | QA aprobado el 18/11. Integración registrada en Jira el 19/11. Observaciones no bloqueantes en SIPAD-91. |
+| [SIPAD-51](https://sipad-uees.atlassian.net/browse/SIPAD-51) | Modelo y migraciones de reglas, con configuraciones iniciales 4 h, 15 min y 60 min. | PR #12. El PR #15 quedó cerrado y su alcance pasó al #12. | `406c3b4` · integración `dd8b14f` | QA aprobado para persistencia y datos iniciales. Precedencia y consumo del selector se verifican en el Sprint 3. |
+| [SIPAD-52](https://sipad-uees.atlassian.net/browse/SIPAD-52) | Tipos de aula como alternativas por curso, catálogo inicial, sin horas por tipo y con incidencia si no hay aula compatible. | Decisión del PO en Jira, 18/11 | No aplica a la decisión | Conforme documental para revisión. Implementación a verificar en HU04/HU08 y motor. |
+| [SIPAD-53](https://sipad-uees.atlassian.net/browse/SIPAD-53) | Flujo de estados y acciones por rol aceptados por el PO. | Decisiones del PO, comentarios 18 y 19/11 | No aplica a la decisión | Aprobación funcional del diseño por el PO. Queda validación técnica del motor y control efectivo de versiones. |
+| [SIPAD-54](https://sipad-uees.atlassian.net/browse/SIPAD-54) | El PO definió comparar la propuesta y horarios vigentes Aprobados y Publicados del mismo período, excluyendo el bloque reemplazado. | Decisión en Jira y aclaración en SIPAD-53 | No aplica a la decisión | Conforme documental para revisión. Ejecutar con versiones y períodos de control en HU11. |
+| [SIPAD-55](https://sipad-uees.atlassian.net/browse/SIPAD-55) | Diccionario de datos. La constancia de QA reporta 22 modelos y 117 campos contrastados con Django. | PR #40, `docs/sprint2/diccionario_datos.md` | `b28829f` · integración `ed385ac` | QA aprobado el 18/11 e integración registrada en Jira el 19/11. Seis observaciones menores como seguimiento. |
+| [SIPAD-56](https://sipad-uees.atlassian.net/browse/SIPAD-56) | Documento Visión, correcciones, editable Balsamiq y minuta con constancia de entrega del Parcial I. | PR #28, #34 y #36. Visión y minuta del 13/11. | `ebf422b`, `44b1891`, `ca6cdbe` | Conforme para revisión del respaldo documental del parcial. La subida del 14/11 consta en Jira. Verificar por separado el comprobante de la entrega final del Sprint 2 del 22/11. |
+| [SIPAD-57](https://sipad-uees.atlassian.net/browse/SIPAD-57) | UML de casos de uso, 20 tablas y trazabilidad con RF01–RF20. | PR #21 | `b217b81` | QA aprobado para documentación. Alinear CU06, CU11, CU13 y CU16 con decisiones finales y revisar exportación PNG. |
+| [SIPAD-58](https://sipad-uees.atlassian.net/browse/SIPAD-58) | BPMN de planificación, editable y exportación. | PR #22 | `3c3cfd0` | QA aprobado para el diagrama. Seguimiento de carga parcial, paralelos sin asignar, versiones y legibilidad. |
+| [SIPAD-59](https://sipad-uees.atlassian.net/browse/SIPAD-59) | Visión con usuarios y permisos en 2.2, módulos en 2.4, validación de RNF en Tabla 6 y Scrum adaptado en 7.1, según constancia de Jira. | Documento Visión y referencias gráficas, comentario de Paúl del 07/11 | `2b4179a` | Conforme documental para revisión de estructura. La verificación de umbrales y resultados se vincula con SIPAD-107. |
+| [SIPAD-86](https://sipad-uees.atlassian.net/browse/SIPAD-86) | Aprobación del PO del Acta. Coordinación publica tras aprobación de Dirección. Sprint 4 termina el 12/12, MVP se entrega el 13/12 y firmas quedan para suscripción manual. | Revisión final del PO en Jira, 18/11 | No aplica a la decisión | Conforme documental para revisión. Verificar la correspondencia con los archivos finales en SIPAD-132. |
+| [SIPAD-90](https://sipad-uees.atlassian.net/browse/SIPAD-90) | Alcance registrado del MVP, incluidas exclusiones y situación de HU12. | Decisión del PO en Jira, 18/11 | No aplica | Conforme documental para revisión. Mantener HU12 como condicionada hasta que exista decisión explícita. |
+| [SIPAD-132](https://sipad-uees.atlassian.net/browse/SIPAD-132) | Ajustes de Acta y Visión por decisiones del PO de roles, fechas y alcance de MVP. | Acta y Visión, rama del ajuste | `565a8dc` como referencia local de la rama | Cierre registrado. Falta cotejar la versión final integrada y la constancia de entrega académica. |
+| [SIPAD-133](https://sipad-uees.atlassian.net/browse/SIPAD-133) | Reorganización de Acta y Visión y actualización de enlaces. | Carpetas objetivo `acta_constitucion` y `documento_vision`, y README del parcial | No corroborado | Cierre registrado. Pendiente comprobar los cuatro archivos y enlaces en el SHA integrado. |
+| [SIPAD-136](https://sipad-uees.atlassian.net/browse/SIPAD-136) | Minuta de cierre del Sprint 2 y arranque del Sprint 3. | `docs/sprint3/minutas` | No corroborado | Cierre registrado. Pendiente cotejar la minuta integrada con el tablero del 19/11. |
+| [SIPAD-137](https://sipad-uees.atlassian.net/browse/SIPAD-137) | Reasignación de carpetas de documentos de gestión en CODEOWNERS. | `.github/CODEOWNERS` y Jira | No corroborado | Cierre registrado. Falta verificar rutas y asignación automática en la configuración integrada. |
+
+### Estado final de los PR de base de datos y diccionario
+
+- **PR #12:** aprobado por QA el 18/11 sobre `406c3b4`, con integración en `develop` el 19/11 según SIPAD-50 y SIPAD-51. SIPAD-91 conserva las observaciones de `ejecutar.bat`, documentación y precedencia de reglas. [PR #12](https://github.com/PaulMoralesG/sipad-uees/pull/12)
+- **PR #40:** aprobado por QA el 18/11 sobre `b28829f`, con integración el 19/11 según SIPAD-55. Quedan seis ajustes menores para las siguientes revisiones del diccionario. [PR #40](https://github.com/PaulMoralesG/sipad-uees/pull/40)
+- **PR #39:** el flujo original para scripts SQL quedó cerrado sin integrar, según Paúl. El eventual reemplazo de CI con Django y PostgreSQL 16 se revisa con BD-10 cuando exista evidencia de entrega. [SIPAD-49](https://sipad-uees.atlassian.net/browse/SIPAD-49)
+
+
+## 8. Resultados de ejecución disponibles
+
+| Referencia | Entorno | Resultado observado | Cobertura y límite |
+|---|---|---|---|
+| Plan original, línea base histórica `2b4179a` | SQLite, según el plan del PR #5 | 9 pruebas aprobadas. | Evidencia previa del equipo. |
+| Copia local de `origin/develop` en `11a6be97a050b76408c6653fae8f713316d2ea08`, ejecución del 20/11 | Python 3.12.10, Django 5.2.19, SQLite de pruebas en memoria | 9 de 9. `check` sin incidencias y `makemigrations --check --dry-run` sin cambios. | Tres pruebas de seguridad básica, tres de integridad o cálculo académico y tres de la utilidad de solapamiento. La referencia local antecede a la integración del PR #12 registrada en Jira. |
+| Commit revisado del PR #12, `406c3b4`, ejecución del 20/11 | Python 3.12.10, Django 5.2.19, SQLite de pruebas en memoria | 14 de 14. `check` sin incidencias y `makemigrations --check --dry-run` sin cambios. Aplicaron las migraciones de reglas y carga inicial. | Incluye las 9 pruebas base y 5 de datos iniciales, unicidad global y por carrera, conversión de tipos y rechazo de valor inválido. Pendiente repetir sobre PostgreSQL 16 y comprobar el commit de integración. |
+
+**Restricciones de esta evidencia.** La suite base cubre grupos, protección del inicio y autenticación mediante cliente de pruebas. También cubre duplicidad de facultad, fechas invertidas, suma de horas y cruces simples. El login real, correo, bloqueo de cuenta, bitácora, interfaces HU02–HU06 y motor completo requieren casos específicos. Las ejecuciones del 20/11 se hicieron sobre dos referencias distintas y se registran por separado.
+
+## 9. Protocolo de revisión, defectos y cierre
+
+1. **Preparar la revisión.** Identificar tarea, PR, SHA exacto, rama base y dependencias. Confirmar criterios en Jira, adjuntar los artefactos y seleccionar los casos pertinentes.
+2. **Evaluar el cambio.** Inspeccionar el diff y ejecutar la suite del PR cuando corresponda. Si hay migraciones o restricciones, añadir pruebas contra PostgreSQL 16 aislado. Para entregas documentales, comparar el editable y su exportación y registrar qué secciones y decisiones se revisaron.
+3. **Registrar resultados.** Usar «Aprobado», «Fallido», «Bloqueado» o «No ejecutado». «Aprobado» exige resultado observado y evidencia. «Fallido» exige un defecto reproducible. «Bloqueado» identifica la dependencia con dueño y condición de desbloqueo. «No ejecutado» indica que el caso sigue en cola. Repetir las comprobaciones afectadas cuando cambie el commit.
+4. **Gestionar defectos.** Registrar en Jira historia, caso, SHA, entorno, datos, pasos reproducibles, esperado, observado, impacto y evidencia. Tratar como bloqueantes la pérdida de datos, el acceso indebido, los fallos de migración y las desviaciones P1 que impidan satisfacer un criterio. Registrar observaciones menores con incidencia de seguimiento, dueño y criterio para verificar la corrección.
+5. **Emitir veredicto de QA.** Guardar resumen y evidencia en el PR y en la incidencia. Alejandro revisa los PR de sus compañeros que requieren QA. Paúl revisa de forma independiente las entregas de Alejandro y coordina la integración a `develop` según el flujo del equipo. El PO valida decisiones funcionales y documentos bajo su responsabilidad.
+6. **Cerrar la ejecución funcional.** Confirmar criterios obligatorios, regresión afectada, evidencia por plataforma y ausencia de defectos bloqueantes. Consolidar totales de casos diseñados, ejecutados, aprobados, fallidos, bloqueados y no ejecutados. El porcentaje de aprobación usa los casos ejecutados como denominador y se informa junto con la cobertura de ejecución.
+
+| Control | Evidencia mínima |
+|---|---|
+| Identificación | Historia y criterio, ID del caso, PR y SHA completos, fecha, revisor y entorno. |
+| Ejecución | Datos o referencia del conjunto de prueba, pasos, resultado esperado y observado, estado y duración cuando aplique. |
+| Suite automática | Comando, motor y versión de base, pruebas descubiertas, aprobadas y fallidas, y referencia al log. |
+| Defecto o bloqueo | Jira vinculado, impacto, condición de desbloqueo y responsable. |
+| Decisión | Alcance de la conformidad, observaciones y siguiente responsable. |
 
 ```text
-PR / historia / commit:
-Fecha / revisor / entorno:
-Casos ejecutados:
-Resultado automatizado:
-Resultado manual (esperado / observado):
-Defectos y evidencia:
-Casos bloqueados o no ejecutados:
+Caso / criterio / tarea:
+PR / SHA / rama base:
+Fecha / revisor / navegador / motor:
+Datos y preparación:
+Pasos ejecutados:
+Resultado esperado:
+Resultado observado:
+Estado:
+Evidencia:
+Defecto o dependencia:
 Decisión QA y siguiente responsable:
 ```
 
-## Línea base comprobada
+## 10. Revisión solicitada antes de cerrar SIPAD-49
 
-En `develop` (`2b4179a`) se ejecutaron las **9 pruebas existentes** con Python 3.12.10 y Django 5.2.19 sobre SQLite: todas pasan; el chequeo Django no informa incidencias y no se detectan cambios de modelos sin migración. No se añadieron pruebas que simulen pantallas todavía inexistentes.
+- Validar que la matriz de la sección 7 represente los entregables y el alcance de los veredictos, en especial las siete constancias aún por registrar en SIPAD-47, 52, 54, 56, 59, 86 y 90.
+- Vincular en SIPAD-49 la actualización final de los PR #12 y #40 y las observaciones de seguimiento en SIPAD-91.
+- Confirmar el SHA integrado de SIPAD-133, 136 y 137 y revisar los artefactos posteriores a la copia local. Conservar como referencias históricas las constancias de Jira.
+- Revisar de forma independiente la actualización del plan y registrar la conformidad para el cierre documental. Mantener la ejecución funcional en las UT6 correspondientes.
 
-| Archivo | Cobertura real | Límite |
-|---|---|---|
-| `seguridad/tests.py` · 3 pruebas | Creación de seis grupos, redirección al login y renderizado del inicio tras autenticación mediante `client.login`. | No envía el formulario real; no valida permisos por rol, bloqueo, recuperación o bitácora. |
-| `academico/tests.py` · 3 pruebas | Código de facultad único, período con fechas invertidas rechazado por `full_clean`, suma de horas del curso. | No cubre carrera protegida, fechas iguales, relaciones M:N, cédula única o valor hora. |
-| `horarios/tests.py` · 3 pruebas | Solapamiento del mismo día, intervalos contiguos y días diferentes. | Solo valida la utilidad `se_solapan`; no valida jornadas persistidas ni motor de conflictos. |
-
-Al consultar los PR abiertos el 09/11 antes de publicar las entregas de Alejandro, no había PR de compañeros pendientes. Esta línea base no constituye revisión de entregas futuras ni aprobación de las seis HU. La revisión PO/QA del 13/11 depende de recibir sus artefactos.
+| Bloque de ejecución posterior | Tareas de referencia |
+|---|---|
+| HU01 a HU06 | SIPAD-65, 69, 73, 77, 81 y 85 |
+| Datos, catálogos, disponibilidad, demanda, reglas y motor | SIPAD-92, 103, 104, 105 y 106 |
+| Requisitos no funcionales y pruebas integrales | SIPAD-107 y 110 |
+| Ajuste manual, aprobación y publicación, consulta | SIPAD-125, 128 y 131. El ajuste manual depende del alcance que confirme el PO. |
