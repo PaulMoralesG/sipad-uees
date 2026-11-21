@@ -12,6 +12,7 @@ Una carpeta por cada entregable del Sprint. Cada una tiene su README con lo que 
 | `qa/` | Pruebas de QA de las historias del Sprint | SIPAD-103 a 106 | Alejandro |
 | `calidad/` | Matriz de calidad del producto | SIPAD-107 | Alejandro |
 | `riesgos/` | Matriz de riesgos del proyecto | SIPAD-108 | Paúl |
+| `proceso_negocio/` | Modelo BPMN versión 2 | SIPAD-121 | Paúl |
 | `gestion_cambios/` | Procedimiento de gestión de cambios | SIPAD-109 | Christian |
 | `minutas/` | Minutas de las reuniones del Sprint | n/a | Paúl |
 
