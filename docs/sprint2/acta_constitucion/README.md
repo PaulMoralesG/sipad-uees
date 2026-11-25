@@ -1,9 +1,6 @@
 # Acta de Constitución – SIPAD
 
-| Archivo | Qué es |
-|---|---|
-| `Acta_Constitucion_SIPAD.docx` / `.pdf` | Versión entregada y calificada en el Sprint 2 (21/11/2026). Se conserva sin cambios. |
-| `Acta_Constitucion_SIPAD_corregida.docx` / `.pdf` | Versión corregida según la observación de la docente (25/11/2026). |
+`Acta_Constitucion_SIPAD.docx` / `.pdf` es la versión vigente, corregida el 25/11/2026 según la observación de la docente. La versión entregada el 21/11/2026 queda en el historial de git (commit 4368430).
 
 ## Observación de la docente (calificación 80/100)
 
