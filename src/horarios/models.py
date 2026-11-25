@@ -59,24 +59,26 @@ class AsignacionHorario(models.Model):
 
 
 class ReglaAsignacion(models.Model):
-    """Regla configurable del generador de horarios (SIPAD-51, RF17 / HU16).
+"""Regla configurable del generador de horarios (SIPAD-51, RF17 / HU16).
 
     Permite ajustar parámetros como el máximo de horas continuas o la pausa mínima
-    sin tocar el código. El motor busca cada regla por su ``codigo``.
+    sin tocar el código. El motor busca cada regla activa por su ``codigo``.
 
-    Alcance: ``periodo`` y ``carrera`` vacíos significan "aplica a todos". Si hay varias
-    reglas activas con el mismo código, gana la más específica:
-    carrera + período > solo carrera > solo período > general.
+    Alcance y precedencia:
+      ``periodo`` y ``carrera`` vacíos (``None``) indican que la regla es general
+      ("aplica a todos"). Cuando existen varias reglas activas con el mismo
+      ``codigo`` aplicables al contexto, prevalece la más específica según el
+      siguiente orden de precedencia (de mayor a menor prioridad):
+        1. Carrera + Período específicos (``carrera != None`` y ``periodo != None``)
+        2. Solo Carrera (``carrera != None`` y ``periodo == None``)
+        3. Solo Período (``carrera == None`` y ``periodo != None``)
+        4. General / Global (``carrera == None`` y ``periodo == None``)
 
     Formato de ``valor`` según ``tipo_valor``:
       ENTERO   -> "4"
       BOOLEANO -> "true" o "false"
       TEXTO    -> cualquier texto
       LISTA    -> arreglo JSON, por ejemplo ["LUNES", "MARTES"]
-
-    Vigencia de reglas: las reglas podrán ser globales o específicas por período 
-    académico. Cuando exista una configuración particular para un período, esta 
-    tendrá prioridad sobre la regla global.      
     """
 
     TIPOS = [("PRIORIDAD", "Prioridad"), ("RESTRICCION", "Restricción")]
