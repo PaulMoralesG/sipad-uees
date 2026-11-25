@@ -29,6 +29,11 @@ Los wireframes los hace el equipo de frontend. Backend se ajusta al diseño y el
 | HU13 | Aprobar y publicar horario | web y móvil | SIPAD-116 | Steven | 02/12 |
 | HU14 | Consultar mi horario | web y móvil | SIPAD-116 | Steven | 02/12 |
 | HU12 | Ajustar horario manualmente (Sprint 4) | web y móvil | SIPAD-118 | Steven | 05/12 |
+| HU15 | Generar reporte de carga y costo | web y móvil | SIPAD-142 | David | 27/11 |
+| HU17 | Sincronizar con el sistema académico | web y móvil | SIPAD-142 | David | 27/11 |
+| HU18 | Recibir notificaciones | web y móvil | SIPAD-142 | David | 27/11 |
+| HU19 | Consultar bitácora de auditoría | web y móvil | SIPAD-142 | David | 27/11 |
+| HU20 | Ver panel de indicadores | web y móvil | SIPAD-142 | David | 27/11 |
 
 ## Cómo se sube
 
