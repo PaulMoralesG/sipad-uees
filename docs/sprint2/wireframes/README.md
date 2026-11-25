@@ -9,7 +9,7 @@ Prototipos de pantallas de SIPAD (Balsamiq), versión web y móvil.
 | `guia_estilo.png` | Colores, botones, mensajes, formularios, modales y navegación |
 | `plantilla_web.png` | Estructura base web: cabecera, menú lateral y contenido |
 | `plantilla_movil.png` | Estructura base móvil: menú hamburguesa y botón + |
-| `SIPAD_wireframes.bmpr` | Archivo editable de Balsamiq |
+| `fuente/SIPAD_Wireframes_Sprint2.bmpr` | Archivo editable de Balsamiq (versión corregida) |
 
 ## Wireframes por historia de usuario
 
