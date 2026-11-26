@@ -137,3 +137,23 @@ Revisión de modelos, diagramas UML y E-R editables, diferencias con el SQL de r
 | Inicio de sesión y panel de módulos con diseño UEES | HU10/HU11: motor de generación y detección de choques (Wilson) |
 | Mantenimiento de datos base en `/admin/` | HU07/HU09: registro de disponibilidad y carga de demanda desde Excel (Edwin) |
 | Función base de solapamiento de franjas + 9 pruebas | Reportes (Steven); notificaciones (Alejandro) y bitácora automática (Christian) |
+
+## Gestión del Esquema y Migraciones
+
+El esquema completo de la base de datos de SIPAD (tanto las tablas internas de Django como todas las tablas del dominio de negocio: institución, facultades, carreras, períodos, docentes, demanda, disponibilidad, horarios y reglas de asignación) se crea y versiona mediante las migraciones de Django.
+
+### Requisitos previos
+Antes de ejecutar las migraciones, asegúrese de tener definidas en su entorno las variables de conexión a PostgreSQL (de lo contrario, Django utilizará una base SQLite local):
+- `SIPAD_DB_NAME`
+- `SIPAD_DB_USER`
+- `SIPAD_DB_PASSWORD`
+- `SIPAD_DB_HOST`
+- `SIPAD_DB_PORT`
+
+### Ejecución
+Desde la carpeta `db/`, ejecute:
+```bat
+ejecutar.bat
+```
+
+El script muestra el servidor, el puerto, la base y el usuario de PostgreSQL antes de aplicar las migraciones. Si la migración falla, devuelve su código de salida.

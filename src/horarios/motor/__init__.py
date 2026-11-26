@@ -7,3 +7,4 @@ Este paquete solo trae la función base de solapamiento para que el equipo parta
 de algo probado; la lógica completa la implementa el responsable.
 """
 from .choques import se_solapan  # noqa: F401
+from .reglas import obtener_regla  # noqa: F401
