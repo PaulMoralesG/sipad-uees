@@ -6,6 +6,7 @@ Modelos de datos: Alejandro Salgado (Arquitectura y BD).
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 
 
 # ---------- Estructura institucional (HU03) ----------
@@ -33,6 +34,7 @@ class Facultad(models.Model):
         verbose_name = "facultad"
         verbose_name_plural = "facultades"
         ordering = ["codigo"]
+        constraints = [models.UniqueConstraint(Lower("codigo"), name="academico_facultad_codigo_ci_unique")]
 
     def clean(self):
         if self.codigo:
@@ -67,6 +69,7 @@ class Carrera(models.Model):
         verbose_name = "carrera"
         verbose_name_plural = "carreras"
         ordering = ["codigo"]
+        constraints = [models.UniqueConstraint(Lower("codigo"), name="academico_carrera_codigo_ci_unique")]
 
     def clean(self):
         if self.codigo:
@@ -92,6 +95,7 @@ class Campus(models.Model):
         verbose_name = "campus"
         verbose_name_plural = "campus"
         ordering = ["codigo"]
+        constraints = [models.UniqueConstraint(Lower("codigo"), name="academico_campus_codigo_ci_unique")]
 
     def clean(self):
         if self.codigo:

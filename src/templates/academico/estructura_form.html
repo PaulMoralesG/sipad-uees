@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-  {% if object %}Editar{% else %}Registrar{% endif %} {{ view.model|verbose_name|capfirst }} · SIPAD
+  {% if object %}Editar{% else %}Registrar{% endif %} {{ nombre_entidad|capfirst }} · SIPAD
 {% endblock %}
 
 {% block content %}

@@ -3,8 +3,8 @@ import datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
-from django.db.models import ProtectedError
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -39,7 +39,9 @@ class EstructuraInstitucionalHU03Tests(TestCase):
         cls.user = get_user_model().objects.create_user(username="coordinador")
         cls.user.groups.add(Group.objects.get(name="Coordinador académico"))
         cls.institucion = models.Institucion.objects.create(nombre="UEES")
-        cls.campus = models.Campus.objects.create(institucion=cls.institucion, nombre="Samborondón")
+        cls.campus = models.Campus.objects.create(
+            institucion=cls.institucion, codigo="SAMB", nombre="Samborondón"
+        )
         cls.facultad = models.Facultad.objects.create(institucion=cls.institucion, codigo="FING", nombre="Ingeniería")
         cls.carrera = models.Carrera.objects.create(facultad=cls.facultad, codigo="ICOMP", nombre="Computación")
 
@@ -60,14 +62,14 @@ class EstructuraInstitucionalHU03Tests(TestCase):
     def test_registra_edita_y_audita_campus(self):
         respuesta = self.client.post(
             reverse("academico:campus_crear"),
-            {"institucion": self.institucion.pk, "nombre": "Campus Quito", "ciudad": "Quito"},
+            {"institucion": self.institucion.pk, "codigo": "QUI", "nombre": "Campus Quito", "ciudad": "Quito"},
             follow=True,
         )
         self.assertContains(respuesta, "Campus Quito")
         campus = models.Campus.objects.get(nombre="Campus Quito")
         respuesta = self.client.post(
             reverse("academico:campus_editar", args=[campus.pk]),
-            {"institucion": self.institucion.pk, "nombre": "Campus Centro", "ciudad": "Quito"},
+            {"institucion": self.institucion.pk, "codigo": "QUI", "nombre": "Campus Centro", "ciudad": "Quito"},
             follow=True,
         )
         self.assertContains(respuesta, "Campus Centro")
@@ -202,64 +204,96 @@ class PlanesYCursosHU04Tests(TestCase):
         self.assertFalse(models.Curso.objects.filter(pk=curso.pk).exists())
         self.assertFalse(models.PlanEstudio.objects.filter(pk=self.plan.pk).exists())
 
+
 class EstructuraInstitucionalTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username="coordinador_sipad")
+        cls.user.groups.add(Group.objects.get(name="Coordinador académico"))
+        cls.inst = models.Institucion.objects.create(nombre="Universidad Espíritu Santo", siglas="UEES")
+        cls.facultad = models.Facultad.objects.create(
+            institucion=cls.inst, codigo="FING", nombre="Facultad de Ingeniería"
+        )
+        cls.carrera = models.Carrera.objects.create(
+            facultad=cls.facultad, codigo="ICOM", nombre="Ingeniería en Computación"
+        )
+        cls.campus = models.Campus.objects.create(
+            institucion=cls.inst, codigo="SAMB", nombre="Campus Samborondón"
+        )
+
     def setUp(self):
-        self.user = models.User.objects.create_user(username="admin_sipad", password="Password123!")
         self.client.force_login(self.user)
-        self.inst = models.Institucion.objects.create(nombre="Universidad Espíritu Santo", siglas="UEES")
-        self.facultad = models.Facultad.objects.create(
-            institucion=self.inst, codigo="FING", nombre="Facultad de Ingeniería"
-        )
-        self.carrera = models.Carrera.objects.create(
-            facultad=self.facultad, codigo="ICOM", nombre="Ingeniería en Computación"
-        )
-        self.campus = models.Campus.objects.create(
-            institucion=self.inst, codigo="SAMB", nombre="Campus Samborondón"
-        )
 
-    # --- Criterio 1: No permitir códigos duplicados ---
-    def test_no_permite_codigo_duplicado_en_facultad(self):
-        duplicada = models.Facultad(institucion=self.inst, codigo="fing", nombre="Otra Facultad")
-        with self.assertRaises(ValidationError):
-            duplicada.full_clean()
+    def test_rechaza_codigos_duplicados_en_validacion_y_en_base(self):
+        entidades = [
+            (models.Facultad, self.facultad.codigo, {"institucion": self.inst}),
+            (models.Carrera, self.carrera.codigo, {"facultad": self.facultad}),
+            (models.Campus, self.campus.codigo, {"institucion": self.inst}),
+        ]
+        for modelo, codigo, relacion in entidades:
+            with self.subTest(modelo=modelo.__name__):
+                duplicado = modelo(codigo=codigo.lower(), nombre="Otro registro", **relacion)
+                with self.assertRaises(ValidationError):
+                    duplicado.full_clean()
 
-        with self.assertRaises(IntegrityError), models.transaction.atomic():
-            models.Facultad.objects.create(institucion=self.inst, codigo="FING", nombre="Otra Facultad")
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    modelo.objects.create(codigo=codigo.lower(), nombre="Otro registro", **relacion)
 
-    def test_no_permite_codigo_duplicado_en_carrera(self):
-        duplicada = models.Carrera(facultad=self.facultad, codigo="icom", nombre="Otra Carrera")
-        with self.assertRaises(ValidationError):
-            duplicada.full_clean()
-
-        with self.assertRaises(IntegrityError), models.transaction.atomic():
-            models.Carrera.objects.create(facultad=self.facultad, codigo="ICOM", nombre="Otra Carrera")
-
-    def test_no_permite_codigo_duplicado_en_campus(self):
-        duplicado = models.Campus.Campus(institucion=self.inst, codigo="samb", nombre="Otro Campus")
-        with self.assertRaises(ValidationError):
-            duplicado.full_clean()
-
-        with self.assertRaises(IntegrityError), models.transaction.atomic():
-            models.Campus.objects.create(institucion=self.inst, codigo="SAMB", nombre="Otro Campus")
-
-    # --- Criterio 2: Bloquear eliminación de carrera con planes de estudio asociados ---
     def test_bloquea_eliminacion_de_carrera_con_plan_de_estudio(self):
-        models.PlanEstudioEstudio.objects.create(carrera=self.carrera, codigo="MALLA-2026", nombre="Malla 2026")
+        models.PlanEstudio.objects.create(carrera=self.carrera, codigo="MALLA-2026", anio_vigencia=2026)
 
         with self.assertRaises(ProtectedError):
             self.carrera.delete()
 
-        # Verificar también a través de la vista de eliminación
-        response = self.client.post(reverse("academico:carrera_delete", args=[self.carrera.pk]), follow=True)
+        respuesta = self.client.post(reverse("academico:carrera_delete", args=[self.carrera.pk]), follow=True)
+        self.assertContains(respuesta, "plan(es) de estudio asociado(s)")
         self.assertTrue(models.Carrera.objects.filter(pk=self.carrera.pk).exists())
-        mensajes = [m.message for m in response.context["messages"]]
-        self.assertTrue(any("planes de estudio asociados" in m for m in mensajes))
+        self.assertFalse(Auditoria.objects.filter(accion="ELIMINAR").exists())
 
-    def test_permite_eliminar_carrera_sin_planes_de_estudio(self):
-        carrera_libre = models.Carrera.objects.create(
-            facultad=self.facultad, codigo="ISOF", nombre="Ingeniería de Software"
+    def test_permite_eliminar_carrera_sin_planes_y_registra_auditoria(self):
+        url = reverse("academico:carrera_delete", args=[self.carrera.pk])
+        self.assertEqual(self.client.delete(url).status_code, 405)
+        self.assertTrue(models.Carrera.objects.filter(pk=self.carrera.pk).exists())
+
+        respuesta = self.client.post(url, follow=True)
+        self.assertContains(respuesta, "eliminada correctamente")
+        self.assertFalse(models.Carrera.objects.filter(pk=self.carrera.pk).exists())
+        self.assertTrue(
+            Auditoria.objects.filter(usuario=self.user, entidad="carrera", accion="ELIMINAR").exists()
         )
-        response = self.client.post(reverse("academico:carrera_delete", args=[carrera_libre.pk]), follow=True)
-        self.assertFalse(models.Carrera.objects.filter(pk=carrera_libre.pk).exists())
-        mensajes = [m.message for m in response.context["messages"]]
-        self.assertTrue(any("eliminada correctamente" in m for m in mensajes))
+
+    def test_crud_alternativo_exige_rol_de_coordinacion_o_administracion(self):
+        usuario_sin_rol = get_user_model().objects.create_user(username="solo_autenticado")
+        self.client.force_login(usuario_sin_rol)
+        entidades = [
+            ("facultad", self.facultad.pk),
+            ("carrera", self.carrera.pk),
+            ("campus", self.campus.pk),
+        ]
+        for entidad, pk in entidades:
+            accesos = [
+                ("get", "list", []),
+                ("post", "create", []),
+                ("post", "update", [pk]),
+                ("post", "delete", [pk]),
+            ]
+            for metodo, operacion, args in accesos:
+                with self.subTest(entidad=entidad, operacion=operacion):
+                    url = reverse(f"academico:{entidad}_{operacion}", args=args)
+                    respuesta = getattr(self.client, metodo)(url)
+                    self.assertEqual(respuesta.status_code, 403)
+
+    def test_formulario_de_campus_normaliza_y_audita_creacion_y_edicion(self):
+        url = reverse("academico:campus_create")
+        self.assertContains(self.client.get(url), "Campus")
+        datos = {"institucion": self.inst.pk, "codigo": " gye ", "nombre": "Guayaquil", "activo": "on"}
+        self.assertRedirects(self.client.post(url, datos), reverse("academico:campus_list"))
+        campus = models.Campus.objects.get(codigo="GYE")
+
+        datos["nombre"] = "Campus Guayaquil"
+        editar = reverse("academico:campus_update", args=[campus.pk])
+        self.assertRedirects(self.client.post(editar, datos), reverse("academico:campus_list"))
+        campus.refresh_from_db()
+        self.assertEqual(campus.nombre, "Campus Guayaquil")
+        acciones = Auditoria.objects.filter(usuario=self.user, entidad="campus").values_list("accion", flat=True)
+        self.assertCountEqual(acciones, ["CREAR", "MODIFICAR"])

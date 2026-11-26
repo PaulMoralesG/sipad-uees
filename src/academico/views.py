@@ -1,8 +1,8 @@
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
-from django.db.models import ProtectedError, Count, Prefetch, Q
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render, reverse_lazy
 from django.urls import reverse
 from django.views.decorators.http import require_POST, CreateView, DeleteView, ListView, UpdateView
@@ -26,145 +26,128 @@ from .services import (
     eliminar_plan_estudio,
 )
 
+
+class AccesoEstructuraMixin(UserPassesTestMixin):
+    def test_func(self):
+        return es_coordinador_o_admin(self.request.user)
+
+
+class EdicionEstructuraMixin(AccesoEstructuraMixin):
+    template_name = "academico/estructura_form.html"
+    mensaje_exito = ""
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["nombre_entidad"] = self.model._meta.verbose_name
+        return contexto
+
+    @transaction.atomic
+    def form_valid(self, form):
+        accion = "CREAR" if self.object is None else "MODIFICAR"
+        respuesta = super().form_valid(form)
+        registrar_auditoria(
+            self.request.user,
+            self.model._meta.model_name,
+            self.object.pk,
+            accion,
+            self.mensaje_exito,
+        )
+        messages.success(self.request, self.mensaje_exito)
+        return respuesta
+
+
+class EliminacionEstructuraView(AccesoEstructuraMixin, DeleteView):
+    http_method_names = ["get", "post", "head", "options"]
+    template_name = "academico/estructura_confirm_delete.html"
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object(queryset=self.get_queryset().select_for_update())
+        ok, mensaje = self.servicio_eliminar(self.object, request.user)
+        (messages.success if ok else messages.error)(request, mensaje)
+        return redirect(self.success_url)
+
+
 # --- FACULTADES ---
-class FacultadListView(LoginRequiredMixin, ListView):
+class FacultadListView(AccesoEstructuraMixin, ListView):
     model = Facultad
     template_name = "academico/facultad_list.html"
     context_object_name = "facultades"
 
 
-class FacultadCreateView(LoginRequiredMixin, CreateView):
+class FacultadCreateView(EdicionEstructuraMixin, CreateView):
     model = Facultad
     form_class = FacultadForm
-    template_name = "academico/estructura_form.html"
     success_url = reverse_lazy("academico:facultad_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Facultad registrada correctamente.")
-        return super().form_valid(form)
+    mensaje_exito = "Facultad registrada correctamente."
 
 
-class FacultadUpdateView(LoginRequiredMixin, UpdateView):
+class FacultadUpdateView(EdicionEstructuraMixin, UpdateView):
     model = Facultad
     form_class = FacultadForm
-    template_name = "academico/estructura_form.html"
     success_url = reverse_lazy("academico:facultad_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Facultad actualizada correctamente.")
-        return super().form_valid(form)
+    mensaje_exito = "Facultad actualizada correctamente."
 
 
-class FacultadDeleteView(LoginRequiredMixin, DeleteView):
+class FacultadDeleteView(EliminacionEstructuraView):
     model = Facultad
-    template_name = "academico/estructura_confirm_delete.html"
     success_url = reverse_lazy("academico:facultad_list")
-
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        try:
-            self.object.delete()
-            messages.success(request, "Facultad eliminada correctamente.")
-        except ProtectedError:
-            messages.error(
-                request,
-                f"No se puede eliminar la facultad '{self.object}' porque tiene carreras asociadas.",
-            )
-        return redirect(self.success_url)
+    servicio_eliminar = staticmethod(eliminar_facultad)
 
 
 # --- CARRERAS ---
-class CarreraListView(LoginRequiredMixin, ListView):
+class CarreraListView(AccesoEstructuraMixin, ListView):
     model = Carrera
     template_name = "academico/carrera_list.html"
     context_object_name = "carreras"
 
 
-class CarreraCreateView(LoginRequiredMixin, CreateView):
+class CarreraCreateView(EdicionEstructuraMixin, CreateView):
     model = Carrera
     form_class = CarreraForm
-    template_name = "academico/estructura_form.html"
     success_url = reverse_lazy("academico:carrera_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Carrera registrada correctamente.")
-        return super().form_valid(form)
+    mensaje_exito = "Carrera registrada correctamente."
 
 
-class CarreraUpdateView(LoginRequiredMixin, UpdateView):
+class CarreraUpdateView(EdicionEstructuraMixin, UpdateView):
     model = Carrera
     form_class = CarreraForm
-    template_name = "academico/estructura_form.html"
     success_url = reverse_lazy("academico:carrera_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Carrera actualizada correctamente.")
-        return super().form_valid(form)
+    mensaje_exito = "Carrera actualizada correctamente."
 
 
-class CarreraDeleteView(LoginRequiredMixin, DeleteView):
+class CarreraDeleteView(EliminacionEstructuraView):
     model = Carrera
-    template_name = "academico/estructura_confirm_delete.html"
     success_url = reverse_lazy("academico:carrera_list")
-
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        try:
-            self.object.delete()
-            messages.success(request, "Carrera eliminada correctamente.")
-        except ProtectedError:
-            messages.error(
-                request,
-                f"No se puede eliminar la carrera '{self.object}' porque tiene planes de estudio asociados.",
-            )
-        return redirect(self.success_url)
+    servicio_eliminar = staticmethod(eliminar_carrera)
 
 
 # --- CAMPUS ---
-class CampusListView(LoginRequiredMixin, ListView):
+class CampusListView(AccesoEstructuraMixin, ListView):
     model = Campus
     template_name = "academico/campus_list.html"
     context_object_name = "campus_list"
 
 
-class CampusCreateView(LoginRequiredMixin, CreateView):
+class CampusCreateView(EdicionEstructuraMixin, CreateView):
     model = Campus
     form_class = CampusForm
-    template_name = "academico/estructura_form.html"
     success_url = reverse_lazy("academico:campus_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Campus registrado correctamente.")
-        return super().form_valid(form)
+    mensaje_exito = "Campus registrado correctamente."
 
 
-class CampusUpdateView(LoginRequiredMixin, UpdateView):
+class CampusUpdateView(EdicionEstructuraMixin, UpdateView):
     model = Campus
     form_class = CampusForm
-    template_name = "academico/estructura_form.html"
     success_url = reverse_lazy("academico:campus_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Campus actualizado correctamente.")
-        return super().form_valid(form)
+    mensaje_exito = "Campus actualizado correctamente."
 
 
-class CampusDeleteView(LoginRequiredMixin, DeleteView):
+class CampusDeleteView(EliminacionEstructuraView):
     model = Campus
-    template_name = "academico/estructura_confirm_delete.html"
     success_url = reverse_lazy("academico:campus_list")
+    servicio_eliminar = staticmethod(eliminar_campus)
 
-    def post(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        try:
-            self.object.delete()
-            messages.success(request, "Campus eliminado correctamente.")
-        except ProtectedError:
-            messages.error(
-                request,
-                f"No se puede eliminar el campus '{self.object}' porque tiene recursos o dependencias asociadas.",
-            )
-        return redirect(self.success_url)
     
 def es_coordinador_o_admin(user):
     if not user.is_authenticated:
