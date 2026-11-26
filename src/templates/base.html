@@ -8,7 +8,8 @@
     :root { --marron: #791632; --gris: #f2f2f2; --texto: #222; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: var(--texto); background: var(--gris); }
-    header { background: var(--marron); color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header { background: var(--marron); color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+    header nav { display: flex; flex-wrap: wrap; gap: 12px; }
     header a, header button { color: #fff; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
     main { max-width: 1040px; margin: 24px auto; padding: 0 16px; }
     .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
@@ -19,6 +20,7 @@
     .caja { background: #fff; max-width: 380px; margin: 60px auto; padding: 28px; border-top: 4px solid var(--marron); border-radius: 4px; }
     .caja h1 { color: var(--marron); font-size: 1.4rem; margin-top: 0; }
     input { width: 100%; padding: 9px; margin: 4px 0 14px; border: 1px solid #bbb; border-radius: 3px; }
+    input[type=checkbox] { width: auto; }
     .boton { background: var(--marron); color: #fff; border: 0; padding: 10px 18px; border-radius: 3px; cursor: pointer; width: 100%; }
     .error { color: #a00; font-size: .9rem; }
   </style>
@@ -27,24 +29,22 @@
   <header>
     <strong>SIPAD · Planificación Académica y Asignación Docente</strong>
     {% if user.is_authenticated %}
+      <nav aria-label="Navegación principal">
+        <a href="{% url 'academico:estructura_index' %}">Estructura institucional</a>
+        <a href="{% url 'academico:oferta_index' %}">Planes y cursos</a>
+        <a href="{% url 'disponibilidad:index' %}">Mi disponibilidad</a>
+      </nav>
       <form method="post" action="{% url 'logout' %}">
-         {% csrf_token %}<span>{{ user.get_username }}</span> · 
-         {% if user.is_authenticated %}
-           <li class="nav-item">
-               <a class="nav-link" href="{% url 'academico:estructura_index' %}">
-                 Estructura Institucional
-               </a>
-           </li>
-           <li class="nav-item">
-               <a class="nav-link" href="{% url 'disponibilidad:index' %}">
-                 Mi Disponibilidad
-               </a>
-           </li>
-         {% endif %}
-         <button type="submit">Cerrar sesión</button>
+        {% csrf_token %}
+        <span>{{ user.get_username }}</span> · <button type="submit">Cerrar sesión</button>
       </form>
     {% endif %}
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main>
+    {% for message in messages %}
+      <p class="{{ message.tags }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

@@ -14,55 +14,7 @@
           <form method="post" novalidate>
             {% csrf_token %}
 
-            {% if form.non_field_errors %}
-              <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-            {% endif %}
-
-            <div class="mb-3">
-              <label for="{{ form.facultad.id_for_label }}" class="form-label">Facultad *</label>
-              {{ form.facultad }}
-              {% if form.facultad.errors %}
-                <div class="invalid-feedback d-block">{{ form.facultad.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.codigo.id_for_label }}" class="form-label">Código *</label>
-              {{ form.codigo }}
-              {% if form.codigo.errors %}
-                <div class="invalid-feedback d-block">{{ form.codigo.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.nombre.id_for_label }}" class="form-label">Nombre de la Carrera *</label>
-              {{ form.nombre }}
-              {% if form.nombre.errors %}
-                <div class="invalid-feedback d-block">{{ form.nombre.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.modalidad.id_for_label }}" class="form-label">Modalidad *</label>
-                {{ form.modalidad }}
-                {% if form.modalidad.errors %}
-                  <div class="invalid-feedback d-block">{{ form.modalidad.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-              <div class="col-md-6 mb-3">
-                <label for="{{ form.duracion_semestres.id_for_label }}" class="form-label">Duración (semestres) *</label>
-                {{ form.duracion_semestres }}
-                {% if form.duracion_semestres.errors %}
-                  <div class="invalid-feedback d-block">{{ form.duracion_semestres.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-            </div>
-
-            <div class="form-check mb-4">
-              {{ form.activo }}
-              <label for="{{ form.activo.id_for_label }}" class="form-check-label">Carrera activa</label>
-            </div>
+            {% include "form_fields.html" %}
 
             <div class="d-flex justify-content-end gap-2">
               <a href="{% url 'academico:estructura_index' %}?tab=carreras" class="btn btn-outline-secondary">Cancelar</a>

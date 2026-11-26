@@ -14,46 +14,7 @@
           <form method="post" novalidate>
             {% csrf_token %}
 
-            {% if form.non_field_errors %}
-              <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-            {% endif %}
-
-            <div class="mb-3">
-              <label for="{{ form.campus.id_for_label }}" class="form-label">Campus *</label>
-              {{ form.campus }}
-              {% if form.campus.errors %}
-                <div class="invalid-feedback d-block">{{ form.campus.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.codigo.id_for_label }}" class="form-label">Código *</label>
-              {{ form.codigo }}
-              {% if form.codigo.errors %}
-                <div class="invalid-feedback d-block">{{ form.codigo.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.nombre.id_for_label }}" class="form-label">Nombre de la Facultad *</label>
-              {{ form.nombre }}
-              {% if form.nombre.errors %}
-                <div class="invalid-feedback d-block">{{ form.nombre.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.decano.id_for_label }}" class="form-label">Decano/a</label>
-              {{ form.decano }}
-              {% if form.decano.errors %}
-                <div class="invalid-feedback d-block">{{ form.decano.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="form-check mb-4">
-              {{ form.activo }}
-              <label for="{{ form.activo.id_for_label }}" class="form-check-label">Facultad activa</label>
-            </div>
+            {% include "form_fields.html" %}
 
             <div class="d-flex justify-content-end gap-2">
               <a href="{% url 'academico:estructura_index' %}?tab=facultades" class="btn btn-outline-secondary">Cancelar</a>

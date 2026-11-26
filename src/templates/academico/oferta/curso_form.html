@@ -14,78 +14,26 @@
           <form method="post" novalidate>
             {% csrf_token %}
 
-            {% if form.non_field_errors %}
-              <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-            {% endif %}
+            {% include "form_fields.html" %}
 
-            <div class="mb-3">
-              <label for="{{ form.plan_estudio.id_for_label }}" class="form-label">Plan de Estudio *</label>
-              {{ form.plan_estudio }}
-              {% if form.plan_estudio.errors %}
-                <div class="invalid-feedback d-block">{{ form.plan_estudio.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="row">
-              <div class="col-md-4 mb-3">
-                <label for="{{ form.codigo.id_for_label }}" class="form-label">Código *</label>
-                {{ form.codigo }}
-                {% if form.codigo.errors %}
-                  <div class="invalid-feedback d-block">{{ form.codigo.errors|join:", " }}</div>
-                {% endif %}
+            <fieldset>
+              <legend>Planes de estudio del curso</legend>
+              {{ vinculos.management_form }}
+              {{ vinculos.non_form_errors }}
+              <div id="vinculos-planes">
+                {% for vinculo in vinculos %}
+                  <fieldset>
+                    {% include "form_fields.html" with form=vinculo only %}
+                  </fieldset>
+                {% endfor %}
               </div>
-              <div class="col-md-8 mb-3">
-                <label for="{{ form.nombre.id_for_label }}" class="form-label">Nombre de la Asignatura *</label>
-                {{ form.nombre }}
-                {% if form.nombre.errors %}
-                  <div class="invalid-feedback d-block">{{ form.nombre.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-3 mb-3">
-                <label for="{{ form.nivel.id_for_label }}" class="form-label">Nivel / Semestre *</label>
-                {{ form.nivel }}
-                {% if form.nivel.errors %}
-                  <div class="invalid-feedback d-block">{{ form.nivel.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-              <div class="col-md-3 mb-3">
-                <label for="{{ form.creditos.id_for_label }}" class="form-label">Créditos *</label>
-                {{ form.creditos }}
-                {% if form.creditos.errors %}
-                  <div class="invalid-feedback d-block">{{ form.creditos.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-              <div class="col-md-3 mb-3">
-                <label for="{{ form.horas_teoricas.id_for_label }}" class="form-label">Horas Teóricas *</label>
-                {{ form.horas_teoricas }}
-                {% if form.horas_teoricas.errors %}
-                  <div class="invalid-feedback d-block">{{ form.horas_teoricas.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-              <div class="col-md-3 mb-3">
-                <label for="{{ form.horas_practicas.id_for_label }}" class="form-label">Horas Prácticas *</label>
-                {{ form.horas_practicas }}
-                {% if form.horas_practicas.errors %}
-                  <div class="invalid-feedback d-block">{{ form.horas_practicas.errors|join:", " }}</div>
-                {% endif %}
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="{{ form.tipo_aula_requerida.id_for_label }}" class="form-label">Tipo de Aula Requerida *</label>
-              {{ form.tipo_aula_requerida }}
-              {% if form.tipo_aula_requerida.errors %}
-                <div class="invalid-feedback d-block">{{ form.tipo_aula_requerida.errors|join:", " }}</div>
-              {% endif %}
-            </div>
-
-            <div class="form-check mb-4">
-              {{ form.activo }}
-              <label for="{{ form.activo.id_for_label }}" class="form-check-label">Curso activo</label>
-            </div>
+              <template id="nuevo-vinculo">
+                <fieldset>
+                  {% include "form_fields.html" with form=vinculos.empty_form only %}
+                </fieldset>
+              </template>
+              <button id="agregar-vinculo" type="button" class="btn btn-outline-secondary mb-3">Agregar plan</button>
+            </fieldset>
 
             <div class="d-flex justify-content-end gap-2">
               <a href="{% url 'academico:oferta_index' %}?tab=cursos" class="btn btn-outline-secondary">Cancelar</a>
@@ -97,4 +45,16 @@
     </div>
   </div>
 </div>
+<script>
+  const botonAgregarPlan = document.getElementById('agregar-vinculo');
+  const totalPlanes = document.getElementById('id_planes-TOTAL_FORMS');
+  const nuevoVinculo = document.getElementById('nuevo-vinculo');
+  const vinculosPlanes = document.getElementById('vinculos-planes');
+
+  botonAgregarPlan.addEventListener('click', () => {
+    const indice = Number(totalPlanes.value);
+    vinculosPlanes.insertAdjacentHTML('beforeend', nuevoVinculo.innerHTML.replaceAll('__prefix__', indice));
+    totalPlanes.value = indice + 1;
+  });
+</script>
 {% endblock %}

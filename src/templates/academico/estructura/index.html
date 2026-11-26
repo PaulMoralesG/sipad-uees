@@ -20,17 +20,17 @@
   <!-- Navegación por pestañas (Responsive Web/Móvil) -->
   <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
-      <a class="nav-link {% if tab == 'campus' %}active{% endif %}" href="?tab=campus{% if q %}&q={{ q }}{% endif %}">
+      <a class="nav-link {% if tab == 'campus' %}active{% endif %}" href="?tab=campus{% if q %}&q={{ q|urlencode }}{% endif %}">
         Campus <span class="badge bg-secondary">{{ campus_list|length }}</span>
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link {% if tab == 'facultades' %}active{% endif %}" href="?tab=facultades{% if q %}&q={{ q }}{% endif %}">
+      <a class="nav-link {% if tab == 'facultades' %}active{% endif %}" href="?tab=facultades{% if q %}&q={{ q|urlencode }}{% endif %}">
         Facultades <span class="badge bg-secondary">{{ facultades_list|length }}</span>
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link {% if tab == 'carreras' %}active{% endif %}" href="?tab=carreras{% if q %}&q={{ q }}{% endif %}">
+      <a class="nav-link {% if tab == 'carreras' %}active{% endif %}" href="?tab=carreras{% if q %}&q={{ q|urlencode }}{% endif %}">
         Carreras <span class="badge bg-secondary">{{ carreras_list|length }}</span>
       </a>
     </li>
@@ -45,34 +45,28 @@
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Código</th>
             <th>Nombre</th>
             <th>Ciudad</th>
-            <th>Facultades</th>
-            <th>Estado</th>
+            <th>Institución</th>
             <th class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {% for item in campus_list %}
           <tr>
-            <td><code>{{ item.codigo }}</code></td>
             <td>{{ item.nombre }}</td>
             <td>{{ item.ciudad }}</td>
-            <td>{{ item.total_facultades }}</td>
-            <td>
-              {% if item.activo %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
-            </td>
+            <td>{{ item.institucion.nombre }}</td>
             <td class="text-end">
               <a href="{% url 'academico:campus_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:campus_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar campus {{ item.nombre }}?');">
+              <form method="post" action="{% url 'academico:campus_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el campus?');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="text-center text-muted py-4">No hay campus registrados.</td></tr>
+          <tr><td colspan="4" class="text-center text-muted py-4">No hay campus registrados.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -89,10 +83,8 @@
           <tr>
             <th>Código</th>
             <th>Facultad</th>
-            <th>Campus</th>
-            <th>Decano/a</th>
+            <th>Institución</th>
             <th>Carreras</th>
-            <th>Estado</th>
             <th class="text-end">Acciones</th>
           </tr>
         </thead>
@@ -101,22 +93,19 @@
           <tr>
             <td><code>{{ item.codigo }}</code></td>
             <td>{{ item.nombre }}</td>
-            <td>{{ item.campus.nombre }}</td>
+            <td>{{ item.institucion.nombre }}</td>
             <td>{{ item.decano|default:"—" }}</td>
             <td>{{ item.total_carreras }}</td>
-            <td>
-              {% if item.activo %}<span class="badge bg-success">Activa</span>{% else %}<span class="badge bg-secondary">Inactiva</span>{% endif %}
-            </td>
             <td class="text-end">
               <a href="{% url 'academico:facultad_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:facultad_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar facultad {{ item.nombre }}?');">
+              <form method="post" action="{% url 'academico:facultad_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la facultad?');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="7" class="text-center text-muted py-4">No hay facultades registradas.</td></tr>
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay facultades registradas.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -135,7 +124,6 @@
             <th>Carrera</th>
             <th>Facultad</th>
             <th>Modalidad</th>
-            <th>Semestres</th>
             <th>Planes</th>
             <th class="text-end">Acciones</th>
           </tr>
@@ -147,11 +135,10 @@
             <td>{{ item.nombre }}</td>
             <td>{{ item.facultad.nombre }}</td>
             <td>{{ item.get_modalidad_display }}</td>
-            <td>{{ item.duracion_semestres }}</td>
             <td><span class="badge bg-info text-dark">{{ item.total_planes }}</span></td>
             <td class="text-end">
               <a href="{% url 'academico:carrera_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:carrera_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar carrera {{ item.nombre }}?');">
+              <form method="post" action="{% url 'academico:carrera_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la carrera?');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm" {% if item.total_planes > 0 %}title="Tiene planes de estudio asociados"{% endif %}>
                   Eliminar
@@ -160,7 +147,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="7" class="text-center text-muted py-4">No hay carreras registradas.</td></tr>
+          <tr><td colspan="6" class="text-center text-muted py-4">No hay carreras registradas.</td></tr>
           {% endfor %}
         </tbody>
       </table>

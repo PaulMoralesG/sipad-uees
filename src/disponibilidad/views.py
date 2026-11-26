@@ -1,15 +1,18 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from academico.models import PeriodoAcademico
+from auditoria.services import registrar_auditoria
+
 from .forms import DisponibilidadDocenteForm
 from .models import DisponibilidadDocente
 from .services import (
     obtener_docente_usuario,
     obtener_fecha_limite_periodo,
     periodo_abierto_para_disponibilidad,
-    registrar_auditoria,
 )
 
 
@@ -17,16 +20,16 @@ from .services import (
 def mi_disponibilidad_index(request):
     docente = obtener_docente_usuario(request.user)
     if not docente:
-        messages.error(request, "Tu usuario no está asociado a un perfil de docente activo.")
+        messages.error(request, "Tu usuario no está asociado a un perfil docente autorizado.")
         return redirect("inicio")
 
-    periodos = PeriodoAcademico.objects.order_by("-activo", "-fecha_inicio")
+    periodos = PeriodoAcademico.objects.order_by("-fecha_inicio")
     periodo_id = request.GET.get("periodo", "").strip()
 
-    if periodo_id.isdigit():
+    if periodo_id.isdecimal():
         periodo_actual = periodos.filter(pk=int(periodo_id)).first()
     else:
-        periodo_actual = periodos.filter(activo=True).first() or periodos.first()
+        periodo_actual = periodos.exclude(estado="Cerrado").first() or periodos.first()
 
     franjas = DisponibilidadDocente.objects.none()
     plazo_abierto = False
@@ -54,17 +57,18 @@ def mi_disponibilidad_index(request):
 
 
 @login_required
+@transaction.atomic
 def franja_crear(request):
-    docente = obtener_docente_usuario(request.user)
+    docente = obtener_docente_usuario(request.user, bloquear=request.method == "POST")
     if not docente:
-        messages.error(request, "Tu usuario no está asociado a un perfil de docente activo.")
+        messages.error(request, "Tu usuario no está asociado a un perfil docente autorizado.")
         return redirect("inicio")
 
     initial = {}
-    if request.GET.get("periodo", "").isdigit():
+    if request.GET.get("periodo", "").isdecimal():
         initial["periodo"] = int(request.GET["periodo"])
 
-    form = DisponibilidadDocenteForm(request.POST or None, initial=initial, docente=docente)
+    form = DisponibilidadDocenteForm(request.POST if request.method == "POST" else None, initial=initial, docente=docente)
     if request.method == "POST" and form.is_valid():
         franja = form.save(commit=False)
         franja.docente = docente
@@ -73,7 +77,7 @@ def franja_crear(request):
             request.user,
             "disponibilidad_docente",
             franja.id,
-            "INSERT",
+            "CREAR",
             f"Registrada franja {franja.get_dia_semana_display()} {franja.hora_inicio:%H:%M}-{franja.hora_fin:%H:%M}",
         )
         messages.success(request, "Franja de disponibilidad registrada correctamente.")
@@ -87,10 +91,11 @@ def franja_crear(request):
 
 
 @login_required
+@transaction.atomic
 def franja_editar(request, pk):
-    docente = obtener_docente_usuario(request.user)
+    docente = obtener_docente_usuario(request.user, bloquear=request.method == "POST")
     if not docente:
-        messages.error(request, "Tu usuario no está asociado a un perfil de docente activo.")
+        messages.error(request, "Tu usuario no está asociado a un perfil docente autorizado.")
         return redirect("inicio")
 
     franja = get_object_or_404(DisponibilidadDocente, pk=pk, docente=docente)
@@ -99,14 +104,14 @@ def franja_editar(request, pk):
         messages.error(request, msg_plazo)
         return redirect(f"/disponibilidad/?periodo={franja.periodo_id}")
 
-    form = DisponibilidadDocenteForm(request.POST or None, instance=franja, docente=docente)
+    form = DisponibilidadDocenteForm(request.POST if request.method == "POST" else None, instance=franja, docente=docente)
     if request.method == "POST" and form.is_valid():
         franja = form.save()
         registrar_auditoria(
             request.user,
             "disponibilidad_docente",
             franja.id,
-            "UPDATE",
+            "MODIFICAR",
             f"Actualizada franja {franja.get_dia_semana_display()} {franja.hora_inicio:%H:%M}-{franja.hora_fin:%H:%M}",
         )
         messages.success(request, "Franja de disponibilidad actualizada correctamente.")
@@ -120,25 +125,24 @@ def franja_editar(request, pk):
 
 
 @login_required
+@require_POST
+@transaction.atomic
 def franja_eliminar(request, pk):
-    docente = obtener_docente_usuario(request.user)
+    docente = obtener_docente_usuario(request.user, bloquear=request.method == "POST")
     if not docente:
-        messages.error(request, "Tu usuario no está asociado a un perfil de docente activo.")
+        messages.error(request, "Tu usuario no está asociado a un perfil docente autorizado.")
         return redirect("inicio")
 
-    if request.method == "POST":
-        franja = get_object_or_404(DisponibilidadDocente, pk=pk, docente=docente)
-        periodo_id = franja.periodo_id
-        abierto, msg_plazo = periodo_abierto_para_disponibilidad(franja.periodo)
-        if not abierto:
-            messages.error(request, msg_plazo)
-            return redirect(f"/disponibilidad/?periodo={periodo_id}")
-
-        fid = franja.id
-        detalle = f"Eliminada franja {franja.get_dia_semana_display()} {franja.hora_inicio:%H:%M}-{franja.hora_fin:%H:%M}"
-        franja.delete()
-        registrar_auditoria(request.user, "disponibilidad_docente", fid, "DELETE", detalle)
-        messages.success(request, "Franja de disponibilidad eliminada correctamente.")
+    franja = get_object_or_404(DisponibilidadDocente, pk=pk, docente=docente)
+    periodo_id = franja.periodo_id
+    abierto, msg_plazo = periodo_abierto_para_disponibilidad(franja.periodo)
+    if not abierto:
+        messages.error(request, msg_plazo)
         return redirect(f"/disponibilidad/?periodo={periodo_id}")
 
-    return redirect("disponibilidad:index")
+    fid = franja.id
+    detalle = f"Eliminada franja {franja.get_dia_semana_display()} {franja.hora_inicio:%H:%M}-{franja.hora_fin:%H:%M}"
+    franja.delete()
+    registrar_auditoria(request.user, "disponibilidad_docente", fid, "ELIMINAR", detalle)
+    messages.success(request, "Franja de disponibilidad eliminada correctamente.")
+    return redirect(f"/disponibilidad/?periodo={periodo_id}")

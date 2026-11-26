@@ -1,17 +1,28 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Count, Q
+from django.db import transaction
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 
-from .forms import CampusForm, CarreraForm, FacultadForm
-from .models import Campus, Carrera, Facultad
+from auditoria.services import registrar_auditoria
+
+from .forms import (
+    CampusForm,
+    CarreraForm,
+    CursoForm,
+    FacultadForm,
+    PlanEstudioForm,
+    PlanesDelCursoFormSet,
+)
+from .models import Campus, Carrera, Curso, Facultad, PlanEstudio, PlanEstudioCurso
 from .services import (
     eliminar_campus,
     eliminar_carrera,
     eliminar_curso,
     eliminar_facultad,
     eliminar_plan_estudio,
-    registrar_auditoria,
 )
 
 
@@ -20,30 +31,32 @@ def es_coordinador_o_admin(user):
         return False
     if user.is_superuser:
         return True
-    return user.groups.filter(name__in=["Coordinador", "Administrador"]).exists()
+    return user.groups.filter(name__in=["Coordinador académico", "Administrador"]).exists()
 
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
 def estructura_index(request):
     tab = request.GET.get("tab", "facultades")
+    if tab not in {"campus", "facultades", "carreras"}:
+        tab = "facultades"
     q = request.GET.get("q", "").strip()
 
-    campus_qs = Campus.objects.annotate(total_facultades=Count("facultades")).order_by("codigo")
+    campus_qs = Campus.objects.select_related("institucion").order_by("nombre")
     facultades_qs = (
-        Facultad.objects.select_related("campus")
+        Facultad.objects.select_related("institucion")
         .annotate(total_carreras=Count("carreras"))
         .order_by("codigo")
     )
     carreras_qs = (
-        Carrera.objects.select_related("facultad", "facultad__campus")
-        .annotate(total_planes=Count("planes_estudio"))
+        Carrera.objects.select_related("facultad")
+        .annotate(total_planes=Count("planes"))
         .order_by("codigo")
     )
 
     if q:
-        campus_qs = campus_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(ciudad__icontains=q))
-        facultades_qs = facultades_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(decano__icontains=q))
+        campus_qs = campus_qs.filter(Q(nombre__icontains=q) | Q(ciudad__icontains=q))
+        facultades_qs = facultades_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q))
         carreras_qs = carreras_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q))
 
     context = {
@@ -59,11 +72,12 @@ def estructura_index(request):
 # --- CRUD CAMPUS ---
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def campus_crear(request):
-    form = CampusForm(request.POST or None)
+    form = CampusForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         campus = form.save()
-        registrar_auditoria(request.user, "campus", campus.id, "INSERT", f"Creado campus {campus.codigo}")
+        registrar_auditoria(request.user, "campus", campus.id, "CREAR", f"Creado campus {campus.nombre}")
         messages.success(request, f"Campus '{campus.nombre}' registrado exitosamente.")
         return redirect("/academico/estructura/?tab=campus")
     return render(request, "academico/estructura/campus_form.html", {"form": form, "accion": "Registrar"})
@@ -71,12 +85,13 @@ def campus_crear(request):
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def campus_editar(request, pk):
     campus = get_object_or_404(Campus, pk=pk)
-    form = CampusForm(request.POST or None, instance=campus)
+    form = CampusForm(request.POST if request.method == "POST" else None, instance=campus)
     if request.method == "POST" and form.is_valid():
         campus = form.save()
-        registrar_auditoria(request.user, "campus", campus.id, "UPDATE", f"Actualizado campus {campus.codigo}")
+        registrar_auditoria(request.user, "campus", campus.id, "MODIFICAR", f"Actualizado campus {campus.nombre}")
         messages.success(request, f"Campus '{campus.nombre}' actualizado exitosamente.")
         return redirect("/academico/estructura/?tab=campus")
     return render(request, "academico/estructura/campus_form.html", {"form": form, "accion": "Editar", "objeto": campus})
@@ -84,22 +99,24 @@ def campus_editar(request, pk):
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@require_POST
+@transaction.atomic
 def campus_eliminar(request, pk):
-    if request.method == "POST":
-        campus = get_object_or_404(Campus, pk=pk)
-        ok, mensaje = eliminar_campus(campus, request.user)
-        (messages.success if ok else messages.error)(request, mensaje)
+    campus = get_object_or_404(Campus.objects.select_for_update(), pk=pk)
+    ok, mensaje = eliminar_campus(campus, request.user)
+    (messages.success if ok else messages.error)(request, mensaje)
     return redirect("/academico/estructura/?tab=campus")
 
 
 # --- CRUD FACULTAD ---
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def facultad_crear(request):
-    form = FacultadForm(request.POST or None)
+    form = FacultadForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         facultad = form.save()
-        registrar_auditoria(request.user, "facultad", facultad.id, "INSERT", f"Creada facultad {facultad.codigo}")
+        registrar_auditoria(request.user, "facultad", facultad.id, "CREAR", f"Creada facultad {facultad.codigo}")
         messages.success(request, f"Facultad '{facultad.nombre}' registrada exitosamente.")
         return redirect("/academico/estructura/?tab=facultades")
     return render(request, "academico/estructura/facultad_form.html", {"form": form, "accion": "Registrar"})
@@ -107,12 +124,13 @@ def facultad_crear(request):
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def facultad_editar(request, pk):
     facultad = get_object_or_404(Facultad, pk=pk)
-    form = FacultadForm(request.POST or None, instance=facultad)
+    form = FacultadForm(request.POST if request.method == "POST" else None, instance=facultad)
     if request.method == "POST" and form.is_valid():
         facultad = form.save()
-        registrar_auditoria(request.user, "facultad", facultad.id, "UPDATE", f"Actualizada facultad {facultad.codigo}")
+        registrar_auditoria(request.user, "facultad", facultad.id, "MODIFICAR", f"Actualizada facultad {facultad.codigo}")
         messages.success(request, f"Facultad '{facultad.nombre}' actualizada exitosamente.")
         return redirect("/academico/estructura/?tab=facultades")
     return render(request, "academico/estructura/facultad_form.html", {"form": form, "accion": "Editar", "objeto": facultad})
@@ -120,22 +138,24 @@ def facultad_editar(request, pk):
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@require_POST
+@transaction.atomic
 def facultad_eliminar(request, pk):
-    if request.method == "POST":
-        facultad = get_object_or_404(Facultad, pk=pk)
-        ok, mensaje = eliminar_facultad(facultad, request.user)
-        (messages.success if ok else messages.error)(request, mensaje)
+    facultad = get_object_or_404(Facultad.objects.select_for_update(), pk=pk)
+    ok, mensaje = eliminar_facultad(facultad, request.user)
+    (messages.success if ok else messages.error)(request, mensaje)
     return redirect("/academico/estructura/?tab=facultades")
 
 
 # --- CRUD CARRERA ---
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def carrera_crear(request):
-    form = CarreraForm(request.POST or None)
+    form = CarreraForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         carrera = form.save()
-        registrar_auditoria(request.user, "carrera", carrera.id, "INSERT", f"Creada carrera {carrera.codigo}")
+        registrar_auditoria(request.user, "carrera", carrera.id, "CREAR", f"Creada carrera {carrera.codigo}")
         messages.success(request, f"Carrera '{carrera.nombre}' registrada exitosamente.")
         return redirect("/academico/estructura/?tab=carreras")
     return render(request, "academico/estructura/carrera_form.html", {"form": form, "accion": "Registrar"})
@@ -143,12 +163,13 @@ def carrera_crear(request):
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def carrera_editar(request, pk):
     carrera = get_object_or_404(Carrera, pk=pk)
-    form = CarreraForm(request.POST or None, instance=carrera)
+    form = CarreraForm(request.POST if request.method == "POST" else None, instance=carrera)
     if request.method == "POST" and form.is_valid():
         carrera = form.save()
-        registrar_auditoria(request.user, "carrera", carrera.id, "UPDATE", f"Actualizada carrera {carrera.codigo}")
+        registrar_auditoria(request.user, "carrera", carrera.id, "MODIFICAR", f"Actualizada carrera {carrera.codigo}")
         messages.success(request, f"Carrera '{carrera.nombre}' actualizada exitosamente.")
         return redirect("/academico/estructura/?tab=carreras")
     return render(request, "academico/estructura/carrera_form.html", {"form": form, "accion": "Editar", "objeto": carrera})
@@ -156,17 +177,21 @@ def carrera_editar(request, pk):
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@require_POST
+@transaction.atomic
 def carrera_eliminar(request, pk):
-    if request.method == "POST":
-        carrera = get_object_or_404(Carrera, pk=pk)
-        ok, mensaje = eliminar_carrera(carrera, request.user)
-        (messages.success if ok else messages.error)(request, mensaje)
+    carrera = get_object_or_404(Carrera.objects.select_for_update(), pk=pk)
+    ok, mensaje = eliminar_carrera(carrera, request.user)
+    (messages.success if ok else messages.error)(request, mensaje)
     return redirect("/academico/estructura/?tab=carreras")
+
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
 def oferta_index(request):
     tab = request.GET.get("tab", "planes")
+    if tab not in {"planes", "cursos"}:
+        tab = "planes"
     q = request.GET.get("q", "").strip()
     carrera_id = request.GET.get("carrera", "").strip()
     plan_id = request.GET.get("plan", "").strip()
@@ -176,33 +201,32 @@ def oferta_index(request):
         .annotate(total_cursos=Count("cursos"))
         .order_by("carrera__codigo", "-anio_vigencia", "codigo")
     )
-    cursos_qs = (
-        Curso.objects.select_related("plan_estudio", "plan_estudio__carrera")
-        .order_by("plan_estudio__codigo", "nivel", "codigo")
-    )
+    vinculos = PlanEstudioCurso.objects.select_related("plan", "plan__carrera").order_by("plan__codigo")
+    cursos_qs = Curso.objects.prefetch_related(Prefetch("planestudiocurso_set", queryset=vinculos))
+    planes_filtro = PlanEstudio.objects.select_related("carrera").order_by("codigo")
+    filtros_cursos = {}
 
-    if carrera_id.isdigit():
-        planes_qs = planes_qs.filter(carrera_id=int(carrera_id))
-        cursos_qs = cursos_qs.filter(plan_estudio__carrera_id=int(carrera_id))
+    if carrera_id.isdecimal():
+        planes_qs = planes_qs.filter(carrera_id=carrera_id)
+        planes_filtro = planes_filtro.filter(carrera_id=carrera_id)
+        filtros_cursos["planes__carrera_id"] = carrera_id
 
-    if plan_id.isdigit():
-        cursos_qs = cursos_qs.filter(plan_estudio_id=int(plan_id))
+    if plan_id.isdecimal():
+        filtros_cursos["planes__pk"] = plan_id
 
     if q:
-        planes_qs = planes_qs.filter(
-            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(carrera__nombre__icontains=q)
-        )
-        cursos_qs = cursos_qs.filter(
-            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(plan_estudio__codigo__icontains=q)
-        )
+        planes_qs = planes_qs.filter(Q(codigo__icontains=q) | Q(carrera__nombre__icontains=q))
+        cursos_qs = cursos_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(planes__codigo__icontains=q))
+
+    cursos_qs = cursos_qs.filter(**filtros_cursos).distinct()
 
     context = {
         "tab": tab,
         "q": q,
         "carrera_id": carrera_id,
         "plan_id": plan_id,
-        "carreras": Carrera.objects.filter(activo=True).order_by("nombre"),
-        "planes_filtro": PlanEstudio.objects.select_related("carrera").order_by("codigo"),
+        "carreras": Carrera.objects.order_by("nombre"),
+        "planes_filtro": planes_filtro,
         "planes_list": planes_qs,
         "cursos_list": cursos_qs,
     }
@@ -212,75 +236,96 @@ def oferta_index(request):
 # --- CRUD PLAN DE ESTUDIO ---
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def plan_crear(request):
-    form = PlanEstudioForm(request.POST or None)
+    form = PlanEstudioForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         plan = form.save()
-        registrar_auditoria(request.user, "plan_estudio", plan.id, "INSERT", f"Creado plan {plan.codigo}")
-        messages.success(request, f"Plan de estudio '{plan.nombre}' registrado exitosamente.")
+        registrar_auditoria(request.user, "plan_estudio", plan.id, "CREAR", f"Creado plan {plan.codigo}")
+        messages.success(request, f"Plan de estudio '{plan.codigo}' registrado exitosamente.")
         return redirect("/academico/oferta/?tab=planes")
     return render(request, "academico/oferta/plan_form.html", {"form": form, "accion": "Registrar"})
 
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def plan_editar(request, pk):
     plan = get_object_or_404(PlanEstudio, pk=pk)
-    form = PlanEstudioForm(request.POST or None, instance=plan)
+    form = PlanEstudioForm(request.POST if request.method == "POST" else None, instance=plan)
     if request.method == "POST" and form.is_valid():
         plan = form.save()
-        registrar_auditoria(request.user, "plan_estudio", plan.id, "UPDATE", f"Actualizado plan {plan.codigo}")
-        messages.success(request, f"Plan de estudio '{plan.nombre}' actualizado exitosamente.")
+        registrar_auditoria(request.user, "plan_estudio", plan.id, "MODIFICAR", f"Actualizado plan {plan.codigo}")
+        messages.success(request, f"Plan de estudio '{plan.codigo}' actualizado exitosamente.")
         return redirect("/academico/oferta/?tab=planes")
     return render(request, "academico/oferta/plan_form.html", {"form": form, "accion": "Editar", "objeto": plan})
 
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@require_POST
+@transaction.atomic
 def plan_eliminar(request, pk):
-    if request.method == "POST":
-        plan = get_object_or_404(PlanEstudio, pk=pk)
-        ok, mensaje = eliminar_plan_estudio(plan, request.user)
-        (messages.success if ok else messages.error)(request, mensaje)
+    plan = get_object_or_404(PlanEstudio.objects.select_for_update(), pk=pk)
+    ok, mensaje = eliminar_plan_estudio(plan, request.user)
+    (messages.success if ok else messages.error)(request, mensaje)
     return redirect("/academico/oferta/?tab=planes")
 
 
 # --- CRUD CURSO ---
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def curso_crear(request):
-    initial = {}
-    if request.GET.get("plan", "").isdigit():
-        initial["plan_estudio"] = int(request.GET["plan"])
-    form = CursoForm(request.POST or None, initial=initial)
-    if request.method == "POST" and form.is_valid():
-        curso = form.save()
-        registrar_auditoria(request.user, "curso", curso.id, "INSERT", f"Creado curso {curso.codigo}")
-        messages.success(request, f"Curso '{curso.codigo} - {curso.nombre}' registrado exitosamente.")
-        return redirect(f"/academico/oferta/?tab=cursos&plan={curso.plan_estudio_id}")
-    return render(request, "academico/oferta/curso_form.html", {"form": form, "accion": "Registrar"})
+    return _curso_formulario(request)
 
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
 def curso_editar(request, pk):
-    curso = get_object_or_404(Curso, pk=pk)
-    form = CursoForm(request.POST or None, instance=curso)
-    if request.method == "POST" and form.is_valid():
-        curso = form.save()
-        registrar_auditoria(request.user, "curso", curso.id, "UPDATE", f"Actualizado curso {curso.codigo}")
-        messages.success(request, f"Curso '{curso.codigo} - {curso.nombre}' actualizado exitosamente.")
-        return redirect(f"/academico/oferta/?tab=cursos&plan={curso.plan_estudio_id}")
-    return render(request, "academico/oferta/curso_form.html", {"form": form, "accion": "Editar", "objeto": curso})
+    cursos = Curso.objects.select_for_update() if request.method == "POST" else Curso.objects.all()
+    return _curso_formulario(request, get_object_or_404(cursos, pk=pk))
+
+
+def _curso_formulario(request, curso=None):
+    datos = request.POST if request.method == "POST" else None
+    plan_id = request.GET.get("plan", "")
+    inicial = [{"plan": plan_id}] if curso is None and plan_id.isdecimal() else []
+    form = CursoForm(datos, instance=curso)
+    vinculos = PlanesDelCursoFormSet(datos, instance=form.instance, initial=inicial, prefix="planes")
+    accion = "Registrar" if curso is None else "Editar"
+
+    if datos is not None:
+        curso_valido = form.is_valid()
+        vinculos_validos = vinculos.is_valid()
+        if curso_valido and vinculos_validos:
+            curso_guardado = form.save()
+            vinculos.instance = curso_guardado
+            vinculos.save()
+            registrar_auditoria(
+                request.user,
+                "curso",
+                curso_guardado.pk,
+                "CREAR" if curso is None else "MODIFICAR",
+                f"{accion} curso {curso_guardado.codigo}",
+            )
+            messages.success(request, f"Curso '{curso_guardado.codigo} - {curso_guardado.nombre}' guardado correctamente.")
+            return redirect(f"{reverse('academico:oferta_index')}?tab=cursos")
+
+    return render(
+        request,
+        "academico/oferta/curso_form.html",
+        {"form": form, "vinculos": vinculos, "accion": accion, "objeto": curso},
+    )
 
 
 @login_required
 @user_passes_test(es_coordinador_o_admin)
+@require_POST
+@transaction.atomic
 def curso_eliminar(request, pk):
-    if request.method == "POST":
-        curso = get_object_or_404(Curso, pk=pk)
-        plan_id = curso.plan_estudio_id
-        ok, mensaje = eliminar_curso(curso, request.user)
-        (messages.success if ok else messages.error)(request, mensaje)
-        return redirect(f"/academico/oferta/?tab=cursos&plan={plan_id}")
-    return redirect("/academico/oferta/?tab=cursos")
+    curso = get_object_or_404(Curso.objects.select_for_update(), pk=pk)
+    ok, mensaje = eliminar_curso(curso, request.user)
+    (messages.success if ok else messages.error)(request, mensaje)
+    return redirect(f"{reverse('academico:oferta_index')}?tab=cursos")

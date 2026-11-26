@@ -1,17 +1,15 @@
 import datetime
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase
-
-from . import models
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
 from django.urls import reverse
 
-from .models import Campus, Carrera, Facultad, PlanEstudio, Curso
+from auditoria.models import Auditoria
 
-User = get_user_model()
+from . import models
 
 
 class AcademicoTests(TestCase):
@@ -34,192 +32,171 @@ class AcademicoTests(TestCase):
         self.assertEqual(c.horas_semanales, 4)
 
 
-
-
 class EstructuraInstitucionalHU03Tests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username="coordinador")
+        cls.user.groups.add(Group.objects.get(name="Coordinador académico"))
+        cls.institucion = models.Institucion.objects.create(nombre="UEES")
+        cls.campus = models.Campus.objects.create(institucion=cls.institucion, nombre="Samborondón")
+        cls.facultad = models.Facultad.objects.create(institucion=cls.institucion, codigo="FING", nombre="Ingeniería")
+        cls.carrera = models.Carrera.objects.create(facultad=cls.facultad, codigo="ICOMP", nombre="Computación")
+
     def setUp(self):
-        self.grupo_coord, _ = Group.objects.get_or_create(name="Coordinador")
-        self.user = User.objects.create_user(username="coord_test", password="Password123!")
-        self.user.groups.add(self.grupo_coord)
-        self.client.login(username="coord_test", password="Password123!")
+        self.client.force_login(self.user)
 
-        self.campus = Campus.objects.create(codigo="SAM", nombre="Campus Samborondón", ciudad="Samborondón")
-        self.facultad = Facultad.objects.create(campus=self.campus, codigo="FING", nombre="Ingeniería")
-        self.carrera = Carrera.objects.create(
-            facultad=self.facultad,
-            codigo="ICOMP",
-            nombre="Ingeniería en Computación",
-            modalidad="PRESENCIAL",
-            duracion_semestres=9,
-        )
+    def test_rechaza_codigos_duplicados_en_facultad_y_carrera(self):
+        casos = [
+            ("facultad", {"institucion": self.institucion.pk, "codigo": "fing", "nombre": "Otra"}, models.Facultad),
+            ("carrera", {"facultad": self.facultad.pk, "codigo": "icomp", "nombre": "Otra", "modalidad": "Presencial"}, models.Carrera),
+        ]
+        for entidad, datos, modelo in casos:
+            with self.subTest(entidad=entidad):
+                respuesta = self.client.post(reverse(f"academico:{entidad}_crear"), datos)
+                self.assertContains(respuesta, "Ya existe un registro con el código")
+                self.assertEqual(modelo.objects.count(), 1)
 
-    def test_no_permite_codigos_duplicados_en_campus_facultad_carrera(self):
-        # Campus duplicado (insensible a mayúsculas/minúsculas)
-        resp_campus = self.client.post(
+    def test_registra_edita_y_audita_campus(self):
+        respuesta = self.client.post(
             reverse("academico:campus_crear"),
-            {"codigo": "sam", "nombre": "Otro Campus", "ciudad": "Guayaquil", "activo": True},
+            {"institucion": self.institucion.pk, "nombre": "Campus Quito", "ciudad": "Quito"},
+            follow=True,
         )
-        self.assertEqual(resp_campus.status_code, 200)
-        self.assertContains(resp_campus, "Ya existe un campus registrado con el código")
-
-        # Facultad duplicada
-        resp_fac = self.client.post(
-            reverse("academico:facultad_crear"),
-            {"campus": self.campus.id, "codigo": "fing", "nombre": "Otra Facultad", "activo": True},
+        self.assertContains(respuesta, "Campus Quito")
+        campus = models.Campus.objects.get(nombre="Campus Quito")
+        respuesta = self.client.post(
+            reverse("academico:campus_editar", args=[campus.pk]),
+            {"institucion": self.institucion.pk, "nombre": "Campus Centro", "ciudad": "Quito"},
+            follow=True,
         )
-        self.assertEqual(resp_fac.status_code, 200)
-        self.assertContains(resp_fac, "Ya existe una facultad registrada con el código")
-
-        # Carrera duplicada
-        resp_car = self.client.post(
-            reverse("academico:carrera_crear"),
-            {
-                "facultad": self.facultad.id,
-                "codigo": "icomp",
-                "nombre": "Otra Carrera",
-                "modalidad": "PRESENCIAL",
-                "duracion_semestres": 8,
-                "activo": True,
-            },
-        )
-        self.assertEqual(resp_car.status_code, 200)
-        self.assertContains(resp_car, "Ya existe una carrera registrada con el código")
-
-    def test_no_permite_eliminar_carrera_con_planes_estudio_asociados(self):
-        PlanEstudio.objects.create(
-            carrera=self.carrera,
-            codigo="MALLA-2026",
-            nombre="Malla Curricular 2026",
-            anio_vigencia=2026,
-            vigente=True,
+        self.assertContains(respuesta, "Campus Centro")
+        campus.refresh_from_db()
+        self.assertEqual(campus.nombre, "Campus Centro")
+        self.assertCountEqual(
+            Auditoria.objects.filter(usuario=self.user, entidad="campus").values_list("accion", flat=True),
+            ["CREAR", "MODIFICAR"],
         )
 
-        resp = self.client.post(reverse("academico:carrera_eliminar", args=[self.carrera.id]), follow=True)
-        self.assertTrue(Carrera.objects.filter(id=self.carrera.id).exists())
-        self.assertContains(resp, "porque tiene 1 plan(es) de estudio asociado(s)")
+    def test_impide_eliminar_carrera_con_planes(self):
+        plan = models.PlanEstudio.objects.create(carrera=self.carrera, codigo="P01", anio_vigencia=2026)
+        respuesta = self.client.post(reverse("academico:carrera_eliminar", args=[self.carrera.pk]), follow=True)
+        self.assertContains(respuesta, "porque tiene 1 plan(es) de estudio asociado(s)")
+        self.assertTrue(models.PlanEstudio.objects.filter(pk=plan.pk).exists())
+        self.assertTrue(models.Carrera.objects.filter(pk=self.carrera.pk).exists())
+        self.assertFalse(Auditoria.objects.filter(accion="ELIMINAR").exists())
 
-    def test_permite_eliminar_carrera_sin_planes_asociados(self):
-        carrera_libre = Carrera.objects.create(
-            facultad=self.facultad,
-            codigo="ISW",
-            nombre="Ingeniería de Software",
-            modalidad="PRESENCIAL",
-            duracion_semestres=8,
-        )
-        resp = self.client.post(reverse("academico:carrera_eliminar", args=[carrera_libre.id]), follow=True)
-        self.assertFalse(Carrera.objects.filter(id=carrera_libre.id).exists())
-        self.assertContains(resp, "eliminada correctamente")
+    def test_admite_eliminar_carrera_sin_planes_solo_por_post(self):
+        url = reverse("academico:carrera_eliminar", args=[self.carrera.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        respuesta = self.client.post(url, follow=True)
+        self.assertContains(respuesta, "eliminada correctamente")
+        self.assertFalse(models.Carrera.objects.filter(pk=self.carrera.pk).exists())
+        self.assertTrue(Auditoria.objects.filter(entidad="carrera", accion="ELIMINAR", usuario=self.user).exists())
+
+    def test_usuario_sin_rol_no_puede_escribir(self):
+        usuario = get_user_model().objects.create_user(username="sin_rol")
+        self.client.force_login(usuario)
+        respuesta = self.client.post(reverse("academico:carrera_eliminar", args=[self.carrera.pk]))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(respuesta.url.startswith(reverse("login") + "?next="))
+        self.assertTrue(models.Carrera.objects.filter(pk=self.carrera.pk).exists())
+
 
 class PlanesYCursosHU04Tests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username="coordinador_oferta")
+        cls.user.groups.add(Group.objects.get(name="Coordinador académico"))
+        institucion = models.Institucion.objects.create(nombre="UEES")
+        facultad = models.Facultad.objects.create(institucion=institucion, codigo="FING", nombre="Ingeniería")
+        cls.carrera = models.Carrera.objects.create(facultad=facultad, codigo="ICOMP", nombre="Computación")
+        cls.plan = models.PlanEstudio.objects.create(carrera=cls.carrera, codigo="P01", anio_vigencia=2026)
+        cls.otro_plan = models.PlanEstudio.objects.create(carrera=cls.carrera, codigo="P02", anio_vigencia=2027)
+
     def setUp(self):
-        self.grupo_coord, _ = Group.objects.get_or_create(name="Coordinador")
-        self.user = User.objects.create_user(username="coord_hu04", password="Password123!")
-        self.user.groups.add(self.grupo_coord)
-        self.client.login(username="coord_hu04", password="Password123!")
+        self.client.force_login(self.user)
 
-        self.campus = Campus.objects.create(codigo="SAM", nombre="Campus Samborondón", ciudad="Samborondón")
-        self.facultad = Facultad.objects.create(campus=self.campus, codigo="FING", nombre="Ingeniería")
-        self.carrera = Carrera.objects.create(
-            facultad=self.facultad,
-            codigo="ICOMP",
-            nombre="Ingeniería en Computación",
-            modalidad="PRESENCIAL",
-            duracion_semestres=9,
-        )
-        self.plan = PlanEstudio.objects.create(
-            carrera=self.carrera,
-            codigo="ICOMP-2026",
-            nombre="Malla 2026",
-            anio_vigencia=2026,
-            vigente=True,
-        )
-        self.curso = Curso.objects.create(
-            plan_estudio=self.plan,
-            codigo="COMP-101",
-            nombre="Fundamentos de Programación",
-            nivel=1,
-            creditos=4,
-            horas_teoricas=2,
-            horas_practicas=2,
-            tipo_aula_requerida="LABORATORIO",
-        )
+    def datos_curso(self, **cambios):
+        datos = {
+            "codigo": "COMP-101",
+            "nombre": "Fundamentos de Programación",
+            "creditos": 4,
+            "horas_teoria": 2,
+            "horas_practica": 1,
+            "horas_laboratorio": 1,
+            "planes-TOTAL_FORMS": 2,
+            "planes-INITIAL_FORMS": 0,
+            "planes-0-plan": self.plan.pk,
+            "planes-0-nivel": 1,
+            "planes-1-plan": self.otro_plan.pk,
+            "planes-1-nivel": 2,
+        }
+        datos.update(cambios)
+        return datos
 
-    def test_no_permite_codigos_duplicados_en_planes_ni_cursos(self):
-        resp_plan = self.client.post(
+    def test_persiste_horas_y_varios_planes_y_permite_retirar_un_vinculo(self):
+        respuesta = self.client.post(reverse("academico:curso_crear"), self.datos_curso(), follow=True)
+        self.assertContains(respuesta, "2T / 1P / 1L")
+        curso = models.Curso.objects.get(codigo="COMP-101")
+        self.assertEqual(curso.horas_semanales, 4)
+        vinculos = list(curso.planestudiocurso_set.order_by("pk"))
+        self.assertEqual([(v.plan_id, v.nivel) for v in vinculos], [(self.plan.pk, 1), (self.otro_plan.pk, 2)])
+        respuesta = self.client.post(
+            reverse("academico:curso_editar", args=[curso.pk]),
+            self.datos_curso(**{
+                "horas_teoria": 3,
+                "planes-INITIAL_FORMS": 2,
+                "planes-0-id": vinculos[0].pk,
+                "planes-0-DELETE": "on",
+                "planes-1-id": vinculos[1].pk,
+            }),
+            follow=True,
+        )
+        self.assertContains(respuesta, "3T / 1P / 1L")
+        curso.refresh_from_db()
+        self.assertEqual(curso.horas_semanales, 5)
+        self.assertEqual(curso.planes.get(), self.otro_plan)
+        lista = reverse("academico:oferta_index")
+        self.assertNotContains(self.client.get(lista, {"tab": "cursos", "plan": self.plan.pk}), curso.nombre)
+        self.assertContains(self.client.get(lista, {"tab": "cursos", "plan": self.otro_plan.pk}), curso.nombre)
+
+    def test_rechaza_codigo_duplicado_de_plan_y_curso(self):
+        respuesta = self.client.post(
             reverse("academico:plan_crear"),
-            {
-                "carrera": self.carrera.id,
-                "codigo": "icomp-2026",
-                "nombre": "Malla Duplicada",
-                "anio_vigencia": 2027,
-                "vigente": True,
-            },
+            {"carrera": self.carrera.pk, "codigo": "p01", "anio_vigencia": 2027, "estado": "Vigente"},
         )
-        self.assertEqual(resp_plan.status_code, 200)
-        self.assertContains(resp_plan, "Ya existe un plan de estudio registrado con el código")
+        self.assertContains(respuesta, "Ya existe un registro con el código")
+        self.client.post(reverse("academico:curso_crear"), self.datos_curso())
+        respuesta = self.client.post(reverse("academico:curso_crear"), self.datos_curso(codigo="comp-101"))
+        self.assertContains(respuesta, "Ya existe un registro con el código")
+        self.assertEqual(models.Curso.objects.count(), 1)
 
-        resp_curso = self.client.post(
-            reverse("academico:curso_crear"),
-            {
-                "plan_estudio": self.plan.id,
-                "codigo": "comp-101",
-                "nombre": "Curso Duplicado",
-                "nivel": 1,
-                "creditos": 3,
-                "horas_teoricas": 3,
-                "horas_practicas": 0,
-                "tipo_aula_requerida": "AULA",
-                "activo": True,
-            },
-        )
-        self.assertEqual(resp_curso.status_code, 200)
-        self.assertContains(resp_curso, "Ya existe un curso registrado con el código")
+    def test_rechaza_nivel_invalido_horas_y_vinculo_duplicado(self):
+        url = reverse("academico:curso_crear")
+        respuesta = self.client.post(url, self.datos_curso(**{"planes-0-nivel": 0}))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.context["vinculos"].forms[0].errors["nivel"])
+        respuesta = self.client.post(url, self.datos_curso(horas_teoria=0, horas_practica=0, horas_laboratorio=0))
+        self.assertContains(respuesta, "debe ser mayor a 0")
+        respuesta = self.client.post(url, self.datos_curso(horas_teoria=-1))
+        self.assertIn("horas_teoria", respuesta.context["form"].errors)
+        respuesta = self.client.post(url, self.datos_curso(**{"planes-1-plan": self.plan.pk}))
+        self.assertTrue(respuesta.context["vinculos"].non_form_errors())
+        self.assertFalse(models.Curso.objects.exists())
 
-    def test_valida_nivel_maximo_carrera_y_horas_mayores_a_cero(self):
-        resp_nivel = self.client.post(
-            reverse("academico:curso_crear"),
-            {
-                "plan_estudio": self.plan.id,
-                "codigo": "COMP-999",
-                "nombre": "Curso Nivel Inválido",
-                "nivel": 11,  # Carrera tiene 9 semestres
-                "creditos": 3,
-                "horas_teoricas": 2,
-                "horas_practicas": 1,
-                "tipo_aula_requerida": "AULA",
-                "activo": True,
-            },
-        )
-        self.assertEqual(resp_nivel.status_code, 200)
-        self.assertContains(resp_nivel, "El nivel debe estar entre 1 y 9")
+    def test_protege_plan_y_curso_vinculados_y_admite_eliminar_sin_vinculos(self):
+        self.client.post(reverse("academico:curso_crear"), self.datos_curso())
+        curso = models.Curso.objects.get()
+        url_plan = reverse("academico:plan_eliminar", args=[self.plan.pk])
+        url_curso = reverse("academico:curso_eliminar", args=[curso.pk])
+        respuesta = self.client.post(url_plan, follow=True)
+        self.assertContains(respuesta, "porque tiene 1 curso(s) asociado(s)")
+        self.client.post(url_curso)
+        self.assertTrue(models.Curso.objects.filter(pk=curso.pk).exists())
+        self.assertTrue(models.PlanEstudio.objects.filter(pk=self.plan.pk).exists())
 
-        resp_horas = self.client.post(
-            reverse("academico:curso_crear"),
-            {
-                "plan_estudio": self.plan.id,
-                "codigo": "COMP-998",
-                "nombre": "Curso Sin Horas",
-                "nivel": 2,
-                "creditos": 3,
-                "horas_teoricas": 0,
-                "horas_practicas": 0,
-                "tipo_aula_requerida": "AULA",
-                "activo": True,
-            },
-        )
-        self.assertEqual(resp_horas.status_code, 200)
-        self.assertContains(resp_horas, "debe ser mayor a 0")
-
-    def test_no_permite_eliminar_plan_con_cursos_asociados(self):
-        resp = self.client.post(reverse("academico:plan_eliminar", args=[self.plan.id]), follow=True)
-        self.assertTrue(PlanEstudio.objects.filter(id=self.plan.id).exists())
-        self.assertContains(resp, "porque tiene 1 curso(s) asociado(s)")
-
-    def test_permite_eliminar_curso_sin_dependencias_y_luego_plan(self):
-        resp_curso = self.client.post(reverse("academico:curso_eliminar", args=[self.curso.id]), follow=True)
-        self.assertFalse(Curso.objects.filter(id=self.curso.id).exists())
-        self.assertContains(resp_curso, "eliminado correctamente")
-
-        resp_plan = self.client.post(reverse("academico:plan_eliminar", args=[self.plan.id]), follow=True)
-        self.assertFalse(PlanEstudio.objects.filter(id=self.plan.id).exists())
-        self.assertContains(resp_plan, "eliminado correctamente")        
+        curso.planestudiocurso_set.all().delete()
+        self.assertContains(self.client.post(url_curso, follow=True), "eliminado correctamente")
+        self.assertContains(self.client.post(url_plan, follow=True), "eliminado correctamente")
+        self.assertFalse(models.Curso.objects.filter(pk=curso.pk).exists())
+        self.assertFalse(models.PlanEstudio.objects.filter(pk=self.plan.pk).exists())

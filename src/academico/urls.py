@@ -3,11 +3,6 @@ from . import views
 
 app_name = "academico"
 
-from django.urls import path
-from . import views
-
-app_name = "academico"
-
 urlpatterns = [
     # HU03 - Estructura Institucional
     path("estructura/", views.estructura_index, name="estructura_index"),
