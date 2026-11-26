@@ -1,0 +1,133 @@
+from dataclasses import asdict
+from datetime import time
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Exists, OuterRef, Q, Subquery
+
+from academico.models import PeriodoAcademico
+from disponibilidad.models import DIAS
+
+from .models import AsignacionHorario, Horario
+from .motor.validador import validar_choques_bloque
+
+
+def _rechazar_ajuste(motivo, conflictos=()):
+    return {
+        "guardado": False,
+        "motivo": motivo,
+        "conflictos": [asdict(conflicto) for conflicto in conflictos],
+    }
+
+
+def _horarios_vigentes(periodo_id):
+    horarios = Horario.objects.filter(periodo_id=periodo_id)
+    ultimas_versiones = horarios.filter(
+        carrera_id=OuterRef("carrera_id"), estado=OuterRef("estado"),
+    ).order_by("-version")
+    aprobaciones_reemplazadas = horarios.filter(
+        carrera_id=OuterRef("carrera_id"),
+        estado="Publicado",
+        version__gt=OuterRef("version"),
+    )
+    return horarios.filter(
+        estado__in=("Aprobado", "Publicado"),
+        pk=Subquery(ultimas_versiones.values("pk")[:1]),
+    ).exclude(Q(estado="Aprobado") & Exists(aprobaciones_reemplazadas))
+
+
+@transaction.atomic
+def ajuste_horario_con_validacion(
+    *,
+    asignacion_id: int,
+    nuevo_dia_semana: int | str,
+    nueva_hora_inicio: time,
+    nueva_hora_fin: time,
+    nuevo_docente_id: int | None = None,
+    nuevo_recurso_id: int | None = None,
+    nuevo_paralelo_id: int | None = None,
+) -> dict:
+    """Valida y guarda un cambio en Borrador según SIPAD-53 y SIPAD-54."""
+    if isinstance(nuevo_dia_semana, str):
+        codigos = {nombre.casefold(): codigo for codigo, nombre in DIAS}
+        nuevo_dia_semana = codigos.get(
+            nuevo_dia_semana.strip().casefold(), nuevo_dia_semana,
+        )
+
+    try:
+        dia = AsignacionHorario._meta.get_field("dia_semana").clean(nuevo_dia_semana, None)
+        inicio = AsignacionHorario._meta.get_field("hora_inicio").clean(nueva_hora_inicio, None)
+        fin = AsignacionHorario._meta.get_field("hora_fin").clean(nueva_hora_fin, None)
+    except ValidationError as error:
+        return _rechazar_ajuste(" ".join(error.messages))
+
+    try:
+        periodo_id = AsignacionHorario.objects.values_list("horario__periodo_id", flat=True).get(pk=asignacion_id)
+        # Serializa los ajustes concurrentes entre carreras del mismo período.
+        PeriodoAcademico.objects.select_for_update().get(pk=periodo_id)
+        asignacion = (
+            AsignacionHorario.objects.select_for_update().select_related("horario")
+            .get(pk=asignacion_id, horario__periodo_id=periodo_id)
+        )
+    except (AsignacionHorario.DoesNotExist, PeriodoAcademico.DoesNotExist):
+        return _rechazar_ajuste(f"No existe la asignación de horario con ID {asignacion_id}.")
+
+    horario = asignacion.horario
+    if horario.estado != "Borrador":
+        return _rechazar_ajuste(
+            f"El horario v{horario.version} está en estado {horario.estado}. "
+            "Solo se pueden ajustar horarios en Borrador."
+        )
+
+    asignacion.dia_semana = dia
+    asignacion.hora_inicio = inicio
+    asignacion.hora_fin = fin
+    if nuevo_docente_id is not None:
+        asignacion.docente_id = nuevo_docente_id
+    if nuevo_recurso_id is not None:
+        asignacion.recurso_id = nuevo_recurso_id
+    if nuevo_paralelo_id is not None:
+        asignacion.paralelo_id = nuevo_paralelo_id
+
+    try:
+        asignacion.full_clean()
+    except ValidationError as error:
+        return _rechazar_ajuste(" ".join(error.messages))
+
+    demanda = asignacion.paralelo.demanda
+    if demanda.periodo_id != horario.periodo_id or demanda.carrera_id != horario.carrera_id:
+        return _rechazar_ajuste("El paralelo debe pertenecer al período y a la carrera del horario.")
+
+    candidatas = (
+        AsignacionHorario.objects.select_related("horario", "paralelo__demanda__curso")
+        .filter(
+            Q(horario_id=horario.pk) | Q(horario_id__in=_horarios_vigentes(periodo_id)),
+            Q(docente_id=asignacion.docente_id)
+            | Q(recurso_id=asignacion.recurso_id)
+            | Q(paralelo_id=asignacion.paralelo_id),
+            dia_semana=dia,
+        )
+        .exclude(pk=asignacion.pk)
+    )
+    conflictos = validar_choques_bloque(
+        docente_id=asignacion.docente_id,
+        recurso_id=asignacion.recurso_id,
+        paralelo_id=asignacion.paralelo_id,
+        dia_semana=dia,
+        hora_inicio=inicio,
+        hora_fin=fin,
+        asignaciones_existentes=candidatas,
+    )
+    if conflictos:
+        resumen = " | ".join(conflicto.detalle for conflicto in conflictos)
+        return _rechazar_ajuste(f"Choque de horario detectado: {resumen}", conflictos)
+
+    asignacion.save(update_fields=["dia_semana", "hora_inicio", "hora_fin", "docente", "recurso", "paralelo"])
+    return {
+        "guardado": True,
+        "motivo": "Ajuste guardado correctamente en la versión en Borrador.",
+        "asignacion_id": asignacion.pk,
+        "horario_id": horario.pk,
+        "version": horario.version,
+        "conflictos": [],
+    }
