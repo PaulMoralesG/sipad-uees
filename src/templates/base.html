@@ -31,9 +31,14 @@
          {% csrf_token %}<span>{{ user.get_username }}</span> · 
          {% if user.is_authenticated %}
            <li class="nav-item">
-             <a class="nav-link" href="{% url 'academico:estructura_index' %}">
-               Estructura Institucional
-             </a>
+               <a class="nav-link" href="{% url 'academico:estructura_index' %}">
+                 Estructura Institucional
+               </a>
+           </li>
+           <li class="nav-item">
+               <a class="nav-link" href="{% url 'disponibilidad:index' %}">
+                 Mi Disponibilidad
+               </a>
            </li>
          {% endif %}
          <button type="submit">Cerrar sesión</button>

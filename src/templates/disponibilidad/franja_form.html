@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ accion }} Franja de Disponibilidad - SIPAD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <h1 class="h5 mb-0">{{ accion }} Franja de Disponibilidad</h1>
+          <small class="text-muted">Docente: {{ docente }}</small>
+        </div>
+        <div class="card-body">
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label for="{{ form.periodo.id_for_label }}" class="form-label">Período Académico *</label>
+              {{ form.periodo }}
+              {% if form.periodo.errors %}
+                <div class="invalid-feedback d-block">{{ form.periodo.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <label for="{{ form.dia_semana.id_for_label }}" class="form-label">Día de la Semana *</label>
+              {{ form.dia_semana }}
+              {% if form.dia_semana.errors %}
+                <div class="invalid-feedback d-block">{{ form.dia_semana.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="row">
+              <div class="col-6 mb-3">
+                <label for="{{ form.hora_inicio.id_for_label }}" class="form-label">Hora Inicio *</label>
+                {{ form.hora_inicio }}
+                {% if form.hora_inicio.errors %}
+                  <div class="invalid-feedback d-block">{{ form.hora_inicio.errors|join:", " }}</div>
+                {% endif %}
+              </div>
+              <div class="col-6 mb-3">
+                <label for="{{ form.hora_fin.id_for_label }}" class="form-label">Hora Fin *</label>
+                {{ form.hora_fin }}
+                {% if form.hora_fin.errors %}
+                  <div class="invalid-feedback d-block">{{ form.hora_fin.errors|join:", " }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if form.observacion %}
+            <div class="mb-4">
+              <label for="{{ form.observacion.id_for_label }}" class="form-label">Observación</label>
+              {{ form.observacion }}
+              {% if form.observacion.errors %}
+                <div class="invalid-feedback d-block">{{ form.observacion.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'disponibilidad:index' %}" class="btn btn-outline-secondary">Cancelar</a>
+              <button type="submit" class="btn btn-primary">Guardar Franja</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
