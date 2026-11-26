@@ -27,7 +27,17 @@
   <header>
     <strong>SIPAD · Planificación Académica y Asignación Docente</strong>
     {% if user.is_authenticated %}
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<span>{{ user.get_username }}</span> · <button type="submit">Cerrar sesión</button></form>
+      <form method="post" action="{% url 'logout' %}">
+         {% csrf_token %}<span>{{ user.get_username }}</span> · 
+         {% if user.is_authenticated %}
+           <li class="nav-item">
+             <a class="nav-link" href="{% url 'academico:estructura_index' %}">
+               Estructura Institucional
+             </a>
+           </li>
+         {% endif %}
+         <button type="submit">Cerrar sesión</button>
+      </form>
     {% endif %}
   </header>
   <main>{% block content %}{% endblock %}</main>

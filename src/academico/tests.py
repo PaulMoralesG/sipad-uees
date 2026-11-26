@@ -5,6 +5,13 @@ from django.db import IntegrityError
 from django.test import TestCase
 
 from . import models
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.urls import reverse
+
+from .models import Campus, Carrera, Facultad, PlanEstudio
+
+User = get_user_model()
 
 
 class AcademicoTests(TestCase):
@@ -25,3 +32,80 @@ class AcademicoTests(TestCase):
         c = models.Curso.objects.create(codigo="ISW2", nombre="Ingeniería de Software II", creditos=4,
                                         horas_teoria=2, horas_practica=1, horas_laboratorio=1)
         self.assertEqual(c.horas_semanales, 4)
+
+
+
+
+class EstructuraInstitucionalHU03Tests(TestCase):
+    def setUp(self):
+        self.grupo_coord, _ = Group.objects.get_or_create(name="Coordinador")
+        self.user = User.objects.create_user(username="coord_test", password="Password123!")
+        self.user.groups.add(self.grupo_coord)
+        self.client.login(username="coord_test", password="Password123!")
+
+        self.campus = Campus.objects.create(codigo="SAM", nombre="Campus Samborondón", ciudad="Samborondón")
+        self.facultad = Facultad.objects.create(campus=self.campus, codigo="FING", nombre="Ingeniería")
+        self.carrera = Carrera.objects.create(
+            facultad=self.facultad,
+            codigo="ICOMP",
+            nombre="Ingeniería en Computación",
+            modalidad="PRESENCIAL",
+            duracion_semestres=9,
+        )
+
+    def test_no_permite_codigos_duplicados_en_campus_facultad_carrera(self):
+        # Campus duplicado (insensible a mayúsculas/minúsculas)
+        resp_campus = self.client.post(
+            reverse("academico:campus_crear"),
+            {"codigo": "sam", "nombre": "Otro Campus", "ciudad": "Guayaquil", "activo": True},
+        )
+        self.assertEqual(resp_campus.status_code, 200)
+        self.assertContains(resp_campus, "Ya existe un campus registrado con el código")
+
+        # Facultad duplicada
+        resp_fac = self.client.post(
+            reverse("academico:facultad_crear"),
+            {"campus": self.campus.id, "codigo": "fing", "nombre": "Otra Facultad", "activo": True},
+        )
+        self.assertEqual(resp_fac.status_code, 200)
+        self.assertContains(resp_fac, "Ya existe una facultad registrada con el código")
+
+        # Carrera duplicada
+        resp_car = self.client.post(
+            reverse("academico:carrera_crear"),
+            {
+                "facultad": self.facultad.id,
+                "codigo": "icomp",
+                "nombre": "Otra Carrera",
+                "modalidad": "PRESENCIAL",
+                "duracion_semestres": 8,
+                "activo": True,
+            },
+        )
+        self.assertEqual(resp_car.status_code, 200)
+        self.assertContains(resp_car, "Ya existe una carrera registrada con el código")
+
+    def test_no_permite_eliminar_carrera_con_planes_estudio_asociados(self):
+        PlanEstudio.objects.create(
+            carrera=self.carrera,
+            codigo="MALLA-2026",
+            nombre="Malla Curricular 2026",
+            anio_vigencia=2026,
+            vigente=True,
+        )
+
+        resp = self.client.post(reverse("academico:carrera_eliminar", args=[self.carrera.id]), follow=True)
+        self.assertTrue(Carrera.objects.filter(id=self.carrera.id).exists())
+        self.assertContains(resp, "porque tiene 1 plan(es) de estudio asociado(s)")
+
+    def test_permite_eliminar_carrera_sin_planes_asociados(self):
+        carrera_libre = Carrera.objects.create(
+            facultad=self.facultad,
+            codigo="ISW",
+            nombre="Ingeniería de Software",
+            modalidad="PRESENCIAL",
+            duracion_semestres=8,
+        )
+        resp = self.client.post(reverse("academico:carrera_eliminar", args=[carrera_libre.id]), follow=True)
+        self.assertFalse(Carrera.objects.filter(id=carrera_libre.id).exists())
+        self.assertContains(resp, "eliminada correctamente")

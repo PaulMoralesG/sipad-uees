@@ -1,0 +1,20 @@
+from django.urls import path
+from . import views
+
+app_name = "academico"
+
+urlpatterns = [
+    path("estructura/", views.estructura_index, name="estructura_index"),
+    # Campus
+    path("estructura/campus/nuevo/", views.campus_crear, name="campus_crear"),
+    path("estructura/campus/<int:pk>/editar/", views.campus_editar, name="campus_editar"),
+    path("estructura/campus/<int:pk>/eliminar/", views.campus_eliminar, name="campus_eliminar"),
+    # Facultades
+    path("estructura/facultades/nueva/", views.facultad_crear, name="facultad_crear"),
+    path("estructura/facultades/<int:pk>/editar/", views.facultad_editar, name="facultad_editar"),
+    path("estructura/facultades/<int:pk>/eliminar/", views.facultad_eliminar, name="facultad_eliminar"),
+    # Carreras
+    path("estructura/carreras/nueva/", views.carrera_crear, name="carrera_crear"),
+    path("estructura/carreras/<int:pk>/editar/", views.carrera_editar, name="carrera_editar"),
+    path("estructura/carreras/<int:pk>/eliminar/", views.carrera_eliminar, name="carrera_eliminar"),
+]
