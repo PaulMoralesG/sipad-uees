@@ -1,4 +1,3 @@
-# src/horarios/motor/reglas.py
 from django.db.models import Case, IntegerField, Q, Value, When
 
 from horarios.models import ReglaAsignacion

@@ -154,3 +154,6 @@ Antes de ejecutar las migraciones, asegúrese de tener definidas en su entorno l
 Desde la carpeta `db/`, ejecute:
 ```bat
 ejecutar.bat
+```
+
+El script muestra el servidor, el puerto, la base y el usuario de PostgreSQL antes de aplicar las migraciones. Si la migración falla, devuelve su código de salida.

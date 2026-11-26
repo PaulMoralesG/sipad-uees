@@ -7,7 +7,6 @@ from django.test import SimpleTestCase, TestCase
 from academico.models import Carrera, Facultad, Institucion, PeriodoAcademico
 
 from .models import ReglaAsignacion
-from .motor import se_solapan
 from .motor import obtener_regla, se_solapan
 
 H = dt.time
@@ -65,7 +64,6 @@ class ReglaAsignacionTests(TestCase):
         with self.assertRaises(ValidationError):
             regla.full_clean()
 
-
     def test_precedencia_selector_reglas_motor(self):
         inst = Institucion.objects.create(nombre="UEES")
         fac = Facultad.objects.create(institucion=inst, codigo="F1", nombre="Facultad")
@@ -73,10 +71,10 @@ class ReglaAsignacionTests(TestCase):
         carrera_b = Carrera.objects.create(facultad=fac, codigo="C2", nombre="Derecho")
 
         periodo_1 = PeriodoAcademico.objects.create(
-            codigo="2026-1", nombre="Ordinario I 2026", fecha_inicio=dt.date(2026, 5, 1), fecha_fin=dt.date(2026, 8, 31)
+            codigo="2026-1", fecha_inicio=dt.date(2026, 5, 1), fecha_fin=dt.date(2026, 8, 31)
         )
         periodo_2 = PeriodoAcademico.objects.create(
-            codigo="2026-2", nombre="Ordinario II 2026", fecha_inicio=dt.date(2026, 9, 1), fecha_fin=dt.date(2026, 12, 20)
+            codigo="2026-2", fecha_inicio=dt.date(2026, 9, 1), fecha_fin=dt.date(2026, 12, 20)
         )
 
         # 1. Sin overrides: aplica la regla general cargada por migración (valor = 4)

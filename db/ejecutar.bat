@@ -18,28 +18,26 @@ if defined FALTANTES (
     echo        !FALTANTES!
     echo.
     echo Sin estas variables, Django usara SQLite por defecto.
-    echo Configure el entorno o su archivo .env antes de continuar.
-    pause
+    echo Defina las variables en el entorno antes de continuar.
     exit /b 1
 )
 
 echo Destino configurado:
 echo   Motor   : PostgreSQL
-echo   Servidor: %SIPAD_DB_HOST%:%SIPAD_DB_PORT%
-echo   Base    : %SIPAD_DB_NAME%
-echo   Usuario : %SIPAD_DB_USER%
+echo   Servidor: !SIPAD_DB_HOST!:!SIPAD_DB_PORT!
+echo   Base    : !SIPAD_DB_NAME!
+echo   Usuario : !SIPAD_DB_USER!
 echo.
 
 echo Paso: Aplicar migraciones (tablas internas de Django, esquema de negocio y datos base)...
 python "%~dp0..\src\manage.py" migrate
-if errorlevel 1 (
-    set "EXIT_CODE=%errorlevel%"
+set "MIGRATE_EXIT_CODE=!errorlevel!"
+if not "!MIGRATE_EXIT_CODE!"=="0" (
     echo.
-    echo [ERROR] Fallo la ejecucion de migrate (codigo %EXIT_CODE%). Verifique la conexion a PostgreSQL.
-    pause
-    exit /b %EXIT_CODE%
+    echo [ERROR] Fallo la ejecucion de migrate. Codigo !MIGRATE_EXIT_CODE!. Verifique la conexion a PostgreSQL.
+    exit /b !MIGRATE_EXIT_CODE!
 )
 
 echo.
-echo [OK] Migraciones aplicadas correctamente en %SIPAD_DB_NAME%.
-pause
+echo [OK] Migraciones aplicadas correctamente en !SIPAD_DB_NAME!.
+exit /b 0

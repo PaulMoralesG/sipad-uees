@@ -59,7 +59,7 @@ class AsignacionHorario(models.Model):
 
 
 class ReglaAsignacion(models.Model):
-"""Regla configurable del generador de horarios (SIPAD-51, RF17 / HU16).
+    """Regla configurable del generador de horarios (SIPAD-51, RF17 / HU16).
 
     Permite ajustar parámetros como el máximo de horas continuas o la pausa mínima
     sin tocar el código. El motor busca cada regla activa por su ``codigo``.
