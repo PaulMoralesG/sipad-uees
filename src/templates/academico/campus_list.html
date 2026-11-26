@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Campus · SIPAD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  {% include "academico/_nav_estructura.html" with active_tab="campus" %}
+
+  <div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <span class="fw-semibold">Listado de Campus</span>
+      <a href="{% url 'academico:campus_create' %}" class="btn btn-primary btn-sm">
+        + Nuevo Campus
+      </a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Dirección</th>
+            <th>Institución</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for campus in campus_list %}
+          <tr>
+            <td class="fw-semibold">{{ campus.codigo }}</td>
+            <td>{{ campus.nombre }}</td>
+            <td>{{ campus.direccion|default:"—" }}</td>
+            <td>{{ campus.institucion }}</td>
+            <td>
+              {% if campus.activo %}
+                <span class="badge bg-success">Activo</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactivo</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'academico:campus_update' campus.pk %}" class="btn btn-outline-secondary btn-sm">
+                Editar
+              </a>
+              <a href="{% url 'academico:campus_delete' campus.pk %}" class="btn btn-outline-danger btn-sm">
+                Eliminar
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              No hay campus registrados.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

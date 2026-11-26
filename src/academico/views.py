@@ -1,10 +1,11 @@
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
-from django.db.models import Count, Prefetch, Q
-from django.shortcuts import get_object_or_404, redirect, render
+from django.db.models import ProtectedError, Count, Prefetch, Q
+from django.shortcuts import get_object_or_404, redirect, render, reverse_lazy
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, CreateView, DeleteView, ListView, UpdateView
 
 from auditoria.services import registrar_auditoria
 
@@ -25,7 +26,146 @@ from .services import (
     eliminar_plan_estudio,
 )
 
+# --- FACULTADES ---
+class FacultadListView(LoginRequiredMixin, ListView):
+    model = Facultad
+    template_name = "academico/facultad_list.html"
+    context_object_name = "facultades"
 
+
+class FacultadCreateView(LoginRequiredMixin, CreateView):
+    model = Facultad
+    form_class = FacultadForm
+    template_name = "academico/estructura_form.html"
+    success_url = reverse_lazy("academico:facultad_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Facultad registrada correctamente.")
+        return super().form_valid(form)
+
+
+class FacultadUpdateView(LoginRequiredMixin, UpdateView):
+    model = Facultad
+    form_class = FacultadForm
+    template_name = "academico/estructura_form.html"
+    success_url = reverse_lazy("academico:facultad_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Facultad actualizada correctamente.")
+        return super().form_valid(form)
+
+
+class FacultadDeleteView(LoginRequiredMixin, DeleteView):
+    model = Facultad
+    template_name = "academico/estructura_confirm_delete.html"
+    success_url = reverse_lazy("academico:facultad_list")
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        try:
+            self.object.delete()
+            messages.success(request, "Facultad eliminada correctamente.")
+        except ProtectedError:
+            messages.error(
+                request,
+                f"No se puede eliminar la facultad '{self.object}' porque tiene carreras asociadas.",
+            )
+        return redirect(self.success_url)
+
+
+# --- CARRERAS ---
+class CarreraListView(LoginRequiredMixin, ListView):
+    model = Carrera
+    template_name = "academico/carrera_list.html"
+    context_object_name = "carreras"
+
+
+class CarreraCreateView(LoginRequiredMixin, CreateView):
+    model = Carrera
+    form_class = CarreraForm
+    template_name = "academico/estructura_form.html"
+    success_url = reverse_lazy("academico:carrera_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Carrera registrada correctamente.")
+        return super().form_valid(form)
+
+
+class CarreraUpdateView(LoginRequiredMixin, UpdateView):
+    model = Carrera
+    form_class = CarreraForm
+    template_name = "academico/estructura_form.html"
+    success_url = reverse_lazy("academico:carrera_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Carrera actualizada correctamente.")
+        return super().form_valid(form)
+
+
+class CarreraDeleteView(LoginRequiredMixin, DeleteView):
+    model = Carrera
+    template_name = "academico/estructura_confirm_delete.html"
+    success_url = reverse_lazy("academico:carrera_list")
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        try:
+            self.object.delete()
+            messages.success(request, "Carrera eliminada correctamente.")
+        except ProtectedError:
+            messages.error(
+                request,
+                f"No se puede eliminar la carrera '{self.object}' porque tiene planes de estudio asociados.",
+            )
+        return redirect(self.success_url)
+
+
+# --- CAMPUS ---
+class CampusListView(LoginRequiredMixin, ListView):
+    model = Campus
+    template_name = "academico/campus_list.html"
+    context_object_name = "campus_list"
+
+
+class CampusCreateView(LoginRequiredMixin, CreateView):
+    model = Campus
+    form_class = CampusForm
+    template_name = "academico/estructura_form.html"
+    success_url = reverse_lazy("academico:campus_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Campus registrado correctamente.")
+        return super().form_valid(form)
+
+
+class CampusUpdateView(LoginRequiredMixin, UpdateView):
+    model = Campus
+    form_class = CampusForm
+    template_name = "academico/estructura_form.html"
+    success_url = reverse_lazy("academico:campus_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Campus actualizado correctamente.")
+        return super().form_valid(form)
+
+
+class CampusDeleteView(LoginRequiredMixin, DeleteView):
+    model = Campus
+    template_name = "academico/estructura_confirm_delete.html"
+    success_url = reverse_lazy("academico:campus_list")
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        try:
+            self.object.delete()
+            messages.success(request, "Campus eliminado correctamente.")
+        except ProtectedError:
+            messages.error(
+                request,
+                f"No se puede eliminar el campus '{self.object}' porque tiene recursos o dependencias asociadas.",
+            )
+        return redirect(self.success_url)
+    
 def es_coordinador_o_admin(user):
     if not user.is_authenticated:
         return False

@@ -11,6 +11,7 @@ from django.db import models
 # ---------- Estructura institucional (HU03) ----------
 class Institucion(models.Model):
     nombre = models.CharField(max_length=150)
+    siglas = models.CharField(max_length=30, blank=True)
     ruc = models.CharField(max_length=13, unique=True, blank=True, null=True)
     direccion = models.CharField(max_length=200, blank=True)
 
@@ -19,20 +20,31 @@ class Institucion(models.Model):
         verbose_name_plural = "instituciones"
 
     def __str__(self):
-        return self.nombre
+        return self.siglas or self.nombre
 
 
 class Facultad(models.Model):
     institucion = models.ForeignKey(Institucion, on_delete=models.PROTECT, related_name="facultades")
     codigo = models.CharField(max_length=20, unique=True)
     nombre = models.CharField(max_length=150)
+    activa = models.BooleanField(default=True)
 
     class Meta:
+        verbose_name = "facultad"
         verbose_name_plural = "facultades"
-        ordering = ["nombre"]
+        ordering = ["codigo"]
+
+    def clean(self):
+        if self.codigo:
+            self.codigo = self.codigo.strip().upper()
+            qs = Facultad.objects.filter(codigo__iexact=self.codigo)
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+            if qs.exists():
+                raise ValidationError({"codigo": f"Ya existe una facultad con el código '{self.codigo}'."})
 
     def __str__(self):
-        return self.nombre
+        return f"{self.codigo} - {self.nombre}"
 
 
 class Departamento(models.Model):
@@ -48,25 +60,50 @@ class Carrera(models.Model):
     facultad = models.ForeignKey(Facultad, on_delete=models.PROTECT, related_name="carreras")
     codigo = models.CharField(max_length=20, unique=True)
     nombre = models.CharField(max_length=150)
+    activa = models.BooleanField(default=True)
     modalidad = models.CharField(max_length=30, choices=MODALIDADES, default="Presencial")
 
     class Meta:
-        ordering = ["nombre"]
+        verbose_name = "carrera"
+        verbose_name_plural = "carreras"
+        ordering = ["codigo"]
+
+    def clean(self):
+        if self.codigo:
+            self.codigo = self.codigo.strip().upper()
+            qs = Carrera.objects.filter(codigo__iexact=self.codigo)
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+            if qs.exists():
+                raise ValidationError({"codigo": f"Ya existe una carrera con el código '{self.codigo}'."})
 
     def __str__(self):
-        return self.nombre
+        return f"{self.codigo} - {self.nombre}"
 
 
 class Campus(models.Model):
-    institucion = models.ForeignKey(Institucion, on_delete=models.PROTECT, related_name="campus")
-    nombre = models.CharField(max_length=100)
-    ciudad = models.CharField(max_length=80, blank=True)
+    institucion = models.ForeignKey(Institucion, on_delete=models.CASCADE, related_name="campus")
+    codigo = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=150)
+    direccion = models.CharField(max_length=250, blank=True)
+    activo = models.BooleanField(default=True)
 
     class Meta:
+        verbose_name = "campus"
         verbose_name_plural = "campus"
+        ordering = ["codigo"]
+
+    def clean(self):
+        if self.codigo:
+            self.codigo = self.codigo.strip().upper()
+            qs = Campus.objects.filter(codigo__iexact=self.codigo)
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+            if qs.exists():
+                raise ValidationError({"codigo": f"Ya existe un campus con el código '{self.codigo}'."})
 
     def __str__(self):
-        return self.nombre
+        return f"{self.codigo} - {self.nombre}"
 
 
 # ---------- Oferta académica (HU04, HU05) ----------

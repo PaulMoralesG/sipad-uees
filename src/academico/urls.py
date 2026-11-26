@@ -24,4 +24,23 @@ urlpatterns = [
     path("oferta/cursos/nuevo/", views.curso_crear, name="curso_crear"),
     path("oferta/cursos/<int:pk>/editar/", views.curso_editar, name="curso_editar"),
     path("oferta/cursos/<int:pk>/eliminar/", views.curso_eliminar, name="curso_eliminar"),
+
+    # HU03 UT4 - Validación de códigos y eliminación
+    # Facultades
+    path("facultades/", views.FacultadListView.as_view(), name="facultad_list"),
+    path("facultades/nueva/", views.FacultadCreateView.as_view(), name="facultad_create"),
+    path("facultades/<int:pk>/editar/", views.FacultadUpdateView.as_view(), name="facultad_update"),
+    path("facultades/<int:pk>/eliminar/", views.FacultadDeleteView.as_view(), name="facultad_delete"),
+
+    # Carreras
+    path("carreras/", views.CarreraListView.as_view(), name="carrera_list"),
+    path("carreras/nueva/", views.CarreraCreateView.as_view(), name="carrera_create"),
+    path("carreras/<int:pk>/editar/", views.CarreraUpdateView.as_view(), name="carrera_update"),
+    path("carreras/<int:pk>/eliminar/", views.CarreraDeleteView.as_view(), name="carrera_delete"),
+
+    # Campus
+    path("campus/", views.CampusListView.as_view(), name="campus_list"),
+    path("campus/nuevo/", views.CampusCreateView.as_view(), name="campus_create"),
+    path("campus/<int:pk>/editar/", views.CampusUpdateView.as_view(), name="campus_update"),
+    path("campus/<int:pk>/eliminar/", views.CampusDeleteView.as_view(), name="campus_delete"),    
 ]

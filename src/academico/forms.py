@@ -17,24 +17,24 @@ class CodigoUnicoForm(forms.ModelForm):
 class CampusForm(forms.ModelForm):
     class Meta:
         model = Campus
-        fields = ["institucion", "nombre", "ciudad"]
-        labels = {"institucion": "Institución"}
+        fields = ["institucion", "nombre", "ciudad","activo"]
+        labels = {"institucion": "Institución", "nombre": "Nombre", "ciudad": "Ciudad", "activo": "Activo"}
         widgets = {"institucion": forms.Select(attrs={"class": "form-select"})}
 
 
 class FacultadForm(CodigoUnicoForm):
     class Meta:
         model = Facultad
-        fields = ["institucion", "codigo", "nombre"]
-        labels = {"institucion": "Institución", "codigo": "Código"}
+        fields = ["institucion", "codigo", "nombre", "activa"]
+        labels = {"institucion": "Institución", "codigo": "Código", "activa": "Activa"}
         widgets = {"institucion": forms.Select(attrs={"class": "form-select"})}
 
 
 class CarreraForm(CodigoUnicoForm):
     class Meta:
         model = Carrera
-        fields = ["facultad", "codigo", "nombre", "modalidad"]
-        labels = {"codigo": "Código"}
+        fields = ["facultad", "codigo", "nombre", "modalidad", "activa"]
+        labels = {"codigo": "Código", "activa": "Activa"}
         widgets = {
             "facultad": forms.Select(attrs={"class": "form-select"}),
             "modalidad": forms.Select(attrs={"class": "form-select"}),
