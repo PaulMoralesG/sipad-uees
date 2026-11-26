@@ -8,7 +8,9 @@ from .models import Campus, Carrera, Facultad
 from .services import (
     eliminar_campus,
     eliminar_carrera,
+    eliminar_curso,
     eliminar_facultad,
+    eliminar_plan_estudio,
     registrar_auditoria,
 )
 
@@ -160,3 +162,125 @@ def carrera_eliminar(request, pk):
         ok, mensaje = eliminar_carrera(carrera, request.user)
         (messages.success if ok else messages.error)(request, mensaje)
     return redirect("/academico/estructura/?tab=carreras")
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def oferta_index(request):
+    tab = request.GET.get("tab", "planes")
+    q = request.GET.get("q", "").strip()
+    carrera_id = request.GET.get("carrera", "").strip()
+    plan_id = request.GET.get("plan", "").strip()
+
+    planes_qs = (
+        PlanEstudio.objects.select_related("carrera", "carrera__facultad")
+        .annotate(total_cursos=Count("cursos"))
+        .order_by("carrera__codigo", "-anio_vigencia", "codigo")
+    )
+    cursos_qs = (
+        Curso.objects.select_related("plan_estudio", "plan_estudio__carrera")
+        .order_by("plan_estudio__codigo", "nivel", "codigo")
+    )
+
+    if carrera_id.isdigit():
+        planes_qs = planes_qs.filter(carrera_id=int(carrera_id))
+        cursos_qs = cursos_qs.filter(plan_estudio__carrera_id=int(carrera_id))
+
+    if plan_id.isdigit():
+        cursos_qs = cursos_qs.filter(plan_estudio_id=int(plan_id))
+
+    if q:
+        planes_qs = planes_qs.filter(
+            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(carrera__nombre__icontains=q)
+        )
+        cursos_qs = cursos_qs.filter(
+            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(plan_estudio__codigo__icontains=q)
+        )
+
+    context = {
+        "tab": tab,
+        "q": q,
+        "carrera_id": carrera_id,
+        "plan_id": plan_id,
+        "carreras": Carrera.objects.filter(activo=True).order_by("nombre"),
+        "planes_filtro": PlanEstudio.objects.select_related("carrera").order_by("codigo"),
+        "planes_list": planes_qs,
+        "cursos_list": cursos_qs,
+    }
+    return render(request, "academico/oferta/index.html", context)
+
+
+# --- CRUD PLAN DE ESTUDIO ---
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def plan_crear(request):
+    form = PlanEstudioForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        plan = form.save()
+        registrar_auditoria(request.user, "plan_estudio", plan.id, "INSERT", f"Creado plan {plan.codigo}")
+        messages.success(request, f"Plan de estudio '{plan.nombre}' registrado exitosamente.")
+        return redirect("/academico/oferta/?tab=planes")
+    return render(request, "academico/oferta/plan_form.html", {"form": form, "accion": "Registrar"})
+
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def plan_editar(request, pk):
+    plan = get_object_or_404(PlanEstudio, pk=pk)
+    form = PlanEstudioForm(request.POST or None, instance=plan)
+    if request.method == "POST" and form.is_valid():
+        plan = form.save()
+        registrar_auditoria(request.user, "plan_estudio", plan.id, "UPDATE", f"Actualizado plan {plan.codigo}")
+        messages.success(request, f"Plan de estudio '{plan.nombre}' actualizado exitosamente.")
+        return redirect("/academico/oferta/?tab=planes")
+    return render(request, "academico/oferta/plan_form.html", {"form": form, "accion": "Editar", "objeto": plan})
+
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def plan_eliminar(request, pk):
+    if request.method == "POST":
+        plan = get_object_or_404(PlanEstudio, pk=pk)
+        ok, mensaje = eliminar_plan_estudio(plan, request.user)
+        (messages.success if ok else messages.error)(request, mensaje)
+    return redirect("/academico/oferta/?tab=planes")
+
+
+# --- CRUD CURSO ---
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def curso_crear(request):
+    initial = {}
+    if request.GET.get("plan", "").isdigit():
+        initial["plan_estudio"] = int(request.GET["plan"])
+    form = CursoForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        curso = form.save()
+        registrar_auditoria(request.user, "curso", curso.id, "INSERT", f"Creado curso {curso.codigo}")
+        messages.success(request, f"Curso '{curso.codigo} - {curso.nombre}' registrado exitosamente.")
+        return redirect(f"/academico/oferta/?tab=cursos&plan={curso.plan_estudio_id}")
+    return render(request, "academico/oferta/curso_form.html", {"form": form, "accion": "Registrar"})
+
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def curso_editar(request, pk):
+    curso = get_object_or_404(Curso, pk=pk)
+    form = CursoForm(request.POST or None, instance=curso)
+    if request.method == "POST" and form.is_valid():
+        curso = form.save()
+        registrar_auditoria(request.user, "curso", curso.id, "UPDATE", f"Actualizado curso {curso.codigo}")
+        messages.success(request, f"Curso '{curso.codigo} - {curso.nombre}' actualizado exitosamente.")
+        return redirect(f"/academico/oferta/?tab=cursos&plan={curso.plan_estudio_id}")
+    return render(request, "academico/oferta/curso_form.html", {"form": form, "accion": "Editar", "objeto": curso})
+
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+def curso_eliminar(request, pk):
+    if request.method == "POST":
+        curso = get_object_or_404(Curso, pk=pk)
+        plan_id = curso.plan_estudio_id
+        ok, mensaje = eliminar_curso(curso, request.user)
+        (messages.success if ok else messages.error)(request, mensaje)
+        return redirect(f"/academico/oferta/?tab=cursos&plan={plan_id}")
+    return redirect("/academico/oferta/?tab=cursos")

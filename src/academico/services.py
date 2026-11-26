@@ -1,6 +1,6 @@
 from django.db.models.deletion import ProtectedError
 from auditoria.models import Auditoria
-from .models import Campus, Facultad, Carrera
+from .models import Campus, Facultad, Carrera, PlanEstudio, Curso
 
 
 def registrar_auditoria(usuario, tabla: str, registro_id: int, accion: str, detalle: str):
@@ -68,3 +68,34 @@ def eliminar_carrera(carrera: Carrera, usuario) -> tuple[bool, str]:
             False,
             f"No se puede eliminar la carrera '{carrera.nombre}' porque tiene planes de estudio u oferta asociada.",
         )
+
+def eliminar_plan_estudio(plan: PlanEstudio, usuario) -> tuple[bool, str]:
+    if plan.cursos.exists():
+        total_cursos = plan.cursos.count()
+        return (
+            False,
+            f"No se puede eliminar el plan '{plan.nombre}' porque tiene {total_cursos} curso(s) asociado(s).",
+        )
+    try:
+        pid, nombre = plan.id, plan.nombre
+        plan.delete()
+        registrar_auditoria(usuario, "plan_estudio", pid, "DELETE", f"Eliminado plan de estudio {nombre}")
+        return True, f"Plan de estudio '{nombre}' eliminado correctamente."
+    except ProtectedError:
+        return (
+            False,
+            f"No se puede eliminar el plan '{plan.nombre}' porque tiene registros asociados.",
+        )
+
+
+def eliminar_curso(curso: Curso, usuario) -> tuple[bool, str]:
+    try:
+        cid, codigo, nombre = curso.id, curso.codigo, curso.nombre
+        curso.delete()
+        registrar_auditoria(usuario, "curso", cid, "DELETE", f"Eliminado curso {codigo} - {nombre}")
+        return True, f"Curso '{codigo} - {nombre}' eliminado correctamente."
+    except ProtectedError:
+        return (
+            False,
+            f"No se puede eliminar el curso '{curso.codigo} - {curso.nombre}' porque tiene demanda, grupos o dependencias asociadas.",
+        )    
