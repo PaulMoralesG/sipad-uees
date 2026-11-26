@@ -8,7 +8,7 @@ Cada HU se entrega en sus dos versiones, web y móvil, igual que en el Documento
 
 - `HU0X_web.png` (pantalla web)
 - `HU0X_movil.png` (pantalla móvil)
-- `SIPAD_Wireframes_Sprint3.bmpr` (archivo editable de Balsamiq con todo el Sprint)
+- [SIPAD_Wireframes_Sprint3_y_4.bmpr](fuente/SIPAD_Wireframes_Sprint3_y_4.bmpr) (editable de Balsamiq de los Sprints 3 y 4)
 
 Si una HU tiene más de una pantalla, se agrega un sufijo corto, por ejemplo `HU10_web_resultado.png`.
 
@@ -29,6 +29,19 @@ Los wireframes los hace el equipo de frontend. Backend se ajusta al diseño y el
 | HU13 | Aprobar y publicar horario | web y móvil | SIPAD-116 | Steven | 02/12 |
 | HU14 | Consultar mi horario | web y móvil | SIPAD-116 | Steven | 02/12 |
 | HU12 | Ajustar horario manualmente (Sprint 4) | web y móvil | SIPAD-118 | Steven | 05/12 |
+| HU15 | Generar reporte de carga y costo | web y móvil | SIPAD-142 | David | 27/11 |
+| HU17 | Sincronizar con el sistema académico | web y móvil | SIPAD-142 | David | 27/11 |
+| HU18 | Recibir notificaciones | web y móvil | SIPAD-142 | David | 27/11 |
+| HU19 | Consultar bitácora de auditoría | web y móvil | SIPAD-142 | David | 27/11 |
+| HU20 | Ver panel de indicadores | web y móvil | SIPAD-142 | David | 27/11 |
+
+## Notas de implementación
+
+- **HU15.** El PNG móvil ilustra dos de los cuatro docentes del ejemplo web. Las 56 horas y los USD 988 corresponden al resultado completo de los filtros aplicados. En la aplicación se podrá consultar a todos los docentes del resultado y exportar ese mismo conjunto a Excel.
+- **HU17.** Los avisos verde y rojo representan ejecuciones distintas. El ejemplo verde resume una ejecución terminada con tres registros rechazados. Una ejecución que falla debe conservar los datos existentes y mostrar el aviso rojo.
+- **HU18.** Los correos de solicitud de disponibilidad y de publicación del horario incluyen el enlace directo a la pantalla correspondiente. El historial muestra la fecha de envío de cada notificación.
+- **HU19.** La tabla web con varias entidades representa el resultado previo a pulsar «Filtrar». Después de aplicar «Entidad: Horario», la tabla solo muestra eventos de horario dentro del rango y usuario seleccionados.
+- **HU20.** El gráfico web ilustra la distribución diaria. En la implementación, cada día del intervalo mostrado lleva su etiqueta, incluidos los días sin ocupación.
 
 ## Cómo se sube
 
