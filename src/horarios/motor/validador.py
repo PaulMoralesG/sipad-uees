@@ -1,6 +1,7 @@
-# src/horarios/motor/validador.py
 from dataclasses import dataclass
 from typing import Iterable, List, Optional
+
+from .choques import se_solapan
 
 
 @dataclass
@@ -11,21 +12,12 @@ class ConflictoHorario:
     detalle: str
 
 
-def hay_solapamiento_franja(
-    dia_a: str, inicio_a, fin_a,
-    dia_b: str, inicio_b, fin_b
-) -> bool:
-    if dia_a != dia_b:
-        return False
-    return inicio_a < fin_b and fin_a > inicio_b
-
-
 def validar_choques_bloque(
     *,
     docente_id: int,
     recurso_id: int,
     paralelo_id: int,
-    dia_semana: str,
+    dia_semana: int,
     hora_inicio,
     hora_fin,
     asignaciones_existentes: Iterable,
@@ -41,7 +33,7 @@ def validar_choques_bloque(
         if excluir_asignacion_id and asig.id == excluir_asignacion_id:
             continue
 
-        if not hay_solapamiento_franja(
+        if not se_solapan(
             dia_semana, hora_inicio, hora_fin,
             asig.dia_semana, asig.hora_inicio, asig.hora_fin
         ):
@@ -57,7 +49,7 @@ def validar_choques_bloque(
                     asignacion_conflictiva_id=asig.id,
                     detalle=(
                         f"El docente ya tiene clase asignada ({asig.paralelo}) "
-                        f"el {asig.dia_semana} de {asig.hora_inicio} a {asig.hora_fin} "
+                        f"el {asig.get_dia_semana_display()} de {asig.hora_inicio} a {asig.hora_fin} "
                         f"en horario {estado_origen}."
                     ),
                 )
@@ -71,7 +63,7 @@ def validar_choques_bloque(
                     asignacion_conflictiva_id=asig.id,
                     detalle=(
                         f"El aula/recurso ya está ocupada por {asig.paralelo} "
-                        f"el {asig.dia_semana} de {asig.hora_inicio} a {asig.hora_fin} "
+                        f"el {asig.get_dia_semana_display()} de {asig.hora_inicio} a {asig.hora_fin} "
                         f"en horario {estado_origen}."
                     ),
                 )
@@ -85,7 +77,7 @@ def validar_choques_bloque(
                     asignacion_conflictiva_id=asig.id,
                     detalle=(
                         f"El paralelo ya tiene otra sesión programada "
-                        f"el {asig.dia_semana} de {asig.hora_inicio} a {asig.hora_fin} "
+                        f"el {asig.get_dia_semana_display()} de {asig.hora_inicio} a {asig.hora_fin} "
                         f"en horario {estado_origen}."
                     ),
                 )

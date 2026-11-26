@@ -1,29 +1,17 @@
-# src/horarios/tests/test_ajuste_horario.py
 from datetime import date, time
+
 from django.test import TestCase
 
-from horarios.models import (
-    AsignacionHorario,
-    Campus,
-    Carrera,
-    Curso,
-    Demanda,
-    Departamento,
-    Docente,
-    Facultad,
-    Horario,
-    Institucion,
-    Jornada,
-    Paralelo,
-    PeriodoAcademico,
-    Recurso,
+from academico.models import (
+    Campus, Carrera, Curso, Departamento, Docente, Facultad, Institucion, Jornada, PeriodoAcademico, Recurso,
 )
-from horarios.services import ajuste_horario_con_validacion
+from demanda.models import Demanda, Paralelo
+from horarios.models import AsignacionHorario, Horario
+from .services import ajuste_horario_con_validacion
 
 
 class AjusteHorarioConValidacionTests(TestCase):
     def setUp(self):
-        # 1. Datos semilla base del Sprint
         self.inst = Institucion.objects.create(
             nombre="Universidad Espíritu Santo", ruc="0990000000001", direccion="Samborondón"
         )
@@ -49,7 +37,7 @@ class AjusteHorarioConValidacionTests(TestCase):
             codigo="2026-2",
             fecha_inicio=date(2026, 9, 1),
             fecha_fin=date(2027, 1, 31),
-            fecha_limite_disp=date(2026, 8, 20),
+            fecha_limite_disponibilidad=date(2026, 8, 20),
             estado="Planificación",
         )
         self.jornada = Jornada.objects.create(
@@ -65,7 +53,7 @@ class AjusteHorarioConValidacionTests(TestCase):
             departamento=self.depto,
             cedula="0911111111",
             nombres="Carlos Mendoza",
-            email="cmendoza@uees.edu.ec",
+            email="qa-docente-1@example.invalid",
             tipo_contrato="Tiempo Completo",
             carga_maxima=20,
         )
@@ -73,7 +61,7 @@ class AjusteHorarioConValidacionTests(TestCase):
             departamento=self.depto,
             cedula="0922222222",
             nombres="Ana Torres",
-            email="atorres@uees.edu.ec",
+            email="qa-docente-2@example.invalid",
             tipo_contrato="Medio Tiempo",
             carga_maxima=12,
         )
@@ -120,7 +108,7 @@ class AjusteHorarioConValidacionTests(TestCase):
             paralelo=self.paralelo_comp_a,
             docente=self.docente_1,
             recurso=self.aula_101,
-            dia_semana="Lunes",
+            dia_semana=1,
             hora_inicio=time(8, 0),
             hora_fin=time(10, 0),
         )
@@ -137,7 +125,7 @@ class AjusteHorarioConValidacionTests(TestCase):
             paralelo=self.paralelo_soft_a,
             docente=self.docente_1,  # Mismo docente ocupado el Martes 10:00-12:00 en Publicado
             recurso=self.aula_102,
-            dia_semana="Martes",
+            dia_semana=2,
             hora_inicio=time(10, 0),
             hora_fin=time(12, 0),
         )
@@ -171,7 +159,7 @@ class AjusteHorarioConValidacionTests(TestCase):
 
         # Verifica que no se alteró la base de datos
         self.asig_borrador_1.refresh_from_db()
-        self.assertEqual(self.asig_borrador_1.dia_semana, "Lunes")
+        self.assertEqual(self.asig_borrador_1.dia_semana, 1)
 
     def test_choque_aula_contra_horario_publicado_no_guarda(self):
         """Cambiar de docente pero usar aula_102 el Martes 10:00-12:00 debe detectar choque de AULA."""
@@ -198,3 +186,106 @@ class AjusteHorarioConValidacionTests(TestCase):
 
         self.assertFalse(resultado["guardado"])
         self.assertIn("Borrador", resultado["motivo"])
+
+    def test_choque_de_paralelo_en_borrador_no_guarda(self):
+        bloque = AsignacionHorario.objects.create(
+            horario=self.horario_borrador,
+            paralelo=self.paralelo_comp_a,
+            docente=self.docente_2,
+            recurso=self.aula_102,
+            dia_semana=3,
+            hora_inicio=time(9, 0),
+            hora_fin=time(11, 0),
+        )
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.pk,
+            nuevo_dia_semana=3,
+            nueva_hora_inicio=time(9, 0),
+            nueva_hora_fin=time(11, 0),
+        )
+        self.assertFalse(resultado["guardado"])
+        self.assertEqual(
+            [(c["tipo"], c["origen"], c["asignacion_conflictiva_id"]) for c in resultado["conflictos"]],
+            [("PARALELO", "BORRADOR", bloque.pk)],
+        )
+        self.asig_borrador_1.refresh_from_db()
+        self.assertEqual(self.asig_borrador_1.dia_semana, 1)
+
+    def test_publicado_sigue_vigente_con_una_version_aprobada_posterior(self):
+        Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_soft, version=2, estado="Aprobado",
+        )
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.pk, nuevo_dia_semana=2,
+            nueva_hora_inicio=time(10, 0), nueva_hora_fin=time(12, 0),
+        )
+        self.assertFalse(resultado["guardado"])
+        self.assertEqual([c["origen"] for c in resultado["conflictos"]], ["PUBLICADO"])
+
+    def test_versiones_reemplazadas_dejan_de_generar_choques(self):
+        self.horario_publicado.estado = "Aprobado"
+        self.horario_publicado.save(update_fields=["estado"])
+        version_anterior = Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_soft, version=2, estado="Publicado",
+        )
+        AsignacionHorario.objects.create(
+            horario=version_anterior, paralelo=self.paralelo_soft_a,
+            docente=self.docente_1, recurso=self.aula_102, dia_semana=2,
+            hora_inicio=time(10, 0), hora_fin=time(12, 0),
+        )
+        Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_soft, version=3, estado="Publicado",
+        )
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.pk, nuevo_dia_semana=2,
+            nueva_hora_inicio=time(10, 0), nueva_hora_fin=time(12, 0),
+        )
+        self.assertTrue(resultado["guardado"])
+        self.asig_borrador_1.refresh_from_db()
+        self.assertEqual(self.asig_borrador_1.dia_semana, 2)
+
+    def test_detecta_choque_con_version_aprobada(self):
+        self.horario_publicado.estado = "Aprobado"
+        self.horario_publicado.save(update_fields=["estado"])
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.pk, nuevo_dia_semana=2,
+            nueva_hora_inicio=time(10, 0), nueva_hora_fin=time(12, 0),
+        )
+        self.assertFalse(resultado["guardado"])
+        self.assertEqual([c["origen"] for c in resultado["conflictos"]], ["APROBADO"])
+
+    def test_franjas_contiguas_sin_choque(self):
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.pk, nuevo_dia_semana=2,
+            nueva_hora_inicio=time(8, 0), nueva_hora_fin=time(10, 0),
+        )
+        self.assertTrue(resultado["guardado"])
+
+    def test_rechaza_dia_hora_o_recurso_invalidos(self):
+        casos = (
+            {"nuevo_dia_semana": 8},
+            {"nueva_hora_inicio": time(12, 0)},
+            {"nuevo_recurso_id": 0},
+        )
+        for cambios in casos:
+            with self.subTest(cambios=cambios):
+                datos = dict(
+                    asignacion_id=self.asig_borrador_1.pk, nuevo_dia_semana=2,
+                    nueva_hora_inicio=time(8, 0), nueva_hora_fin=time(10, 0),
+                )
+                resultado = ajuste_horario_con_validacion(**(datos | cambios))
+                self.assertFalse(resultado["guardado"])
+        self.asig_borrador_1.refresh_from_db()
+        self.assertEqual(self.asig_borrador_1.dia_semana, 1)
+        self.assertEqual(self.asig_borrador_1.recurso_id, self.aula_101.pk)
+
+    def test_rechaza_paralelo_de_otra_carrera(self):
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.pk, nuevo_dia_semana=2,
+            nueva_hora_inicio=time(8, 0), nueva_hora_fin=time(10, 0),
+            nuevo_paralelo_id=self.paralelo_soft_a.pk,
+        )
+        self.assertFalse(resultado["guardado"])
+        self.assertIn("la carrera", resultado["motivo"])
+        self.asig_borrador_1.refresh_from_db()
+        self.assertEqual(self.asig_borrador_1.paralelo_id, self.paralelo_comp_a.pk)
