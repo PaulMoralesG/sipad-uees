@@ -19,7 +19,7 @@
     .tarjeta small { color: #666; }
     .caja { background: #fff; max-width: 380px; margin: 60px auto; padding: 28px; border-top: 4px solid var(--marron); border-radius: 4px; }
     .caja h1 { color: var(--marron); font-size: 1.4rem; margin-top: 0; }
-    input { width: 100%; padding: 9px; margin: 4px 0 14px; border: 1px solid #bbb; border-radius: 3px; }
+    input, select { width: 100%; padding: 9px; margin: 4px 0 14px; border: 1px solid #bbb; border-radius: 3px; }
     input[type=checkbox] { width: auto; }
     .boton { background: var(--marron); color: #fff; border: 0; padding: 10px 18px; border-radius: 3px; cursor: pointer; width: 100%; }
     .error { color: #a00; font-size: .9rem; }
@@ -33,6 +33,7 @@
         <a href="{% url 'academico:estructura_index' %}">Estructura institucional</a>
         <a href="{% url 'academico:oferta_index' %}">Planes y cursos</a>
         <a href="{% url 'disponibilidad:index' %}">Mi disponibilidad</a>
+        <a href="{% url 'demanda:index' %}">Demanda académica</a>
       </nav>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
