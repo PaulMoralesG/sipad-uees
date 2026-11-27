@@ -3,12 +3,16 @@ from datetime import time
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q, Subquery
+from django.db.models import Q
 
 from academico.models import PeriodoAcademico
 from disponibilidad.models import DIAS
 
 from .models import AsignacionHorario, Horario
+from .motor.choques import (
+    detectar_choques_horario,
+    obtener_horarios_vigentes_periodo,
+)
 from .motor.validador import validar_choques_bloque
 
 
@@ -21,19 +25,7 @@ def _rechazar_ajuste(motivo, conflictos=()):
 
 
 def _horarios_vigentes(periodo_id):
-    horarios = Horario.objects.filter(periodo_id=periodo_id)
-    ultimas_versiones = horarios.filter(
-        carrera_id=OuterRef("carrera_id"), estado=OuterRef("estado"),
-    ).order_by("-version")
-    aprobaciones_reemplazadas = horarios.filter(
-        carrera_id=OuterRef("carrera_id"),
-        estado="Publicado",
-        version__gt=OuterRef("version"),
-    )
-    return horarios.filter(
-        estado__in=("Aprobado", "Publicado"),
-        pk=Subquery(ultimas_versiones.values("pk")[:1]),
-    ).exclude(Q(estado="Aprobado") & Exists(aprobaciones_reemplazadas))
+    return obtener_horarios_vigentes_periodo(periodo_id)
 
 
 @transaction.atomic
@@ -171,4 +163,36 @@ def generar_propuesta_horario_servicio(
         "asignaciones_creadas": resultado.asignaciones_creadas,
         "no_asignados": [asdict(item) for item in resultado.no_asignados],
         "observacion": resultado.horario.observacion,
+    }
+
+
+def verificar_choques_horario_servicio(
+    *,
+    horario_id: int,
+    excluir_asignacion_id: int | None = None,
+) -> dict:
+    """Evalúa y retorna los choques de un horario contra la propuesta y los vigentes (HU11 / SIPAD-33)."""
+    try:
+        horario = Horario.objects.select_related("periodo", "carrera").get(pk=horario_id)
+    except Horario.DoesNotExist:
+        return {
+            "existe": False,
+            "motivo": f"No existe el horario con ID {horario_id}.",
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    choques = detectar_choques_horario(
+        horario,
+        incluir_vigentes_periodo=True,
+        excluir_asignacion_id=excluir_asignacion_id,
+    )
+    return {
+        "existe": True,
+        "horario_id": horario.pk,
+        "estado": horario.estado,
+        "version": horario.version,
+        "tiene_choques": bool(choques),
+        "total_choques": len(choques),
+        "choques": [asdict(c) for c in choques],
     }
