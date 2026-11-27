@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ accion }} Curso - SIPAD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-9 col-lg-7">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <h1 class="h5 mb-0">{{ accion }} Curso / Asignatura</h1>
+        </div>
+        <div class="card-body">
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% include "form_fields.html" %}
+
+            <fieldset>
+              <legend>Planes de estudio del curso</legend>
+              {{ vinculos.management_form }}
+              {{ vinculos.non_form_errors }}
+              <div id="vinculos-planes">
+                {% for vinculo in vinculos %}
+                  <fieldset>
+                    {% include "form_fields.html" with form=vinculo only %}
+                  </fieldset>
+                {% endfor %}
+              </div>
+              <template id="nuevo-vinculo">
+                <fieldset>
+                  {% include "form_fields.html" with form=vinculos.empty_form only %}
+                </fieldset>
+              </template>
+              <button id="agregar-vinculo" type="button" class="btn btn-outline-secondary mb-3">Agregar plan</button>
+            </fieldset>
+
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'academico:oferta_index' %}?tab=cursos" class="btn btn-outline-secondary">Cancelar</a>
+              <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const botonAgregarPlan = document.getElementById('agregar-vinculo');
+  const totalPlanes = document.getElementById('id_planes-TOTAL_FORMS');
+  const nuevoVinculo = document.getElementById('nuevo-vinculo');
+  const vinculosPlanes = document.getElementById('vinculos-planes');
+
+  botonAgregarPlan.addEventListener('click', () => {
+    const indice = Number(totalPlanes.value);
+    vinculosPlanes.insertAdjacentHTML('beforeend', nuevoVinculo.innerHTML.replaceAll('__prefix__', indice));
+    totalPlanes.value = indice + 1;
+  });
+</script>
+{% endblock %}

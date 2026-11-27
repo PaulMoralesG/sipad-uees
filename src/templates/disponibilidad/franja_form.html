@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ accion }} Franja de Disponibilidad - SIPAD{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <h1 class="h5 mb-0">{{ accion }} Franja de Disponibilidad</h1>
+          <small class="text-muted">Docente: {{ docente }}</small>
+        </div>
+        <div class="card-body">
+          <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% include "form_fields.html" %}
+
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{% url 'disponibilidad:index' %}" class="btn btn-outline-secondary">Cancelar</a>
+              <button type="submit" class="btn btn-primary">Guardar Franja</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

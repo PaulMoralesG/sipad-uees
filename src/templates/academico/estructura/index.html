@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Estructura Institucional - SIPAD{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+    <div>
+      <h1 class="h4 mb-0">Estructura Institucional</h1>
+      <small class="text-muted">Gestión de campus, facultades y carreras (HU03)</small>
+    </div>
+
+    <form method="get" class="d-flex gap-2">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Buscar por código o nombre...">
+      <button type="submit" class="btn btn-outline-secondary btn-sm">Buscar</button>
+    </form>
+  </div>
+
+  <!-- Navegación por pestañas (Responsive Web/Móvil) -->
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link {% if tab == 'campus' %}active{% endif %}" href="?tab=campus{% if q %}&q={{ q|urlencode }}{% endif %}">
+        Campus <span class="badge bg-secondary">{{ campus_list|length }}</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if tab == 'facultades' %}active{% endif %}" href="?tab=facultades{% if q %}&q={{ q|urlencode }}{% endif %}">
+        Facultades <span class="badge bg-secondary">{{ facultades_list|length }}</span>
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if tab == 'carreras' %}active{% endif %}" href="?tab=carreras{% if q %}&q={{ q|urlencode }}{% endif %}">
+        Carreras <span class="badge bg-secondary">{{ carreras_list|length }}</span>
+      </a>
+    </li>
+  </ul>
+
+  <!-- TAB CAMPUS -->
+  {% if tab == 'campus' %}
+    <div class="d-flex justify-content-end mb-2">
+      <a href="{% url 'academico:campus_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Campus</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Nombre</th>
+            <th>Ciudad</th>
+            <th>Institución</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in campus_list %}
+          <tr>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.ciudad }}</td>
+            <td>{{ item.institucion.nombre }}</td>
+            <td class="text-end">
+              <a href="{% url 'academico:campus_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:campus_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el campus?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-muted py-4">No hay campus registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB FACULTADES -->
+  {% elif tab == 'facultades' %}
+    <div class="d-flex justify-content-end mb-2">
+      <a href="{% url 'academico:facultad_crear' %}" class="btn btn-primary btn-sm">+ Nueva Facultad</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Facultad</th>
+            <th>Institución</th>
+            <th>Carreras</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in facultades_list %}
+          <tr>
+            <td><code>{{ item.codigo }}</code></td>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.institucion.nombre }}</td>
+            <td>{{ item.decano|default:"—" }}</td>
+            <td>{{ item.total_carreras }}</td>
+            <td class="text-end">
+              <a href="{% url 'academico:facultad_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:facultad_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la facultad?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay facultades registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB CARRERAS -->
+  {% else %}
+    <div class="d-flex justify-content-end mb-2">
+      <a href="{% url 'academico:carrera_crear' %}" class="btn btn-primary btn-sm">+ Nueva Carrera</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Carrera</th>
+            <th>Facultad</th>
+            <th>Modalidad</th>
+            <th>Planes</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in carreras_list %}
+          <tr>
+            <td><code>{{ item.codigo }}</code></td>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.facultad.nombre }}</td>
+            <td>{{ item.get_modalidad_display }}</td>
+            <td><span class="badge bg-info text-dark">{{ item.total_planes }}</span></td>
+            <td class="text-end">
+              <a href="{% url 'academico:carrera_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:carrera_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la carrera?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm" {% if item.total_planes > 0 %}title="Tiene planes de estudio asociados"{% endif %}>
+                  Eliminar
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No hay carreras registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
