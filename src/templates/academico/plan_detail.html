@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.codigo }} · Malla Curricular{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="h4 mb-0">{{ plan.codigo }} - {{ plan.nombre }}</h2>
+      <small class="text-muted">Carrera: {{ plan.carrera }} · Vigencia: {{ plan.anio_vigencia }}</small>
+    </div>
+    <a href="{% url 'academico:plan_list' %}" class="btn btn-outline-secondary btn-sm">Volver a planes</a>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">Asociar curso existente al plan</div>
+    <div class="card-body">
+      <form method="post" class="row g-3 align-items-end">
+        {% csrf_token %}
+        <div class="col-md-6">
+          <label class="form-label">Curso</label>
+          {{ form_asociar.curso }}
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Nivel / Semestre</label>
+          {{ form_asociar.nivel }}
+        </div>
+        <div class="col-md-2">
+          <div class="form-check mb-2">
+            {{ form_asociar.obligatorio }}
+            <label class="form-check-label">Obligatorio</label>
+          </div>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary w-100">Asociar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">Cursos del Plan de Estudio</div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Nivel</th>
+            <th>Código</th>
+            <th>Curso</th>
+            <th class="text-center">T / P / L</th>
+            <th>Carácter</th>
+            <th class="text-end">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in detalles %}
+          <tr>
+            <td>Nivel {{ item.nivel }}</td>
+            <td class="fw-semibold">{{ item.curso.codigo }}</td>
+            <td>{{ item.curso.nombre }}</td>
+            <td class="text-center">{{ item.curso.horas_teoria }}h / {{ item.curso.horas_practica }}h / {{ item.curso.horas_laboratorio }}h</td>
+            <td>{% if item.obligatorio %}Obligatorio{% else %}Optativo{% endif %}</td>
+            <td class="text-end">
+              <form method="post" action="{% url 'academico:plan_desvincular_curso' plan.pk item.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">Este plan aún no tiene cursos asociados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
