@@ -34,6 +34,7 @@
         <a href="{% url 'academico:oferta_index' %}">Planes y cursos</a>
         <a href="{% url 'disponibilidad:index' %}">Mi disponibilidad</a>
         <a href="{% url 'demanda:index' %}">Demanda académica</a>
+        <a href="{% url 'horarios:index' %}">Propuestas de horario</a>
       </nav>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
