@@ -1,15 +1,21 @@
-"""Vistas del módulo de horarios (HU10 / SIPAD-32)."""
+"""Vistas del módulo de horarios (HU10 / SIPAD-32 y HU11 / SIPAD-33)."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from disponibilidad.models import DIAS
 
 from .forms import GenerarHorarioForm
 from .models import Horario
+from .motor.choques import detectar_choques_horario
 from .motor.generador import generar_propuesta_horario
+from .services import enviar_horario_a_revision_servicio
 
 
 def es_gestor_horarios(user):
-    """Permite generar horarios a Coordinador académico, Director de carrera o Administrador."""
+    """Permite gestionar horarios a Coordinador académico, Director de carrera o Administrador."""
     if not user.is_authenticated:
         return False
     if user.is_superuser:
@@ -19,10 +25,63 @@ def es_gestor_horarios(user):
     ).exists()
 
 
+def _construir_contexto_calendario_y_choques(horario_seleccionado):
+    """Prepara las asignaciones, matriz semanal tipo calendario y alertas de choques (HU11)."""
+    asignaciones = []
+    choques = []
+    ids_en_choque = set()
+    calendario_dias = []
+
+    if horario_seleccionado is not None:
+        asignaciones = list(
+            horario_seleccionado.asignaciones.select_related(
+                "paralelo__demanda__curso",
+                "docente",
+                "recurso",
+            ).order_by(
+                "dia_semana",
+                "hora_inicio",
+                "paralelo__demanda__curso__codigo",
+                "paralelo__codigo",
+            )
+        )
+        choques = detectar_choques_horario(horario_seleccionado, incluir_vigentes_periodo=True)
+        for choque in choques:
+            if choque.asignacion_a_id:
+                ids_en_choque.add(choque.asignacion_a_id)
+            if choque.asignacion_b_id:
+                ids_en_choque.add(choque.asignacion_b_id)
+
+        for asig in asignaciones:
+            asig.tiene_choque = asig.id in ids_en_choque
+
+        por_dia = {codigo: [] for codigo, _ in DIAS}
+        for asig in asignaciones:
+            por_dia.setdefault(asig.dia_semana, []).append(asig)
+
+        calendario_dias = [
+            {
+                "codigo": codigo,
+                "nombre": nombre,
+                "bloques": por_dia.get(codigo, []),
+            }
+            for codigo, nombre in DIAS
+        ]
+
+    return {
+        "asignaciones": asignaciones,
+        "choques": choques,
+        "total_choques": len(choques),
+        "tiene_choques": bool(choques),
+        "ids_en_choque": ids_en_choque,
+        "calendario_dias": calendario_dias,
+    }
+
+
 @login_required
 @user_passes_test(es_gestor_horarios)
 def generar_propuesta_view(request):
-    """Pantalla para generar y consultar propuestas de horario en estado Borrador (HU10)."""
+    """Pantalla principal de propuestas de horario: generación (HU10), calendario con choques (HU11) y envío a revisión."""
     resultado = None
     horario_seleccionado = None
 
@@ -58,16 +117,7 @@ def generar_propuesta_view(request):
             }
         form = GenerarHorarioForm(initial=initial)
 
-    asignaciones = []
-    if horario_seleccionado:
-        asignaciones = list(
-            horario_seleccionado.asignaciones.select_related(
-                "paralelo__demanda__curso",
-                "docente",
-                "recurso",
-            ).order_by("dia_semana", "hora_inicio", "paralelo__demanda__curso__codigo", "paralelo__codigo")
-        )
-
+    contexto_cal = _construir_contexto_calendario_y_choques(horario_seleccionado)
     versiones_recientes = Horario.objects.select_related("periodo", "carrera").order_by("-id")[:15]
 
     return render(
@@ -77,7 +127,51 @@ def generar_propuesta_view(request):
             "form": form,
             "resultado": resultado,
             "horario": horario_seleccionado,
-            "asignaciones": asignaciones,
             "versiones_recientes": versiones_recientes,
+            **contexto_cal,
         },
     )
+
+
+@login_required
+@user_passes_test(es_gestor_horarios)
+def calendario_horario_view(request, horario_id: int):
+    """Vista calendario dedicada de un horario con resaltado en rojo de choques (HU11 / RF11)."""
+    horario_seleccionado = get_object_or_404(
+        Horario.objects.select_related("periodo", "carrera"),
+        pk=horario_id,
+    )
+    form = GenerarHorarioForm(
+        initial={
+            "periodo": horario_seleccionado.periodo_id,
+            "carrera": horario_seleccionado.carrera_id,
+        }
+    )
+    contexto_cal = _construir_contexto_calendario_y_choques(horario_seleccionado)
+    versiones_recientes = Horario.objects.select_related("periodo", "carrera").order_by("-id")[:15]
+
+    return render(
+        request,
+        "horarios/generar.html",
+        {
+            "form": form,
+            "resultado": None,
+            "horario": horario_seleccionado,
+            "versiones_recientes": versiones_recientes,
+            **contexto_cal,
+        },
+    )
+
+
+@login_required
+@user_passes_test(es_gestor_horarios)
+@require_POST
+def enviar_revision_view(request, horario_id: int):
+    """Envía a aprobación (En revisión) el horario solo si no tiene choques (HU11 / RF11)."""
+    res = enviar_horario_a_revision_servicio(horario_id=horario_id, usuario=request.user)
+    if res["enviado"]:
+        messages.success(request, res["motivo"])
+    else:
+        messages.error(request, res["motivo"])
+
+    return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")

@@ -310,3 +310,73 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.assertEqual(res_con_choques["total_choques"], 1)
         self.assertEqual(res_con_choques["choques"][0]["tipo"], "DOCENTE")
         self.assertEqual(res_con_choques["choques"][0]["origen"], "PUBLICADO")
+
+    def test_vista_calendario_marca_choques_en_rojo_criterio_1_hu11(self):
+        """Criterio 1 HU11: Los choques se marcan en rojo en la vista calendario."""
+        from django.contrib.auth.models import Group, User
+
+        grupo = Group.objects.get(name="Coordinador académico")
+        user = User.objects.create_user(username="coord_hu11", password="Password123!")
+        user.groups.add(grupo)
+
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_2, docente=self.doc_1,
+            recurso=self.aula_2, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+
+        self.client.force_login(user)
+        resp = self.client.get(f"/horarios/{borrador.id}/calendario/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "bloque-choque")
+        self.assertContains(resp, "Alertas de choques detectados")
+        self.assertContains(resp, "No se puede enviar a aprobación")
+
+    def test_no_se_puede_enviar_a_aprobacion_un_horario_con_choques_criterio_2_hu11(self):
+        """Criterio 2 HU11: No se puede enviar a aprobación un horario con choques; sin choques sí pasa a En revisión."""
+        from django.contrib.auth.models import Group, User
+        from .services import enviar_horario_a_revision_servicio
+
+        grupo = Group.objects.get(name="Coordinador académico")
+        user = User.objects.create_user(username="coord_envio", password="Password123!")
+        user.groups.add(grupo)
+
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        a1 = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        a2 = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_2, docente=self.doc_1,
+            recurso=self.aula_2, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+
+        # 1. Intento vía servicio y vía POST web con choques -> bloqueado, permanece en Borrador
+        res_bloqueado = enviar_horario_a_revision_servicio(horario_id=borrador.id, usuario=user)
+        self.assertFalse(res_bloqueado["enviado"])
+        self.assertEqual(res_bloqueado["total_choques"], 1)
+        borrador.refresh_from_db()
+        self.assertEqual(borrador.estado, "Borrador")
+
+        self.client.force_login(user)
+        resp_post = self.client.post(f"/horarios/{borrador.id}/enviar-revision/")
+        self.assertEqual(resp_post.status_code, 302)
+        borrador.refresh_from_db()
+        self.assertEqual(borrador.estado, "Borrador")
+
+        # 2. Al corregir el choque (mover a2 al Martes), ahora sí permite enviar a aprobación ('En revisión')
+        a2.dia_semana = 2
+        a2.save(update_fields=["dia_semana"])
+
+        resp_ok = self.client.post(f"/horarios/{borrador.id}/enviar-revision/")
+        self.assertEqual(resp_ok.status_code, 302)
+        borrador.refresh_from_db()
+        self.assertEqual(borrador.estado, "En revisión")

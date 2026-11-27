@@ -196,3 +196,73 @@ def verificar_choques_horario_servicio(
         "total_choques": len(choques),
         "choques": [asdict(c) for c in choques],
     }
+
+
+@transaction.atomic
+def enviar_horario_a_revision_servicio(
+    *,
+    horario_id: int,
+    usuario=None,
+) -> dict:
+    """Envía un horario en Borrador a estado 'En revisión' (aprobación) bloqueando si existen choques (HU11)."""
+    from auditoria.services import registrar_auditoria
+
+    try:
+        horario = (
+            Horario.objects.select_for_update()
+            .select_related("periodo", "carrera")
+            .get(pk=horario_id)
+        )
+    except Horario.DoesNotExist:
+        return {
+            "enviado": False,
+            "motivo": f"No existe el horario con ID {horario_id}.",
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    if horario.estado != "Borrador":
+        return {
+            "enviado": False,
+            "motivo": (
+                f"El horario v{horario.version} se encuentra en estado '{horario.estado}'. "
+                "Solo los horarios en 'Borrador' pueden enviarse a aprobación."
+            ),
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    choques = detectar_choques_horario(horario, incluir_vigentes_periodo=True)
+    if choques:
+        return {
+            "enviado": False,
+            "motivo": (
+                f"No se puede enviar a aprobación el horario v{horario.version} porque presenta "
+                f"{len(choques)} choque(s) de horario activo(s). Corrija los conflictos antes de continuar."
+            ),
+            "total_choques": len(choques),
+            "choques": [asdict(c) for c in choques],
+        }
+
+    horario.estado = "En revisión"
+    horario.save(update_fields=["estado"])
+
+    if usuario is not None:
+        registrar_auditoria(
+            usuario,
+            "horario",
+            horario.pk,
+            "ENVIAR_REVISION",
+            f"Horario {horario.carrera.codigo} ({horario.periodo.codigo}) v{horario.version} "
+            "enviado a aprobación (En revisión) sin choques.",
+        )
+
+    return {
+        "enviado": True,
+        "horario_id": horario.pk,
+        "version": horario.version,
+        "estado": horario.estado,
+        "motivo": f"Horario v{horario.version} enviado a aprobación (estado 'En revisión').",
+        "total_choques": 0,
+        "choques": [],
+    }

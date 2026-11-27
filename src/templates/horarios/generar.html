@@ -1,18 +1,35 @@
 {% extends "base.html" %}
 
-{% block title %}Generar Propuesta de Horario - SIPAD{% endblock %}
+{% block title %}Propuestas y Calendario de Horario - SIPAD{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3">
-  <div class="mb-3">
-    <h1 class="h4 mb-0">Generación de Propuesta de Horario (HU10 · SIPAD-32)</h1>
-    <small class="text-muted">
-      Genera una propuesta en estado <strong>Borrador</strong> validando disponibilidad docente, capacidad, tipo de aula y choques contra horarios Aprobados/Publicados vigentes.
+<style>
+  .panel-sipad { background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 16px; margin-bottom: 20px; }
+  .alerta-choques { background: #fdecea; border: 1px solid #d32f2f; border-left: 5px solid #b71c1c; color: #7f0000; padding: 14px; border-radius: 4px; margin-bottom: 18px; }
+  .alerta-ok { background: #e8f5e9; border: 1px solid #2e7d32; border-left: 5px solid #1b5e20; color: #1b5e20; padding: 12px; border-radius: 4px; margin-bottom: 18px; }
+  .calendario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 12px; }
+  .calendario-col { background: #fafafa; border: 1px solid #ddd; border-radius: 4px; padding: 8px; min-height: 160px; }
+  .calendario-col h3 { margin: 0 0 8px; font-size: .95rem; color: #791632; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  .bloque-cal { background: #fff; border: 1px solid #ccc; border-left: 4px solid #791632; border-radius: 3px; padding: 8px; margin-bottom: 8px; font-size: .84rem; }
+  .bloque-choque { background: #ffebee !important; border: 1px solid #d32f2f !important; border-left: 5px solid #b71c1c !important; color: #7f0000; }
+  .fila-choque { background: #ffebee; color: #7f0000; font-weight: bold; }
+  .badge-choque { display: inline-block; background: #c62828; color: #fff; font-size: .72rem; font-weight: bold; padding: 2px 6px; border-radius: 3px; margin-bottom: 4px; }
+  .boton-secundario { background: #2e7d32; color: #fff; border: 0; padding: 10px 18px; border-radius: 3px; cursor: pointer; font-weight: bold; }
+  .boton-bloqueado { background: #b0bec5; color: #37474f; border: 0; padding: 10px 18px; border-radius: 3px; cursor: not-allowed; font-weight: bold; }
+</style>
+
+<div>
+  <div style="margin-bottom: 14px;">
+    <h1 style="margin: 0 0 4px; font-size: 1.35rem; color: #791632;">
+      Propuestas y Calendario de Horario (HU10 · HU11)
+    </h1>
+    <small>
+      Genera propuestas en estado <strong>Borrador</strong>, visualiza el calendario semanal con alertas de choques en rojo y envía a aprobación únicamente horarios sin conflictos.
     </small>
   </div>
 
-  <div class="bg-white border rounded p-3 mb-4">
-    <form method="post">
+  <div class="panel-sipad">
+    <form method="post" action="{% url 'horarios:generar' %}">
       {% csrf_token %}
       {% include "form_fields.html" %}
       <button type="submit" class="boton">Generar propuesta en Borrador</button>
@@ -20,21 +37,21 @@
   </div>
 
   {% if resultado %}
-  <div class="bg-white border rounded p-3 mb-4">
-    <h2 class="h5 mb-2">Resultado de la Generación (Criterios 1 y 2)</h2>
-    <p class="mb-2">
+  <div class="panel-sipad">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">Resultado de la Generación (HU10 · Criterios 1 y 2)</h2>
+    <p>
       <strong>Horario creado:</strong> {{ resultado.horario }} ·
       <strong>Estado:</strong> <code>{{ resultado.horario.estado }}</code> ·
       <strong>Versión:</strong> v{{ resultado.horario.version }}
     </p>
-    <p class="mb-3">
+    <p>
       <strong>Cobertura:</strong> {{ resultado.paralelos_asignados }} de {{ resultado.total_paralelos }} paralelos asignados
       (<strong>{{ resultado.porcentaje_asignacion|floatformat:2 }}%</strong>) ·
       <strong>Bloques creados:</strong> {{ resultado.asignaciones_creadas }}
     </p>
 
     {% if resultado.no_asignados %}
-      <h3 class="h6 text-danger">Paralelos no asignados y su causa</h3>
+      <h3 style="color: #b71c1c; font-size: 1rem;">Paralelos no asignados y su causa</h3>
       <table border="1" cellpadding="6" cellspacing="0" width="100%">
         <thead>
           <tr>
@@ -62,14 +79,72 @@
   {% endif %}
 
   {% if horario %}
-  <div class="bg-white border rounded p-3 mb-4">
-    <h2 class="h5 mb-2">Detalle de Asignaciones · {{ horario }}</h2>
-    {% if horario.observacion %}
-      <p><small>{{ horario.observacion }}</small></p>
+  <div class="panel-sipad">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
+      <div>
+        <h2 style="margin: 0; font-size: 1.15rem;">Vista Calendario · {{ horario }}</h2>
+        {% if horario.observacion %}
+          <small>{{ horario.observacion }}</small>
+        {% endif %}
+      </div>
+
+      {% if horario.estado == "Borrador" %}
+      <form method="post" action="{% url 'horarios:enviar_revision' horario.pk %}">
+        {% csrf_token %}
+        {% if tiene_choques %}
+          <button type="submit" class="boton-bloqueado" disabled title="Corrija los choques marcados en rojo antes de enviar a aprobación">
+            No se puede enviar a aprobación ({{ total_choques }} choque{{ total_choques|pluralize }})
+          </button>
+        {% else %}
+          <button type="submit" class="boton-secundario">
+            Enviar a aprobación (En revisión)
+          </button>
+        {% endif %}
+      </form>
+      {% endif %}
+    </div>
+
+    {% if tiene_choques %}
+      <div class="alerta-choques" role="alert">
+        <strong>Alertas de choques detectados ({{ total_choques }}):</strong>
+        <ul style="margin: 8px 0 0 18px; padding: 0;">
+          {% for choque in choques %}
+            <li><strong>[{{ choque.tipo }}]</strong> {{ choque.detalle }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="alerta-ok">
+        Sin choques de docente, aula ni paralelo en la propuesta ni contra horarios vigentes del período.
+      </div>
     {% endif %}
+
+    <div class="calendario-grid" aria-label="Vista calendario semanal">
+      {% for dia in calendario_dias %}
+        <div class="calendario-col">
+          <h3>{{ dia.nombre }}</h3>
+          {% for asig in dia.bloques %}
+            <div class="bloque-cal {% if asig.tiene_choque %}bloque-choque{% endif %}">
+              {% if asig.tiene_choque %}
+                <span class="badge-choque">CHOQUE</span><br>
+              {% endif %}
+              <strong>{{ asig.hora_inicio|time:"H:i" }} – {{ asig.hora_fin|time:"H:i" }}</strong><br>
+              <span>{{ asig.paralelo.demanda.curso.codigo }} ({{ asig.paralelo.codigo }})</span><br>
+              <small>Docente: {{ asig.docente.nombres }}</small><br>
+              <small>Aula: {{ asig.recurso.codigo }}</small>
+            </div>
+          {% empty %}
+            <small style="color: #777;">Sin bloques</small>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <h3 style="margin-top: 18px; font-size: 1rem;">Tabla de Bloques Asignados</h3>
     <table border="1" cellpadding="6" cellspacing="0" width="100%">
       <thead>
         <tr>
+          <th>Estado</th>
           <th>Día</th>
           <th>Horario</th>
           <th>Curso</th>
@@ -80,7 +155,8 @@
       </thead>
       <tbody>
         {% for asig in asignaciones %}
-        <tr>
+        <tr {% if asig.tiene_choque %}class="fila-choque"{% endif %}>
+          <td>{% if asig.tiene_choque %}<span class="badge-choque">CHOQUE</span>{% else %}OK{% endif %}</td>
           <td>{{ asig.get_dia_semana_display }}</td>
           <td>{{ asig.hora_inicio|time:"H:i" }} – {{ asig.hora_fin|time:"H:i" }}</td>
           <td>{{ asig.paralelo.demanda.curso.codigo }} – {{ asig.paralelo.demanda.curso.nombre }}</td>
@@ -90,7 +166,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="6">Este horario no tiene bloques asignados.</td>
+          <td colspan="7">Este horario no tiene bloques asignados.</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -98,8 +174,8 @@
   </div>
   {% endif %}
 
-  <div class="bg-white border rounded p-3">
-    <h2 class="h5 mb-2">Versiones de Horario Recientes</h2>
+  <div class="panel-sipad">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">Versiones de Horario Recientes</h2>
     <table border="1" cellpadding="6" cellspacing="0" width="100%">
       <thead>
         <tr>
@@ -117,7 +193,7 @@
           <td>{{ h.carrera.nombre }}</td>
           <td>v{{ h.version }}</td>
           <td>{{ h.estado }}</td>
-          <td><a href="?horario_id={{ h.pk }}">Ver detalle</a></td>
+          <td><a href="{% url 'horarios:calendario' h.pk %}">Ver calendario y choques</a></td>
         </tr>
         {% empty %}
         <tr>
