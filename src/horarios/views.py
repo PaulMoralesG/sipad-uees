@@ -7,11 +7,11 @@ from django.views.decorators.http import require_POST
 
 from disponibilidad.models import DIAS
 
-from .forms import GenerarHorarioForm
-from .models import Horario
+from .forms import GenerarHorarioForm, ReglaAsignacionForm
+from .models import Horario, ReglaAsignacion
 from .motor.choques import detectar_choques_horario
 from .motor.generador import generar_propuesta_horario
-from .services import enviar_horario_a_revision_servicio
+from .services import alternar_estado_regla_servicio, enviar_horario_a_revision_servicio
 
 
 def es_gestor_horarios(user):
@@ -175,3 +175,62 @@ def enviar_revision_view(request, horario_id: int):
         messages.error(request, res["motivo"])
 
     return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")
+
+
+@login_required
+@user_passes_test(es_gestor_horarios)
+def reglas_asignacion_view(request, regla_id: int | None = None):
+    """Pantalla para parametrizar prioridades y restricciones del generador sin tocar código (HU16 / RF17)."""
+    from auditoria.services import registrar_auditoria
+
+    regla_editando = None
+    if regla_id is not None:
+        regla_editando = get_object_or_404(ReglaAsignacion, pk=regla_id)
+
+    if request.method == "POST":
+        form = ReglaAsignacionForm(request.POST, instance=regla_editando)
+        if form.is_valid():
+            es_nueva = form.instance.pk is None
+            regla = form.save()
+            registrar_auditoria(
+                request.user,
+                "regla_asignacion",
+                regla.pk,
+                "CREAR" if es_nueva else "EDITAR",
+                f"Parametrización de regla {regla} (activa={regla.activa}).",
+            )
+            messages.success(
+                request,
+                f"Regla '{regla.codigo}' guardada correctamente. Los cambios aplicarán en la siguiente generación de horario.",
+            )
+            return redirect("horarios:reglas")
+    else:
+        form = ReglaAsignacionForm(instance=regla_editando)
+
+    reglas = list(
+        ReglaAsignacion.objects.select_related("periodo", "carrera")
+        .order_by("codigo", "periodo__codigo", "carrera__nombre", "id")
+    )
+
+    return render(
+        request,
+        "horarios/reglas.html",
+        {
+            "form": form,
+            "regla_editando": regla_editando,
+            "reglas": reglas,
+        },
+    )
+
+
+@login_required
+@user_passes_test(es_gestor_horarios)
+@require_POST
+def toggle_regla_asignacion_view(request, regla_id: int):
+    """Activa o desactiva una regla del generador sin cambiar código (HU16 / RF17)."""
+    res = alternar_estado_regla_servicio(regla_id=regla_id, usuario=request.user)
+    if res["actualizada"]:
+        messages.success(request, res["motivo"])
+    else:
+        messages.error(request, res["motivo"])
+    return redirect("horarios:reglas")

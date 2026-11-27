@@ -19,13 +19,16 @@
 </style>
 
 <div>
-  <div style="margin-bottom: 14px;">
-    <h1 style="margin: 0 0 4px; font-size: 1.35rem; color: #791632;">
-      Propuestas y Calendario de Horario (HU10 · HU11)
-    </h1>
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+    <div>
+      <h1 style="margin: 0 0 4px; font-size: 1.35rem; color: #791632;">
+        Propuestas y Calendario de Horario (HU10 · HU11)
+      </h1>
     <small>
       Genera propuestas en estado <strong>Borrador</strong>, visualiza el calendario semanal con alertas de choques en rojo y envía a aprobación únicamente horarios sin conflictos.
     </small>
+    </div>
+    <a href="{% url 'horarios:reglas' %}">Parametrizar reglas del generador (HU16) &rarr;</a>
   </div>
 
   <div class="panel-sipad">

@@ -266,3 +266,39 @@ def enviar_horario_a_revision_servicio(
         "total_choques": 0,
         "choques": [],
     }
+
+
+@transaction.atomic
+def alternar_estado_regla_servicio(*, regla_id: int, usuario=None) -> dict:
+    """Activa o desactiva una regla del generador sin modificar código y registra auditoría (HU16 / RF17)."""
+    from auditoria.services import registrar_auditoria
+    from .models import ReglaAsignacion
+
+    try:
+        regla = ReglaAsignacion.objects.select_for_update().get(pk=regla_id)
+    except ReglaAsignacion.DoesNotExist:
+        return {
+            "actualizada": False,
+            "motivo": f"No existe la regla de asignación con ID {regla_id}.",
+        }
+
+    regla.activa = not regla.activa
+    regla.save(update_fields=["activa"])
+    estado_txt = "activada" if regla.activa else "desactivada"
+
+    if usuario is not None:
+        registrar_auditoria(
+            usuario,
+            "regla_asignacion",
+            regla.pk,
+            "ACTIVAR" if regla.activa else "DESACTIVAR",
+            f"Regla {regla} {estado_txt} para las siguientes generaciones de horario.",
+        )
+
+    return {
+        "actualizada": True,
+        "regla_id": regla.pk,
+        "codigo": regla.codigo,
+        "activa": regla.activa,
+        "motivo": f"Regla '{regla.codigo}' {estado_txt}. Aplicará en la siguiente generación de horario.",
+    }

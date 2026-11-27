@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Reglas y Prioridades del Generador - SIPAD{% endblock %}
+
+{% block content %}
+<style>
+  .panel-sipad { background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 16px; margin-bottom: 20px; }
+  .badge-activa { display: inline-block; background: #2e7d32; color: #fff; font-size: .75rem; font-weight: bold; padding: 2px 7px; border-radius: 3px; }
+  .badge-inactiva { display: inline-block; background: #757575; color: #fff; font-size: .75rem; font-weight: bold; padding: 2px 7px; border-radius: 3px; }
+  .btn-toggle-off { background: #c62828; color: #fff; border: 0; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: .82rem; }
+  .btn-toggle-on { background: #2e7d32; color: #fff; border: 0; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: .82rem; }
+  .fila-inactiva { background: #f5f5f5; color: #666; }
+</style>
+
+<div>
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+    <div>
+      <h1 style="margin: 0 0 4px; font-size: 1.35rem; color: #791632;">
+        Parametrización de Reglas y Prioridades del Generador (HU16 · RF17)
+      </h1>
+      <small>
+        Activa, desactiva o ajusta prioridades y restricciones sin modificar código. Todos los cambios aplican automáticamente a la siguiente generación de horario.
+      </small>
+    </div>
+    <a href="{% url 'horarios:index' %}">&larr; Volver a Propuestas de Horario</a>
+  </div>
+
+  <div class="panel-sipad">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">
+      {% if regla_editando %}Editar regla: {{ regla_editando.codigo }}{% else %}Nueva regla o ajuste por carrera / período{% endif %}
+    </h2>
+    <form method="post">
+      {% csrf_token %}
+      {% include "form_fields.html" %}
+      <button type="submit" class="boton">
+        {% if regla_editando %}Guardar cambios en la regla{% else %}Crear regla de asignación{% endif %}
+      </button>
+      {% if regla_editando %}
+        <p style="margin-top: 8px;"><a href="{% url 'horarios:reglas' %}">Cancelar edición</a></p>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="panel-sipad">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">Reglas Configuradas (Precedencia: Carrera+Período &gt; Carrera &gt; Período &gt; General)</h2>
+    <table border="1" cellpadding="6" cellspacing="0" width="100%">
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Alcance (Período / Carrera)</th>
+          <th>Valor</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for regla in reglas %}
+        <tr {% if not regla.activa %}class="fila-inactiva"{% endif %}>
+          <td><code>{{ regla.codigo }}</code></td>
+          <td>
+            <strong>{{ regla.nombre }}</strong>
+            {% if regla.descripcion %}<br><small>{{ regla.descripcion }}</small>{% endif %}
+          </td>
+          <td>{{ regla.get_tipo_display }}</td>
+          <td>
+            {% if regla.periodo %}{{ regla.periodo.codigo }}{% else %}Todos{% endif %} /
+            {% if regla.carrera %}{{ regla.carrera.codigo }}{% else %}Todas (General){% endif %}
+          </td>
+          <td>
+            <strong>{{ regla.valor }}</strong> {% if regla.unidad %}<small>{{ regla.unidad }}</small>{% endif %}
+            <br><small>({{ regla.get_tipo_valor_display }})</small>
+          </td>
+          <td>
+            {% if regla.activa %}
+              <span class="badge-activa">Activa</span>
+            {% else %}
+              <span class="badge-inactiva">Inactiva</span>
+            {% endif %}
+          </td>
+          <td style="white-space: nowrap;">
+            <a href="{% url 'horarios:regla_editar' regla.pk %}">Editar</a>
+            <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}" style="display: inline; margin-left: 6px;">
+              {% csrf_token %}
+              {% if regla.activa %}
+                <button type="submit" class="btn-toggle-off">Desactivar</button>
+              {% else %}
+                <button type="submit" class="btn-toggle-on">Activar</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7">No hay reglas configuradas.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
