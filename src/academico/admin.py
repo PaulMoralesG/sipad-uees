@@ -75,8 +75,8 @@ class CursoAdmin(admin.ModelAdmin):
 class PlanEstudioAdmin(admin.ModelAdmin):
     """Administración de planes de estudio."""
 
-    list_display = ("codigo", "carrera", "anio_vigencia", "estado")
-    list_filter = ("carrera", "estado")
+    list_display = ("codigo", "carrera", "anio_vigencia", "activo")
+    list_filter = ("carrera", "activo")
     inlines = [PlanEstudioCursoInline]
 
 

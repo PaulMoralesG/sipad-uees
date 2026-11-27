@@ -196,7 +196,7 @@ def estructura_index(request):
     )
     carreras_qs = (
         Carrera.objects.select_related("facultad")
-        .annotate(total_planes=Count("planes"))
+        .annotate(total_planes=Count("planes_estudio"))
         .order_by("codigo")
     )
 
@@ -404,25 +404,25 @@ def oferta_index(request):
         .order_by("carrera__codigo", "-anio_vigencia", "codigo")
     )
     vinculos = PlanEstudioCurso.objects.select_related(
-        "plan", 
-        "plan__carrera").order_by("plan__codigo")
-    cursos_qs = Curso.objects.prefetch_related(Prefetch("planestudiocurso_set", queryset=vinculos))
+        "plan_estudio", 
+        "plan_estudio__carrera").order_by("plan_estudio__codigo")
+    cursos_qs = Curso.objects.prefetch_related(Prefetch("asignaciones_plan", queryset=vinculos))
     planes_filtro = PlanEstudio.objects.select_related("carrera").order_by("codigo")
     filtros_cursos = {}
 
     if carrera_id.isdecimal():
         planes_qs = planes_qs.filter(carrera_id=carrera_id)
         planes_filtro = planes_filtro.filter(carrera_id=carrera_id)
-        filtros_cursos["planes__carrera_id"] = carrera_id
+        filtros_cursos["planes_estudio__carrera_id"] = carrera_id
 
     if plan_id.isdecimal():
-        filtros_cursos["planes__pk"] = plan_id
+        filtros_cursos["planes_estudio__pk"] = plan_id
 
     if q:
         planes_qs = planes_qs.filter(
             Q(codigo__icontains=q) | Q(carrera__nombre__icontains=q))
         cursos_qs = cursos_qs.filter(
-            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(planes__codigo__icontains=q))
+            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(planes_estudio__codigo__icontains=q))
 
     cursos_qs = cursos_qs.filter(**filtros_cursos).distinct()
 
@@ -516,7 +516,7 @@ def _curso_formulario(request, curso=None):
     """Formulario de curso."""
     datos = request.POST if request.method == "POST" else None
     plan_id = request.GET.get("plan", "")
-    inicial = [{"plan": plan_id}] if curso is None and plan_id.isdecimal() else []
+    inicial = [{"plan_estudio": plan_id}] if curso is None and plan_id.isdecimal() else []
     form = CursoForm(datos, instance=curso)
     vinculos = PlanesDelCursoFormSet(
         datos, 

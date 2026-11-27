@@ -144,7 +144,7 @@ class PlanEstudioCursoForm(forms.ModelForm):
 PlanesDelCursoFormSet = inlineformset_factory(
     Curso,
     PlanEstudioCurso,
-    fields=["plan", "nivel"],
-    widgets={"plan": forms.Select(attrs={"class": "form-select"})},
+    fields=["plan_estudio", "nivel"],
+    widgets={"plan_estudio": forms.Select(attrs={"class": "form-select"})},
     extra=1,
 )
