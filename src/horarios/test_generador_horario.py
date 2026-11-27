@@ -309,3 +309,112 @@ class GeneradorHorarioUnitTests(TestCase):
         self.assertContains(resp, "Borrador")
         self.assertContains(resp, "100.00%")
         self.assertEqual(Horario.objects.filter(periodo=self.periodo, carrera=self.carrera_sw).count(), 1)
+
+    def test_reglas_base_y_esquema_sipad_51(self):
+        """Verifica las 3 reglas base de Edwin, valores NULL de carrera/periodo, TEXTO y formato LISTA."""
+        r_max = ReglaAsignacion.objects.get(codigo="MAX_HORAS_CONTINUAS", periodo=None, carrera=None)
+        r_pausa = ReglaAsignacion.objects.get(codigo="PAUSA_MINIMA", periodo=None, carrera=None)
+        r_dur = ReglaAsignacion.objects.get(codigo="DURACION_HORA_ACADEMICA", periodo=None, carrera=None)
+
+        self.assertEqual(r_max.valor_tipado, 4)
+        self.assertEqual(r_pausa.valor_tipado, 15)
+        self.assertEqual(r_dur.valor_tipado, 60)
+
+        # Validar soporte de TEXTO y formato LISTA ["LUNES","MARTES"]
+        r_texto = ReglaAsignacion.objects.create(
+            codigo="OBSERVACION_MOTOR",
+            nombre="Observación estándar",
+            tipo="PRIORIDAD",
+            tipo_valor="TEXTO",
+            valor="Generación oficial con reglas SIPAD-51",
+        )
+        r_lista = ReglaAsignacion.objects.create(
+            codigo="DIAS_PREFERIDOS",
+            nombre="Días preferidos",
+            tipo="PRIORIDAD",
+            tipo_valor="LISTA",
+            valor='["LUNES","MARTES"]',
+        )
+        self.assertEqual(r_texto.valor_tipado, "Generación oficial con reglas SIPAD-51")
+        self.assertEqual(r_lista.valor_tipado, ["LUNES", "MARTES"])
+
+    def test_precedencia_regla_carrera_sobre_general_y_descarte_restricciones(self):
+        """Verifica que la regla específica de carrera prevalece sobre la general y descarta bloques que la incumplen."""
+        # Configuramos disponibilidad de docente_1 solo el Lunes de 07:00 a 10:00 (3h)
+        DisponibilidadDocente.objects.filter(docente=self.docente_1).delete()
+        DisponibilidadDocente.objects.create(
+            docente=self.docente_1,
+            periodo=self.periodo,
+            dia_semana=1,
+            hora_inicio=time(7, 0),
+            hora_fin=time(10, 0),
+        )
+
+        # Creamos dos cursos de 2h de teoría cada uno para el mismo docente en Software (ISW)
+        curso_a = Curso.objects.create(codigo="ISW201", nombre="Algoritmos", creditos=2, horas_teoria=2)
+        curso_b = Curso.objects.create(codigo="ISW202", nombre="Estructuras", creditos=2, horas_teoria=2)
+        DocenteCurso.objects.create(docente=self.docente_1, curso=curso_a)
+        DocenteCurso.objects.create(docente=self.docente_1, curso=curso_b)
+
+        # Override específico para carrera ISW: MAX_HORAS_CONTINUAS = 2 (prevalece sobre general = 4)
+        # y PAUSA_MINIMA = 30 minutos (prevalece sobre general = 15)
+        ReglaAsignacion.objects.create(
+            codigo="MAX_HORAS_CONTINUAS",
+            nombre="Máx 2h continuas ISW",
+            tipo="RESTRICCION",
+            carrera=self.carrera_sw,
+            tipo_valor="ENTERO",
+            valor="2",
+        )
+        ReglaAsignacion.objects.create(
+            codigo="PAUSA_MINIMA",
+            nombre="Pausa 30 min ISW",
+            tipo="RESTRICCION",
+            carrera=self.carrera_sw,
+            tipo_valor="ENTERO",
+            valor="30",
+        )
+        # Override específico para carrera ISW: DURACION_HORA_ACADEMICA = 45 minutos
+        # Cada curso de 2h académicas dura 90 min (07:00-08:30 y 09:00-10:30, con 30 min de pausa).
+        # Como la disponibilidad termina a las 10:00, el segundo curso NO cabe respetando la pausa de 30 min y se descarta.
+        ReglaAsignacion.objects.create(
+            codigo="DURACION_HORA_ACADEMICA",
+            nombre="Hora 45 min ISW",
+            tipo="RESTRICCION",
+            carrera=self.carrera_sw,
+            tipo_valor="ENTERO",
+            valor="45",
+        )
+
+        dem_a = Demanda.objects.create(
+            periodo=self.periodo, curso=curso_a, carrera=self.carrera_sw,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=20,
+        )
+        Paralelo.objects.create(demanda=dem_a, codigo="P01", cupo=20)
+
+        dem_b = Demanda.objects.create(
+            periodo=self.periodo, curso=curso_b, carrera=self.carrera_sw,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=20,
+        )
+        Paralelo.objects.create(demanda=dem_b, codigo="P01", cupo=20)
+
+        resultado = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_sw)
+        self.assertEqual(resultado.total_paralelos, 2)
+        self.assertEqual(resultado.paralelos_asignados, 1)
+        self.assertEqual(resultado.porcentaje_asignacion, 50.0)
+
+        # El bloque asignado debe durar 90 minutos (2 horas académicas de 45 min)
+        asig = resultado.horario.asignaciones.get()
+        self.assertEqual(asig.hora_inicio, time(7, 0))
+        self.assertEqual(asig.hora_fin, time(8, 30))
+
+        # Mientras tanto, en Ciencia de Datos (ICD) sigue aplicando la regla general (60 min)
+        dem_cd = Demanda.objects.create(
+            periodo=self.periodo, curso=curso_a, carrera=self.carrera_cd,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=20,
+        )
+        Paralelo.objects.create(demanda=dem_cd, codigo="P01", cupo=20)
+        res_cd = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_cd)
+        asig_cd = res_cd.horario.asignaciones.get()
+        self.assertEqual(asig_cd.hora_inicio, time(7, 0))
+        self.assertEqual(asig_cd.hora_fin, time(9, 0))

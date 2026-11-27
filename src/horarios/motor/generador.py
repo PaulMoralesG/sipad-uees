@@ -332,15 +332,18 @@ def generar_propuesta_horario(
     )
     nueva_version = ultima_version + 1
 
-    # Reglas configurables del motor (SIPAD-51)
-    duracion_hora_min = int(
-        obtener_regla("DURACION_HORA_ACADEMICA", periodo=periodo, carrera=carrera, default=60)
+    # Reglas configurables del motor (SIPAD-51) con precedencia Carrera+Período > Carrera > Período > General
+    duracion_hora_min = max(
+        1,
+        int(obtener_regla("DURACION_HORA_ACADEMICA", periodo=periodo, carrera=carrera, default=60)),
     )
-    max_horas_continuas = int(
-        obtener_regla("MAX_HORAS_CONTINUAS", periodo=periodo, carrera=carrera, default=4)
+    max_horas_continuas = max(
+        1,
+        int(obtener_regla("MAX_HORAS_CONTINUAS", periodo=periodo, carrera=carrera, default=4)),
     )
-    pausa_minima = int(
-        obtener_regla("PAUSA_MINIMA", periodo=periodo, carrera=carrera, default=15)
+    pausa_minima = max(
+        0,
+        int(obtener_regla("PAUSA_MINIMA", periodo=periodo, carrera=carrera, default=15)),
     )
 
     # Cargar demanda y paralelos de la carrera en el período
@@ -510,7 +513,9 @@ def generar_propuesta_horario(
                                 continue
 
                             # Avanzar en pasos de duración de hora académica (o 30 min si hay pausas)
-                            paso = duracion_hora_min if pausa_minima % duracion_hora_min == 0 else 30
+                            import math
+                            paso = math.gcd(duracion_hora_min, pausa_minima) if pausa_minima > 0 else duracion_hora_min
+                            paso = max(5, paso)
                             t_ini = inicio_ventana
                             while t_ini + bloque.duracion_minutos <= fin_ventana:
                                 t_fin = t_ini + bloque.duracion_minutos
