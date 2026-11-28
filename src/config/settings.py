@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # Módulos de SIPAD
-    "seguridad",
+    "seguridad.apps.SeguridadConfig",
     "academico",
     "disponibilidad",
     "demanda",
