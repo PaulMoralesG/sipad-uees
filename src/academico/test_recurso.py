@@ -7,8 +7,8 @@ from .test_catalogo_base import CatalogoBase
 
 class RecursoHU08Tests(CatalogoBase, TestCase):
     def test_aula_exige_capacidad_mayor_que_cero_y_varios_tipos(self):
-        teoria = models.TipoUso.objects.create(nombre="Teoría")
-        laboratorio = models.TipoUso.objects.create(nombre="Laboratorio")
+        teoria = models.TipoUso.objects.get(nombre="Teoría")
+        laboratorio = models.TipoUso.objects.get(nombre="Laboratorio de cómputo")
         respuesta = self.client.post(
             reverse("academico:recurso_crear"),
             {
