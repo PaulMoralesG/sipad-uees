@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Campus y cursos – SIPAD{% endblock %}
+{% block content %}
+<div class="caja">
+  <h1>{{ docente.nombres }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    <p>Campus</p>
+    {% for item in campus %}
+      <label><input type="checkbox" name="campus" value="{{ item.pk }}" {% if item.pk in campus_ids %}checked{% endif %}> {{ item.nombre }}</label><br>
+    {% endfor %}
+    <p>Cursos habilitados</p>
+    {% for item in cursos %}
+      <label><input type="checkbox" name="cursos" value="{{ item.pk }}" {% if item.pk in curso_ids %}checked{% endif %}> {{ item.codigo }}</label><br>
+    {% endfor %}
+    <button class="boton" type="submit">Guardar</button>
+  </form>
+</div>
+{% endblock %}
