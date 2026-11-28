@@ -7,6 +7,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from .validacion import franja_solapa_otra
+
 
 # ---------- Estructura institucional (HU03) ----------
 class Institucion(models.Model):
@@ -126,6 +128,36 @@ class Jornada(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.hora_inicio:%H:%M}–{self.hora_fin:%H:%M})"
+
+
+class Franja(models.Model):
+    """Tramo horario dentro de una jornada. Los tramos de la misma jornada no se cruzan."""
+
+    jornada = models.ForeignKey(Jornada, on_delete=models.CASCADE, related_name="franjas")
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+
+    class Meta:
+        ordering = ["hora_inicio", "hora_fin"]
+        verbose_name = "franja"
+        verbose_name_plural = "franjas"
+
+    def clean(self):
+        if self.hora_inicio and self.hora_fin and self.hora_inicio >= self.hora_fin:
+            raise ValidationError("La hora de inicio de la franja debe ser menor que la hora de fin.")
+        if not self.jornada_id or not self.hora_inicio or not self.hora_fin:
+            return
+        otras = Franja.objects.filter(jornada_id=self.jornada_id)
+        if self.pk:
+            otras = otras.exclude(pk=self.pk)
+        for otra in otras:
+            if franja_solapa_otra(self.hora_inicio, self.hora_fin, otra.hora_inicio, otra.hora_fin):
+                raise ValidationError(
+                    f"La franja se solapa con {otra.hora_inicio:%H:%M}–{otra.hora_fin:%H:%M}."
+                )
+
+    def __str__(self):
+        return f"{self.jornada.nombre} {self.hora_inicio:%H:%M}–{self.hora_fin:%H:%M}"
 
 
 class PeriodoAcademico(models.Model):

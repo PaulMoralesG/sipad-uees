@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Jornadas – SIPAD{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="fila-acciones">
+    <h1>Jornadas y franjas</h1>
+    <a class="boton" href="{% url 'academico:jornada_crear' %}">Nueva jornada</a>
+  </div>
+  {% for jornada in jornadas %}
+    <h2>{{ jornada.nombre }} ({{ jornada.hora_inicio|time:"H:i" }}–{{ jornada.hora_fin|time:"H:i" }})</h2>
+    <p><a href="{% url 'academico:jornada_editar' jornada.pk %}">Editar jornada</a>
+       · <a href="{% url 'academico:franja_crear' jornada.pk %}">Nueva franja</a></p>
+    <ul>
+      {% for franja in jornada.franjas.all %}
+        <li>
+          {{ franja.hora_inicio|time:"H:i" }}–{{ franja.hora_fin|time:"H:i" }}
+          <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}">
+            {% csrf_token %}
+            <button type="submit">Quitar</button>
+          </form>
+        </li>
+      {% empty %}
+        <li>Esta jornada todavía no tiene franjas.</li>
+      {% endfor %}
+    </ul>
+  {% empty %}
+    <p>Todavía no hay jornadas.</p>
+  {% endfor %}
+</div>
+{% endblock %}
