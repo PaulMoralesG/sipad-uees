@@ -28,27 +28,6 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Cristian Mejía | Frontend | HU03, HU04, HU05, HU06, HU08 | `src/academico` |
 | Steven Montenegro | Frontend y UX | HU12, HU13, HU14, HU15, HU20 | `src/horarios/vistas`, `src/reportes` |
 
-## Lista de control – Christian Cela (Sprint 3)
-
-Trabajo de backend: autenticación, usuarios, validaciones de período, jornadas, docentes y aulas, API de reglas y el procedimiento de cambios. Las pantallas finales de HU05, HU06 y HU08 las integran David y Steven sobre estas rutas.
-
-| Clave | Tarea | Vence | Rama |
-| --- | --- | --- | --- |
-| SIPAD-62 | HU01 – Autenticación y bloqueo por intentos | 27/11 | `feature/SIPAD-62-bloqueo-intentos` |
-| SIPAD-66 | HU02 – CRUD de usuarios | 27/11 | `feature/SIPAD-66-crud-usuarios` |
-| SIPAD-78 | HU05 – Período académico | 27/11 | `feature/SIPAD-78-periodo-academico` |
-| SIPAD-82 | HU06 – CRUD de docentes | 27/11 | `feature/SIPAD-82-crud-docentes` |
-| SIPAD-95 | HU08 – CRUD de aulas, laboratorios y tipos de uso | 27/11 | `feature/SIPAD-95-aulas-laboratorios` |
-| SIPAD-135 | HU16 – API de reglas de asignación | 27/11 | `feature/SIPAD-135-api-reglas` |
-| SIPAD-63 | HU01 – Recuperación de contraseña por correo | 28/11 | `feature/SIPAD-63-recuperar-contrasena` |
-| SIPAD-67 | HU02 – Asignación de roles y permisos | 28/11 | `feature/SIPAD-67-roles-permisos` |
-| SIPAD-68 | HU02 – Registro en bitácora (RF16) | 28/11 | `feature/SIPAD-68-bitacora-usuarios` |
-| SIPAD-79 | HU05 – Jornadas y franjas sin solapamiento | 28/11 | `feature/SIPAD-79-jornadas-franjas` |
-| SIPAD-83 | HU06 – Campus y cursos habilitados | 28/11 | `feature/SIPAD-83-campus-cursos` |
-| SIPAD-109 | Procedimiento de gestión de cambios | 01/12 | `feature/SIPAD-109-gestion-cambios` |
-
-Seis tareas vencen el 27/11. Si el día no alcanza, repartir esa misma fecha y no dejar el ajuste para la víspera. Cada entrega es un Pull Request a `develop` con título `SIPAD-XX descripción`, plantilla completa y comentario en la tarea de Jira el mismo día, un día antes del límite para la revisión de QA.
-
 ## Calendario
 
 | Sprint | Fechas | Meta |
@@ -71,16 +50,10 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    ·    Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate                 # crea las tablas y los 6 roles
-python manage.py cargar_datos_demo       # datos de ejemplo y dos usuarios locales
+python manage.py cargar_datos_demo       # datos de ejemplo (UEES, carreras, cursos, docentes, aulas)
+python manage.py createsuperuser         # tu usuario administrador
 python manage.py runserver               # abre http://127.0.0.1:8000
 ```
-
-Usuarios de demostración (solo desarrollo local, los crea `cargar_datos_demo`):
-
-| Usuario | Contraseña | Rol |
-| --- | --- | --- |
-| `admin` | `Admin.SIPAD2026` | Administrador |
-| `coordinador` | `Coord.SIPAD2026` | Coordinador académico |
 
 - `http://127.0.0.1:8000/` → inicio de sesión y panel de módulos.
 - `http://127.0.0.1:8000/admin/` → mantenimiento de datos base (carreras, cursos, docentes, aulas, períodos, etc.).
@@ -160,10 +133,10 @@ Revisión de modelos, diagramas UML y E-R editables, diferencias con el SQL de r
 | Listo | Pendiente (responsable) |
 | --- | --- |
 | Modelos de las 26 tablas del diagrama entidad-relación + migraciones | Pantallas propias de cada módulo |
-| 6 roles del sistema (grupos) | HU10/HU11: motor de generación y detección de choques (Wilson) |
-| Inicio de sesión, bloqueo a los 5 intentos y recuperación de contraseña (Christian) | HU07/HU09: registro de disponibilidad y carga de demanda desde Excel (Edwin) |
-| CRUD de usuarios, roles y bitácora de altas, ediciones y desactivaciones | Reportes (Steven) y notificaciones (Alejandro) |
-| Período, jornadas sin solape, docentes y aulas con validación; API de reglas | Pantallas finales de HU05, HU06 y HU08 (David y Steven) sobre las rutas de `academico` |
+| 6 roles del sistema (grupos) | HU01: bloqueo tras 5 intentos y recuperación de contraseña (Christian) |
+| Inicio de sesión y panel de módulos con diseño UEES | HU10/HU11: motor de generación y detección de choques (Wilson) |
+| Mantenimiento de datos base en `/admin/` | HU07/HU09: registro de disponibilidad y carga de demanda desde Excel (Edwin) |
+| Función base de solapamiento de franjas + 9 pruebas | Reportes (Steven); notificaciones (Alejandro) y bitácora automática (Christian) |
 
 ## Gestión del Esquema y Migraciones
 
