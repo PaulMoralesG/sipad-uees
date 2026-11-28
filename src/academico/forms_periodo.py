@@ -1,0 +1,16 @@
+from django import forms
+
+from .forms import CodigoUnicoForm
+from .models import PeriodoAcademico
+
+
+class PeriodoAcademicoForm(CodigoUnicoForm):
+    class Meta:
+        model = PeriodoAcademico
+        fields = ["codigo", "fecha_inicio", "fecha_fin", "fecha_limite_disponibilidad", "estado"]
+        widgets = {
+            "fecha_inicio": forms.DateInput(attrs={"type": "date"}),
+            "fecha_fin": forms.DateInput(attrs={"type": "date"}),
+            "fecha_limite_disponibilidad": forms.DateInput(attrs={"type": "date"}),
+            "estado": forms.Select(),
+        }
