@@ -1,7 +1,8 @@
 # Procedimiento de gestión de cambios – Sprint 3
 
-Aquí va el procedimiento para pedir, evaluar, aprobar y registrar cambios en el alcance de SIPAD. Responsable: Christian.
+Procedimiento para pedir, evaluar, aprobar y registrar un cambio de alcance en SIPAD.
 
-- Archivo: `Procedimiento_Gestion_Cambios_SIPAD.md` (o `.docx`)
+- Archivo: [`gestion_cambios.md`](../gestion_cambios.md)
 - Tarea Jira: SIPAD-109
-- Entrega: 02/12
+- Responsable: Christian Cela
+- Entrega: 01/12
