@@ -11,7 +11,7 @@ services:
     buildCommand: ./build.sh
     startCommand: gunicorn config.wsgi:application
     healthCheckPath: /login/
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
@@ -20,9 +20,10 @@ services:
       - key: SIPAD_SECRET_KEY
         generateValue: true
       - key: SIPAD_ALLOWED_HOSTS
-        value: .onrender.com
-      - key: SIPAD_CSRF_TRUSTED_ORIGINS
-        value: https://*.onrender.com
+        fromService:
+          name: sipad
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
       - key: SIPAD_DB_NAME
         fromDatabase:
           name: sipad-db
@@ -53,3 +54,4 @@ services:
 databases:
   - name: sipad-db
     plan: free
+    ipAllowList: []

@@ -7,7 +7,5 @@ python manage.py migrate --no-input
 # Proyecto de simulacion: datos de ejemplo en cada despliegue (el comando es repetible, no duplica).
 python manage.py cargar_datos_demo
 
-# Administrador inicial: solo si las variables existen en Render (no se guardan en el repo).
-if [[ -n "${DJANGO_SUPERUSER_USERNAME:-}" && -n "${DJANGO_SUPERUSER_PASSWORD:-}" ]]; then
-  python manage.py createsuperuser --no-input || true
-fi
+# Administrador inicial: no sobrescribe cuentas y detiene el build si falla.
+python manage.py asegurar_admin_render
