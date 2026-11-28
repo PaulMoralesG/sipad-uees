@@ -1,6 +1,7 @@
 from django.urls import path
 from . import catalogo_docente
 from . import catalogo_periodo, views
+from . import catalogo_recurso
 
 app_name = "academico"
 
@@ -25,6 +26,11 @@ urlpatterns = [
     path("oferta/cursos/nuevo/", views.curso_crear, name="curso_crear"),
     path("oferta/cursos/<int:pk>/editar/", views.curso_editar, name="curso_editar"),
     path("oferta/cursos/<int:pk>/eliminar/", views.curso_eliminar, name="curso_eliminar"),
+    path("aulas/", catalogo_recurso.recurso_lista, name="recurso_lista"),
+    path("aulas/nuevo/", catalogo_recurso.recurso_crear, name="recurso_crear"),
+    path("aulas/<int:pk>/editar/", catalogo_recurso.recurso_editar, name="recurso_editar"),
+    path("aulas/<int:pk>/eliminar/", catalogo_recurso.recurso_eliminar, name="recurso_eliminar"),
+    path("tipos-uso/nuevo/", catalogo_recurso.tipo_uso_crear, name="tipo_uso_crear"),
     path("periodos/", catalogo_periodo.periodo_lista, name="periodo_lista"),
     path("periodos/nuevo/", catalogo_periodo.periodo_crear, name="periodo_crear"),
     path("periodos/<int:pk>/editar/", catalogo_periodo.periodo_editar, name="periodo_editar"),
