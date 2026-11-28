@@ -13,7 +13,8 @@
     <form method="get" class="row g-2 align-items-center">
       <input type="hidden" name="tab" value="{{ tab }}">
       <div class="col-auto">
-        <select name="carrera" class="form-select form-select-sm" onchange="this.form.submit()">
+        <label for="filtro-carrera">Carrera</label>
+        <select id="filtro-carrera" name="carrera" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">Todas las carreras</option>
           {% for c in carreras %}
             <option value="{{ c.id }}" {% if carrera_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
@@ -22,7 +23,8 @@
       </div>
       {% if tab == 'cursos' %}
       <div class="col-auto">
-        <select name="plan" class="form-select form-select-sm" onchange="this.form.submit()">
+        <label for="filtro-plan">Plan de estudio</label>
+        <select id="filtro-plan" name="plan" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">Todos los planes</option>
           {% for p in planes_filtro %}
             <option value="{{ p.id }}" {% if plan_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p }}</option>
@@ -54,7 +56,7 @@
     <div class="d-flex justify-content-end mb-2">
       <a href="{% url 'academico:plan_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Plan de Estudio</a>
     </div>
-    <div class="table-responsive">
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de planes de estudio" tabindex="0">
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
@@ -100,7 +102,7 @@
     <div class="d-flex justify-content-end mb-2">
       <a href="{% url 'academico:curso_crear' %}{% if plan_id %}?plan={{ plan_id }}{% endif %}" class="btn btn-primary btn-sm">+ Nuevo Curso</a>
     </div>
-    <div class="table-responsive">
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de cursos" tabindex="0">
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
