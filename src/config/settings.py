@@ -159,6 +159,18 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "login"
 
+# Usar la consola solo en desarrollo. El despliegue envía por SMTP.
+EMAIL_BACKEND = os.environ.get(
+    "SIPAD_EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = os.environ.get("SIPAD_EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("SIPAD_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("SIPAD_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("SIPAD_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("SIPAD_EMAIL_USE_TLS", "1") == "1"
+DEFAULT_FROM_EMAIL = os.environ.get("SIPAD_FROM_EMAIL", "SIPAD <sipad@uees.edu.ec>")
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
