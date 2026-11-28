@@ -9,6 +9,11 @@ class PlanEstudioCursoInline(admin.TabularInline):
     extra = 1
 
 
+class CursoTipoUsoInline(admin.TabularInline):
+    model = models.CursoTipoUso
+    extra = 1
+
+
 class DocenteCursoInline(admin.TabularInline):
     model = models.DocenteCurso
     extra = 1
@@ -52,7 +57,7 @@ class CampusAdmin(admin.ModelAdmin):
 class CursoAdmin(admin.ModelAdmin):
     list_display = ("codigo", "nombre", "creditos", "horas_teoria", "horas_practica", "horas_laboratorio")
     search_fields = ("codigo", "nombre")
-    filter_horizontal = ("tipos_aula",)
+    inlines = [CursoTipoUsoInline]
 
 
 @admin.register(models.PlanEstudio)

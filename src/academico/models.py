@@ -77,11 +77,11 @@ class Curso(models.Model):
     horas_teoria = models.PositiveSmallIntegerField(default=0)
     horas_practica = models.PositiveSmallIntegerField(default=0)
     horas_laboratorio = models.PositiveSmallIntegerField(default=0)
-    tipos_aula = models.ManyToManyField(
+    tipos_uso_admitidos = models.ManyToManyField(
         "TipoUso",
-        blank=True,
+        through="CursoTipoUso",
         related_name="cursos",
-        help_text="Tipos de aula alternativos para el curso, sin horas por tipo (SIPAD-52).",
+        blank=True,
     )
 
     class Meta:
@@ -206,6 +206,22 @@ class TipoUso(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class CursoTipoUso(models.Model):
+    curso = models.ForeignKey(Curso, on_delete=models.CASCADE)
+    tipo_uso = models.ForeignKey(TipoUso, on_delete=models.PROTECT)
+
+    class Meta:
+        db_table = "curso_tipo_uso"
+        verbose_name = "tipo de uso admitido"
+        verbose_name_plural = "tipos de uso admitidos"
+        constraints = [
+            models.UniqueConstraint(fields=["curso", "tipo_uso"], name="uq_curso_tipo_uso"),
+        ]
+
+    def __str__(self):
+        return f"{self.curso.codigo} – {self.tipo_uso}"
 
 
 class Recurso(models.Model):
