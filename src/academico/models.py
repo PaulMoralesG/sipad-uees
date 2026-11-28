@@ -77,6 +77,12 @@ class Curso(models.Model):
     horas_teoria = models.PositiveSmallIntegerField(default=0)
     horas_practica = models.PositiveSmallIntegerField(default=0)
     horas_laboratorio = models.PositiveSmallIntegerField(default=0)
+    tipos_aula = models.ManyToManyField(
+        "TipoUso",
+        blank=True,
+        related_name="cursos",
+        help_text="Tipos de aula alternativos para el curso, sin horas por tipo (SIPAD-52).",
+    )
 
     class Meta:
         ordering = ["codigo"]

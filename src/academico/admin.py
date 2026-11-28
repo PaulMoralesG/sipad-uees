@@ -52,6 +52,7 @@ class CampusAdmin(admin.ModelAdmin):
 class CursoAdmin(admin.ModelAdmin):
     list_display = ("codigo", "nombre", "creditos", "horas_teoria", "horas_practica", "horas_laboratorio")
     search_fields = ("codigo", "nombre")
+    filter_horizontal = ("tipos_aula",)
 
 
 @admin.register(models.PlanEstudio)
