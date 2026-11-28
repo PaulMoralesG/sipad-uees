@@ -23,7 +23,7 @@ class UsuarioForm(Form):
     password2 = CharField(label="Confirmar contraseña", required=False, widget=PasswordInput)
     is_active = BooleanField(label="Cuenta activa", required=False, initial=True)
 
-    def __init__(self, *args, usuario=None, **kwargs):
+    def __init__(self, *args, usuario=None, permitir_cambio_estado=True, **kwargs):
         self.usuario = usuario
         super().__init__(*args, **kwargs)
         if usuario is None:
@@ -35,6 +35,9 @@ class UsuarioForm(Form):
         self.fields["last_name"].initial = usuario.last_name
         self.fields["email"].initial = usuario.email
         self.fields["is_active"].initial = usuario.is_active
+        if not permitir_cambio_estado:
+            self.fields["is_active"].disabled = True
+            self.fields["is_active"].help_text = "Tu cuenta debe conservar el acceso."
         self.fields["password"].help_text = "Déjala en blanco para conservar la contraseña actual."
 
     def clean_username(self):
@@ -96,7 +99,11 @@ def usuario_crear(request):
 @transaction.atomic
 def usuario_editar(request, pk):
     usuario = get_object_or_404(User, pk=pk)
-    form = UsuarioForm(request.POST if request.method == "POST" else None, usuario=usuario)
+    form = UsuarioForm(
+        request.POST if request.method == "POST" else None,
+        usuario=usuario,
+        permitir_cambio_estado=usuario.pk != request.user.pk,
+    )
     if request.method == "POST" and form.is_valid():
         guardado = form.guardar()
         messages.success(request, f"Usuario {guardado.username} actualizado.")

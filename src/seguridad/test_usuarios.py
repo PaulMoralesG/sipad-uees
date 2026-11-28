@@ -47,3 +47,12 @@ class UsuariosHU02Tests(TestCase):
         self.client.force_login(docente)
         self.assertEqual(self.client.get(reverse("usuarios")).status_code, 403)
         self.assertEqual(self.client.post(reverse("usuario_crear"), self._datos()).status_code, 403)
+
+    def test_editar_propia_cuenta_conserva_acceso(self):
+        self.client.post(
+            reverse("usuario_editar", args=[self.admin.pk]),
+            self._datos(username=self.admin.username, first_name="Ana", password="", password2="", is_active=""),
+        )
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertEqual(self.admin.first_name, "Ana")
