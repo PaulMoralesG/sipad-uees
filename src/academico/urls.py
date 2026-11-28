@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import catalogo_docente, views
 
 app_name = "academico"
 
@@ -24,4 +24,8 @@ urlpatterns = [
     path("oferta/cursos/nuevo/", views.curso_crear, name="curso_crear"),
     path("oferta/cursos/<int:pk>/editar/", views.curso_editar, name="curso_editar"),
     path("oferta/cursos/<int:pk>/eliminar/", views.curso_eliminar, name="curso_eliminar"),
+    path("docentes/", catalogo_docente.docente_lista, name="docente_lista"),
+    path("docentes/nuevo/", catalogo_docente.docente_crear, name="docente_crear"),
+    path("docentes/<int:pk>/editar/", catalogo_docente.docente_editar, name="docente_editar"),
+    path("docentes/<int:pk>/eliminar/", catalogo_docente.docente_eliminar, name="docente_eliminar"),
 ]
