@@ -144,6 +144,10 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "login"
 
+# En desarrollo el correo de recuperación se imprime en la consola del servidor.
+EMAIL_BACKEND = os.environ.get("SIPAD_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = os.environ.get("SIPAD_FROM_EMAIL", "SIPAD <sipad@uees.edu.ec>")
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

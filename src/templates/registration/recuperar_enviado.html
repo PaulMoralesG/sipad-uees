@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Correo enviado – SIPAD{% endblock %}
+{% block content %}
+<div class="caja">
+  <h1>Revisa tu correo</h1>
+  <p>Si el correo está registrado, recibirás las instrucciones para restablecer la contraseña. En desarrollo el mensaje aparece en la consola del servidor.</p>
+  <p><a href="{% url 'login' %}">Volver al inicio de sesión</a></p>
+</div>
+{% endblock %}
