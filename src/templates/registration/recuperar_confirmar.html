@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Nueva contraseña – SIPAD{% endblock %}
+{% block content %}
+<div class="caja">
+  <h1>Elige una contraseña nueva</h1>
+  {% if validlink %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="boton" type="submit">Guardar contraseña</button>
+    </form>
+  {% else %}
+    <p class="error">El enlace no es válido o ya venció. Solicita uno nuevo.</p>
+    <p><a href="{% url 'password_reset' %}">Pedir otro enlace</a></p>
+  {% endif %}
+</div>
+{% endblock %}
