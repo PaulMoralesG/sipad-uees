@@ -44,28 +44,36 @@ class CarreraForm(CodigoUnicoForm):
 class PlanEstudioForm(CodigoUnicoForm):
     class Meta:
         model = PlanEstudio
-        fields = ["carrera", "codigo", "anio_vigencia", "estado"]
+        fields = ["carrera", "codigo", "nombre", "anio_vigencia", "estado"]
         labels = {"codigo": "Código", "anio_vigencia": "Año de vigencia"}
         widgets = {"carrera": forms.Select(attrs={"class": "form-select"})}
 
 
 class CursoForm(CodigoUnicoForm):
+    activo = forms.ChoiceField(
+        choices=[("True", "Activo"), ("False", "Inactivo")], required=False, label="Estado"
+    )
+
     class Meta:
         model = Curso
-        fields = ["codigo", "nombre", "creditos", "horas_teoria", "horas_practica", "horas_laboratorio"]
+        fields = ["codigo", "nombre", "creditos", "horas_teoria", "horas_practica", "horas_laboratorio", "activo"]
         labels = {
             "codigo": "Código",
             "creditos": "Créditos",
             "horas_teoria": "Horas de teoría",
             "horas_practica": "Horas de práctica",
+            "horas_laboratorio": "Horas de laboratorio",
         }
 
-    def clean(self):
-        datos = super().clean()
-        campos_horas = ("horas_teoria", "horas_practica", "horas_laboratorio")
-        if all(campo in datos for campo in campos_horas) and not any(datos[campo] for campo in campos_horas):
-            raise forms.ValidationError("La suma de horas de teoría, práctica y laboratorio debe ser mayor a 0.")
-        return datos
+    def clean_activo(self):
+        activo = self.cleaned_data["activo"]
+        return activo == "True" if activo else self.instance.activo
+
+
+class PlanEstudioCursoForm(forms.ModelForm):
+    class Meta:
+        model = PlanEstudioCurso
+        fields = ["curso", "nivel", "obligatorio"]
 
 
 PlanesDelCursoFormSet = inlineformset_factory(

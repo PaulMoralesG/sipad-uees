@@ -21,6 +21,9 @@ urlpatterns = [
     # HU04 - Planes de Estudio y Cursos
     path("oferta/", views.oferta_index, name="oferta_index"),
     path("oferta/planes/nuevo/", views.plan_crear, name="plan_crear"),
+    path("oferta/planes/<int:pk>/", views.plan_detalle, name="plan_detail"),
+    path("oferta/planes/<int:plan_pk>/desvincular/<int:detalle_pk>/", views.plan_desvincular_curso,
+         name="plan_desvincular_curso"),
     path("oferta/planes/<int:pk>/editar/", views.plan_editar, name="plan_editar"),
     path("oferta/planes/<int:pk>/eliminar/", views.plan_eliminar, name="plan_eliminar"),
     path("oferta/cursos/nuevo/", views.curso_crear, name="curso_crear"),
