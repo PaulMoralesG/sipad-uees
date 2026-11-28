@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -18,3 +20,14 @@ class PeriodoHU05Tests(CatalogoBase, TestCase):
         )
         self.assertContains(respuesta, "anterior a la fecha de fin")
         self.assertFalse(models.PeriodoAcademico.objects.filter(codigo="2027-2").exists())
+
+    def test_editar_muestra_las_fechas_guardadas_en_los_campos_nativos(self):
+        periodo = models.PeriodoAcademico.objects.create(
+            codigo="2027-2",
+            fecha_inicio=date(2027, 4, 5),
+            fecha_fin=date(2027, 8, 20),
+            fecha_limite_disponibilidad=date(2027, 3, 22),
+        )
+        respuesta = self.client.get(reverse("academico:periodo_editar", args=[periodo.pk]))
+        for fecha in ("2027-04-05", "2027-08-20", "2027-03-22"):
+            self.assertContains(respuesta, f'value="{fecha}"')
