@@ -6,9 +6,9 @@
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
-    <div class="fila-acciones">
-      <button class="boton" type="submit">Guardar</button>
-      <a href="{{ cancelar_url }}">Cancelar</a>
+    <div class="d-flex justify-content-between gap-2">
+      <a class="btn btn-outline-secondary" href="{{ cancelar_url }}">Cancelar</a>
+      <button class="btn btn-primary" type="submit">Guardar</button>
     </div>
   </form>
 </div>
