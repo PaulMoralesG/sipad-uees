@@ -26,11 +26,22 @@ document.addEventListener("DOMContentLoaded", function () {
     flotante.hidden = false;
     nuevo.classList.add("d-none", "d-lg-inline-block");
   }
-  // Cierra el menú móvil al elegir una opción.
-  document.querySelectorAll(".app-menu a").forEach(function (a) {
-    a.addEventListener("click", function () {
-      var t = document.getElementById("menu-toggle");
-      if (t) { t.checked = false; }
-    });
+  var botonMenu = document.getElementById("menu-toggle");
+  var menu = document.getElementById("menu-principal");
+  if (!botonMenu || !menu) { return; }
+
+  function mostrarMenu(abierto) {
+    menu.classList.toggle("abierto", abierto);
+    botonMenu.setAttribute("aria-expanded", String(abierto));
+  }
+
+  botonMenu.addEventListener("click", function () {
+    mostrarMenu(botonMenu.getAttribute("aria-expanded") !== "true");
+  });
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && botonMenu.getAttribute("aria-expanded") === "true" && botonMenu.getClientRects().length) {
+      mostrarMenu(false);
+      botonMenu.focus();
+    }
   });
 });

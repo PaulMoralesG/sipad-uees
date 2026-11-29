@@ -31,8 +31,8 @@ body { background: var(--blanco); color: var(--texto); }
 .app-cabecera form { margin: 0; }
 .app-cabecera .salir { background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 4px; padding: 4px 10px; font-size: .85rem; }
 .app-cabecera .salir:hover { background: rgba(255,255,255,.15); }
-.boton-menu { display: none; cursor: pointer; font-size: 1.6rem; line-height: 1; color: #fff; user-select: none; }
-#menu-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.boton-menu { display: none; background: none; border: 0; padding: 6px; cursor: pointer; font-size: 1.6rem; line-height: 1; color: #fff; }
+.boton-menu:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .app-menu {
   position: fixed; top: var(--alto-cabecera); bottom: 0; left: 0; width: var(--ancho-menu);
@@ -92,6 +92,7 @@ body { background: var(--blanco); color: var(--texto); }
 .card-header { background: #fff; font-weight: 700; }
 
 /* Tablas */
+.tabla-desplazable { max-width: 100%; overflow-x: auto; }
 .tabla-desplazable:focus-visible { outline: 2px solid var(--vino); outline-offset: 2px; }
 .table thead th { background: #e9e9e9; color: var(--texto); font-weight: 700; border-bottom: 2px solid #bbb; }
 .table-hover > tbody > tr:hover > * { background: #f7eef1; }
@@ -118,22 +119,21 @@ body { background: var(--blanco); color: var(--texto); }
 /* Móvil: menú hamburguesa, tablas como tarjetas y botón + flotante */
 @media (max-width: 991.98px) {
   .boton-menu { display: block; }
-  .app-menu { transform: translateX(-100%); transition: transform .2s ease; }
-  #menu-toggle:checked ~ .app-menu { transform: none; box-shadow: 2px 0 8px rgba(0,0,0,.2); }
+  .app-menu { display: none; }
+  .app-menu.abierto { display: block; box-shadow: 2px 0 8px rgba(0,0,0,.2); }
   .app-contenido { margin-left: 0; padding: calc(var(--alto-cabecera) + 16px) 14px 90px; }
   .app-cabecera .usuario span.nombre { display: none; }
   .nav-tabs { display: flex; width: 100%; }
   .nav-tabs .nav-item { flex: 1; text-align: center; }
   .nav-tabs .nav-link { padding: 8px 4px; }
-  .table-responsive { overflow: visible; }
   table.tabla-tarjetas, table.tabla-tarjetas tbody, table.tabla-tarjetas tr, table.tabla-tarjetas td { display: block; width: 100%; }
   table.tabla-tarjetas thead { display: none; }
   table.tabla-tarjetas tr { background: #fff; border: 1px solid #d5d5d5; border-radius: 8px; margin-bottom: 12px; padding: 10px 12px; }
-  table.tabla-tarjetas td { border: 0; padding: 3px 0; text-align: left !important; }
+  table.tabla-tarjetas td { border: 0; padding: 3px 0; text-align: left !important; overflow-wrap: anywhere; }
   table.tabla-tarjetas td[data-label]:not([data-label=""])::before { content: attr(data-label) ": "; font-weight: 700; color: #555; }
   table.tabla-tarjetas td:first-child { font-weight: 700; font-size: 1.05rem; }
   table.tabla-tarjetas td:first-child::before { content: ""; }
   table.tabla-tarjetas td.acciones, table.tabla-tarjetas td:last-child:has(form, a.btn) { padding-top: 8px; }
-  .boton-flotante { display: flex; position: fixed; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; background: var(--vino); color: #fff; align-items: center; justify-content: center; font-size: 2rem; text-decoration: none; box-shadow: 0 3px 8px rgba(0,0,0,.35); z-index: 1010; }
+  .boton-flotante:not([hidden]) { display: flex; position: fixed; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; background: var(--vino); color: #fff; align-items: center; justify-content: center; font-size: 2rem; text-decoration: none; box-shadow: 0 3px 8px rgba(0,0,0,.35); z-index: 1010; }
   .boton-flotante:hover { color: #fff; background: var(--vino-oscuro); }
 }
