@@ -173,6 +173,22 @@ class DemandaAcademicaHU09Tests(TestCase):
         self.assertEqual(list(demanda.paralelos.values_list("codigo", flat=True)), ["P01", "P02"])
         self.assertEqual(list(demanda.paralelos.values_list("cupo", flat=True)), [28, 28])
 
+    def test_editar_sin_cambiar_cupo_conserva_los_cupos_de_paralelos_consolidados(self):
+        datos = self.datos_demanda(num_paralelos=2, cupo=20)
+        self.client.post(reverse("demanda:demanda_crear"), datos)
+        demanda = Demanda.objects.get()
+        demanda.paralelos.filter(codigo="P02").update(cupo=30)
+
+        editar = reverse("demanda:demanda_editar", args=[demanda.pk])
+        respuesta = self.client.post(editar, datos)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(list(demanda.paralelos.values_list("cupo", flat=True)), [20, 30])
+        self.assertContains(self.client.get(reverse("demanda:index")), "50 cupos")
+
+        datos["cupo"] = 25
+        self.assertEqual(self.client.post(editar, datos).status_code, 302)
+        self.assertEqual(list(demanda.paralelos.values_list("cupo", flat=True)), [25, 25])
+
     def test_bloquea_eliminacion_si_paralelo_tiene_horario_asignado(self):
         """Impide eliminar demanda si alguno de sus paralelos ya tiene bloque en Horario."""
         demanda = registrar_demanda_con_paralelos(

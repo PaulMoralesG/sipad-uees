@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("demanda", "0001_initial"),
+        ("demanda", "0002_consolidar_demanda"),
     ]
 
     operations = [

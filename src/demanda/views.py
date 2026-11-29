@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -73,13 +73,11 @@ def demanda_index(request):
             | Q(carrera__nombre__icontains=q)
         )
 
-    totales = demandas_qs.aggregate(
-        total_paralelos=Sum("num_paralelos"),
-    )
-    total_cupos = sum(d.num_paralelos * d.cupo for d in demandas_qs)
+    demandas = list(demandas_qs)
+    paralelos = [paralelo for demanda in demandas for paralelo in demanda.paralelos.all()]
 
     context = {
-        "demandas": demandas_qs,
+        "demandas": demandas,
         "periodos": periodos,
         "carreras": Carrera.objects.order_by("nombre"),
         "jornadas": Jornada.objects.order_by("hora_inicio"),
@@ -89,8 +87,8 @@ def demanda_index(request):
         "jornada_id": jornada_id,
         "campus_id": campus_id,
         "q": q,
-        "total_paralelos": totales["total_paralelos"] or 0,
-        "total_cupos": total_cupos,
+        "total_paralelos": len(paralelos),
+        "total_cupos": sum(paralelo.cupo for paralelo in paralelos),
     }
     return render(request, "demanda/index.html", context)
 
