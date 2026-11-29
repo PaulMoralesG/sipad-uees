@@ -33,3 +33,23 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
         datos["campus"] = self.campus_b.pk
         self.assertEqual(self.client.post(reverse("academico:recurso_crear"), datos).status_code, 302)
         self.assertEqual(models.Recurso.objects.count(), 2)
+
+    def test_registrar_abre_una_ventana_sobre_la_lista(self):
+        self.crear(self.campus_a, "A-101")
+        respuesta = self.client.get(reverse("academico:recurso_crear"))
+        self.assertContains(respuesta, '<dialog id="modal-recurso"')
+        self.assertContains(respuesta, "Registrar recurso")
+        self.assertContains(respuesta, "Selecciona...")
+        self.assertContains(respuesta, "A-101")
+        ventana = respuesta.content.decode().split("<dialog", 1)[1]
+        self.assertLess(ventana.index('name="codigo"'), ventana.index('name="campus"'))
+
+    def test_editar_precarga_los_datos_en_la_ventana(self):
+        recurso = self.crear(self.campus_a, "A-101")
+        respuesta = self.client.get(reverse("academico:recurso_editar", args=[recurso.pk]))
+        self.assertContains(respuesta, "Editar recurso A-101")
+        self.assertContains(respuesta, 'value="A-101"')
+        self.assertContains(respuesta, f'data-cerrar="{reverse("academico:recurso_lista")}"')
+
+    def test_la_lista_sola_no_abre_la_ventana(self):
+        self.assertNotContains(self.client.get(reverse("academico:recurso_lista")), "<dialog")
