@@ -17,12 +17,25 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
         respuesta = self.client.get(url)
         for columna in ("Código", "Campus", "Capacidad", "Tipos de uso"):
             self.assertContains(respuesta, f"<th>{columna}</th>", html=True)
+        self.assertContains(respuesta, 'role="region" aria-label="Tabla de aulas y laboratorios" tabindex="0"')
+        self.assertContains(respuesta, 'for="filtro-campus"')
+        self.assertContains(respuesta, ">Filtrar</button>")
         por_campus = self.client.get(url, {"campus": self.campus_b.pk})
         self.assertContains(por_campus, "L-201")
         self.assertNotContains(por_campus, "A-101")
-        por_codigo = self.client.get(url, {"q": "a-1"})
+        por_codigo = self.client.get(url, {"campus": self.campus_a.pk, "q": "a-1"})
         self.assertContains(por_codigo, "A-101")
         self.assertNotContains(por_codigo, "L-201")
+
+    def test_tipos_de_uso_tienen_nombre_de_grupo_y_error_asociado(self):
+        respuesta = self.client.post(
+            reverse("academico:recurso_crear"),
+            {"campus": self.campus_a.pk, "codigo": "SIN-TIPOS", "capacidad": 20},
+        )
+        self.assertContains(respuesta, '<fieldset aria-describedby="id_tipos_uso_error">')
+        self.assertContains(respuesta, '<legend class="form-label fs-6">Tipos de uso (puedes elegir varios) *</legend>')
+        self.assertContains(respuesta, 'id="id_tipos_uso_error"')
+        self.assertFalse(models.Recurso.objects.filter(codigo="SIN-TIPOS").exists())
 
     def test_codigo_repetido_en_el_mismo_campus(self):
         self.crear(self.campus_a, "A-101")
@@ -53,3 +66,25 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
 
     def test_la_lista_sola_no_abre_la_ventana(self):
         self.assertNotContains(self.client.get(reverse("academico:recurso_lista")), "<dialog")
+
+    def test_ventana_conserva_los_filtros_al_cerrar_y_guardar(self):
+        recurso = self.crear(self.campus_a, "A-101")
+        self.crear(self.campus_b, "L-201")
+        sufijo = f"?q=A-101&campus={self.campus_a.pk}"
+        base = reverse("academico:recurso_lista")
+        crear = reverse("academico:recurso_crear")
+        editar = reverse("academico:recurso_editar", args=[recurso.pk])
+        lista = self.client.get(base + sufijo)
+        for ruta in (crear, editar):
+            self.assertContains(lista, (ruta + sufijo).replace("&", "&amp;"))
+
+        ventana = self.client.get(editar + sufijo)
+        self.assertContains(ventana, f'data-cerrar="{base}{sufijo.replace("&", "&amp;")}"')
+        self.assertNotContains(ventana, "L-201")
+
+        datos = {"codigo": recurso.codigo, "campus": self.campus_a.pk, "capacidad": 24,
+                 "tipos_uso": [models.TipoUso.objects.get(nombre="Teoría").pk]}
+        respuesta = self.client.post(editar + sufijo, datos)
+        self.assertRedirects(respuesta, base + sufijo)
+        recurso.refresh_from_db()
+        self.assertEqual(recurso.capacidad, 24)

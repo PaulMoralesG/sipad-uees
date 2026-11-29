@@ -4,6 +4,7 @@ from django.db import transaction
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from auditoria.services import registrar_auditoria
@@ -16,15 +17,14 @@ PLANTILLA_RECURSOS = "academico/recursos/lista.html"
 
 
 def _formulario(request, titulo, form, destino, entidad, detalle, accion, plantilla="academico/crud_form.html"):
+    contexto = _contexto_lista(request) if plantilla == PLANTILLA_RECURSOS else {}
+    cancelar_url = reverse(destino) + contexto.get("sufijo_filtros", "")
     if request.method == "POST" and form.is_valid():
         objeto = form.save()
         registrar_auditoria(request.user, entidad, objeto.pk, accion, detalle(objeto))
         messages.success(request, "Registro guardado.")
-        return redirect(destino)
-    contexto = {"form": form, "titulo": titulo, "cancelar_url": reverse(destino)}
-    if plantilla == PLANTILLA_RECURSOS:
-        # El formulario se muestra en una ventana sobre la lista (HU08).
-        contexto.update(_contexto_lista(request))
+        return redirect(cancelar_url)
+    contexto.update(form=form, titulo=titulo, cancelar_url=cancelar_url)
     return render(request, plantilla, contexto)
 
 
@@ -36,11 +36,13 @@ def _contexto_lista(request):
         recursos = recursos.filter(codigo__icontains=q)
     if campus_id.isdecimal():
         recursos = recursos.filter(campus_id=campus_id)
+    filtros = urlencode({clave: valor for clave, valor in {"q": q, "campus": campus_id}.items() if valor})
     return {
         "recursos": recursos,
         "campus_list": Campus.objects.order_by("nombre"),
         "q": q,
         "campus_id": campus_id,
+        "sufijo_filtros": f"?{filtros}" if filtros else "",
     }
 
 
