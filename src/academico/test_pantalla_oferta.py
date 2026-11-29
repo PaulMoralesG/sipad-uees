@@ -14,8 +14,8 @@ class PantallaOfertaTests(TestCase):
         cls.user.groups.add(Group.objects.get(name="Coordinador académico"))
         institucion = models.Institucion.objects.create(nombre="UEES")
         facultad = models.Facultad.objects.create(institucion=institucion, codigo="FING", nombre="Ingeniería")
-        carrera = models.Carrera.objects.create(facultad=facultad, codigo="ISW", nombre="Software")
-        cls.plan = models.PlanEstudio.objects.create(carrera=carrera, codigo="P01", anio_vigencia=2026)
+        cls.carrera = models.Carrera.objects.create(facultad=facultad, codigo="ISW", nombre="Software")
+        cls.plan = models.PlanEstudio.objects.create(carrera=cls.carrera, codigo="P01", anio_vigencia=2026)
         cls.curso = models.Curso.objects.create(codigo="BD101", nombre="Bases de Datos", creditos=4, horas_teoria=2)
         cls.vinculo = models.PlanEstudioCurso.objects.create(plan=cls.plan, curso=cls.curso, nivel=1)
 
@@ -44,8 +44,23 @@ class PantallaOfertaTests(TestCase):
         self.assertContains(cursos, '<label for="filtro-carrera" class="mb-0 text-nowrap">Carrera:</label>', html=True)
         self.assertContains(cursos, '<label for="filtro-plan" class="mb-0 text-nowrap">Plan de estudio:</label>', html=True)
         self.assertContains(cursos, 'role="region" aria-label="Tabla de cursos" tabindex="0"')
+        self.assertContains(cursos, '<button type="submit" class="btn btn-outline-secondary">Filtrar</button>', html=True)
         planes = self.client.get(reverse("academico:oferta_index"), {"tab": "planes"})
         self.assertContains(planes, 'role="region" aria-label="Tabla de planes de estudio" tabindex="0"')
+        detalle = self.client.get(reverse("academico:plan_detail", args=[self.plan.pk]))
+        self.assertContains(detalle, 'role="region" aria-label="Cursos asociados al plan" tabindex="0"')
+
+    def test_quitar_conserva_el_curso_y_sus_otros_planes(self):
+        otro_plan = models.PlanEstudio.objects.create(carrera=self.carrera, codigo="P02", anio_vigencia=2027)
+        models.PlanEstudioCurso.objects.create(plan=otro_plan, curso=self.curso, nivel=4)
+        respuesta = self.lista(carrera=self.carrera.pk, plan=self.plan.pk, q=self.curso.codigo)
+        self.assertContains(respuesta, "P01 (ISW) · Nivel 1")
+        self.assertContains(respuesta, "P02 (ISW) · Nivel 4")
+
+        quitar = reverse("academico:plan_desvincular_curso", args=[self.plan.pk, self.vinculo.pk])
+        self.assertRedirects(self.client.post(quitar), reverse("academico:plan_detail", args=[self.plan.pk]))
+        self.assertEqual(self.curso.planes.get(), otro_plan)
+        self.assertNotContains(self.lista(plan=self.plan.pk), self.curso.nombre)
 
     def test_formulario_agrupa_las_horas(self):
         respuesta = self.client.get(reverse("academico:curso_crear"))

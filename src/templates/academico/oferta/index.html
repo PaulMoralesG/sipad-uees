@@ -53,6 +53,9 @@
     <div class="col-12 col-md-4">
       <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar" placeholder="{% if tab == 'cursos' %}Buscar curso...{% else %}Buscar plan...{% endif %}">
     </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-outline-secondary">Filtrar</button>
+    </div>
   </form>
 
   {% if tab == 'planes' %}
@@ -108,6 +111,7 @@
           <tr>
             <th>Código</th>
             <th>Curso</th>
+            <th>Planes y niveles</th>
             <th>Teoría</th>
             <th>Práctica</th>
             <th>Laboratorio</th>
@@ -122,6 +126,13 @@
             <td>
               {{ item.nombre }}
               {% if not item.activo %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
+            </td>
+            <td>
+              {% for vinculo in item.planestudiocurso_set.all %}
+                <div>{{ vinculo.plan.codigo }} ({{ vinculo.plan.carrera.codigo }}) · Nivel {{ vinculo.nivel }}</div>
+              {% empty %}
+                <span>Sin plan</span>
+              {% endfor %}
             </td>
             <td>{{ item.horas_teoria }}</td>
             <td>{{ item.horas_practica }}</td>
@@ -147,7 +158,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="7" class="text-center text-muted py-4">No hay cursos registrados para los filtros seleccionados.</td></tr>
+          <tr><td colspan="8" class="text-center text-muted py-4">No hay cursos registrados para los filtros seleccionados.</td></tr>
           {% endfor %}
         </tbody>
       </table>
