@@ -39,6 +39,14 @@ class PantallaOfertaTests(TestCase):
             self.lista(plan=self.plan.pk), reverse("academico:curso_eliminar", args=[self.curso.pk])
         )
 
+    def test_filtros_con_etiqueta_visible_y_tablas_accesibles(self):
+        cursos = self.lista()
+        self.assertContains(cursos, '<label for="filtro-carrera" class="mb-0 text-nowrap">Carrera:</label>', html=True)
+        self.assertContains(cursos, '<label for="filtro-plan" class="mb-0 text-nowrap">Plan de estudio:</label>', html=True)
+        self.assertContains(cursos, 'role="region" aria-label="Tabla de cursos" tabindex="0"')
+        planes = self.client.get(reverse("academico:oferta_index"), {"tab": "planes"})
+        self.assertContains(planes, 'role="region" aria-label="Tabla de planes de estudio" tabindex="0"')
+
     def test_formulario_agrupa_las_horas(self):
         respuesta = self.client.get(reverse("academico:curso_crear"))
         self.assertContains(respuesta, "Horas semanales")

@@ -30,8 +30,8 @@
 
   <form method="get" class="row g-2 align-items-center mb-3">
     <input type="hidden" name="tab" value="{{ tab }}">
-    <div class="col-12 col-md-auto">
-      <label for="filtro-carrera" class="visually-hidden">Carrera</label>
+    <div class="col-12 col-md-auto d-flex align-items-center gap-2">
+      <label for="filtro-carrera" class="mb-0 text-nowrap">Carrera:</label>
       <select id="filtro-carrera" name="carrera" class="form-select" onchange="if (this.form.plan) { this.form.plan.value = ''; } this.form.submit()">
         <option value="">Todas las carreras</option>
         {% for c in carreras %}
@@ -56,7 +56,7 @@
   </form>
 
   {% if tab == 'planes' %}
-    <div class="table-responsive">
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de planes de estudio" tabindex="0">
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
@@ -102,7 +102,7 @@
     </div>
 
   {% else %}
-    <div class="table-responsive">
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de cursos" tabindex="0">
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
