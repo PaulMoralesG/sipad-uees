@@ -20,6 +20,15 @@ class PantallaUsuariosTests(TestCase):
         self.assertContains(respuesta, "return confirm(", count=1)
         self.assertNotContains(respuesta, reverse("usuario_desactivar", args=[self.admin.pk]))
 
+    def test_asigna_roles_desde_la_lista(self):
+        url = reverse("asignar_roles", args=[self.otro.pk])
+        self.assertContains(self.client.get(reverse("usuarios")), f'href="{url}"')
+        docente = Group.objects.get(name="Docente")
+        respuesta = self.client.post(url, {"grupos": [docente.pk]}, follow=True)
+        self.assertContains(respuesta, "actualizados")
+        self.assertContains(respuesta, 'class="migas"')
+        self.assertEqual(list(self.otro.groups.all()), [docente])
+
     def test_edicion_explica_la_contrasena(self):
         respuesta = self.client.get(reverse("usuario_editar", args=[self.otro.pk]))
         self.assertContains(respuesta, "Déjala en blanco")
