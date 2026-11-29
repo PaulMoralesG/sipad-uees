@@ -20,6 +20,7 @@ class PantallaPropuestaTests(TestCase):
         self.assertContains(respuesta, 'class="migas"')
         self.assertContains(respuesta, "Generar propuesta")
         self.assertContains(respuesta, "Todavía no hay versiones de horario.")
+        self.assertNotContains(respuesta, "Estado: Borrador")
 
     def test_sin_demanda_avisa_y_muestra_porcentaje(self):
         institucion = Institucion.objects.create(nombre="UEES")
@@ -31,6 +32,10 @@ class PantallaPropuestaTests(TestCase):
         respuesta = self.client.post(reverse("horarios:generar"), {"periodo": periodo.pk, "carrera": carrera.pk})
         self.assertContains(respuesta, "No hay paralelos demandados")
         self.assertContains(respuesta, 'role="progressbar"')
+        self.assertContains(respuesta, "Estado: Borrador")
+        html = respuesta.content.decode()
+        self.assertLess(html.index("</h1>"), html.index("Estado: Borrador"))
+        self.assertLess(html.index("Estado: Borrador"), html.index("<form method=\"post\" class=\"row"))
 
     def test_menu_muestra_horarios(self):
         etiquetas = [o["etiqueta"] for o in self.client.get(reverse("inicio")).context["menu_opciones"]]
