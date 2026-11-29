@@ -13,8 +13,8 @@
     {% if form.non_field_errors %}<div class="login-alert" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
     <div class="login-field">
       <label for="id_email">Correo institucional <span aria-hidden="true">*</span></label>
-      <input type="email" name="email" id="id_email" value="{{ form.email.value|default_if_none:'' }}" placeholder="nombre.apellido@uees.edu.ec" autocomplete="email" inputmode="email" required>
-      {% if form.email.errors %}<div class="field-error" role="alert">{{ form.email.errors|join:" " }}</div>{% endif %}
+      {{ form.email }}
+      {% if form.email.errors %}<div class="field-error" id="{{ form.email.auto_id }}_error" role="alert">{{ form.email.errors|join:" " }}</div>{% endif %}
     </div>
     <div class="auth-actions">
       <a class="auth-cancel" href="{% url 'login' %}">Cancelar</a>

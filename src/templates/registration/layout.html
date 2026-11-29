@@ -1,10 +1,12 @@
-{% extends "base.html" %}
-{% load static %}
-
-{% block head_extra %}<link rel="stylesheet" href="{% static 'css/login.css' %}">{% endblock %}
-{% block body_class %}login-body{% endblock %}
-
-{% block site_header %}
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SIPAD{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body class="login-body">
   <header class="login-header">
     <a class="login-brand" href="{% url 'login' %}" aria-label="SIPAD, inicio de sesión">
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -14,4 +16,11 @@
       <span>SIPAD</span>
     </a>
   </header>
-{% endblock %}
+  <main>
+    {% for message in messages %}
+      <p class="{{ message.tags }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

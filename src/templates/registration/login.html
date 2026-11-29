@@ -18,31 +18,15 @@
       </div>
     {% endif %}
 
-    <form class="login-form" method="post" novalidate>
+    <form class="login-form" method="post">
       {% csrf_token %}
       <div class="login-field">
         <label for="id_username">Usuario institucional <span aria-hidden="true">*</span></label>
-        <input
-          type="email"
-          name="username"
-          id="id_username"
-          value="{{ form.username.value|default_if_none:'' }}"
-          placeholder="nombre.apellido@uees.edu.ec"
-          autocomplete="username"
-          inputmode="email"
-          required
-          autofocus
-        >
+        {{ form.username }}
       </div>
       <div class="login-field">
         <label for="id_password">Contraseña <span aria-hidden="true">*</span></label>
-        <input
-          type="password"
-          name="password"
-          id="id_password"
-          autocomplete="current-password"
-          required
-        >
+        {{ form.password }}
       </div>
       <button class="login-submit" type="submit">Ingresar</button>
     </form>

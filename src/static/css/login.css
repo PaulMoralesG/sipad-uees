@@ -1,6 +1,14 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 .login-body {
+  --marron: #791632;
   min-height: 100vh;
+  margin: 0;
   background: #f4f4f4;
+  color: #222;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
 .login-body main {
@@ -11,9 +19,11 @@
 }
 
 .login-header {
+  display: flex;
+  align-items: center;
   min-height: 104px;
-  justify-content: flex-start;
   padding: 20px max(32px, calc((100vw - 1440px) / 2));
+  background: var(--marron);
   box-shadow: 0 2px 5px rgb(0 0 0 / 12%);
 }
 
@@ -135,6 +145,10 @@
   outline: 3px solid rgb(121 22 50 / 24%);
   outline-offset: 1px;
   border-color: var(--marron);
+}
+
+.login-field input[aria-invalid="true"] {
+  border-color: #c62828;
 }
 
 .login-submit {

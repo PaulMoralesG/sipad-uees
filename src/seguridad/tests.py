@@ -15,6 +15,7 @@ class SeguridadTests(TestCase):
 
     def test_login_correcto_muestra_inicio(self):
         User.objects.create_user("coordinador", password="Clave.Segura123")
-        self.assertTrue(self.client.login(username="coordinador", password="Clave.Segura123"))
-        r = self.client.get(reverse("inicio"))
+        login = reverse("login")
+        self.assertContains(self.client.get(login), 'type="text" name="username"')
+        r = self.client.post(login, {"username": "coordinador", "password": "Clave.Segura123"}, follow=True)
         self.assertContains(r, "Datos académicos")
