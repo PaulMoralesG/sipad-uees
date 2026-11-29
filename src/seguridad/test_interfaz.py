@@ -50,6 +50,14 @@ class PlantillaBaseTests(TestCase):
         respuesta = self.client.get(reverse("inicio"))
         self.assertContains(respuesta, "Usuarios y roles")
 
+    def test_menu_del_docente_oculta_opciones_sin_permiso(self):
+        docente = User.objects.create_user("docente1")
+        docente.groups.add(Group.objects.get(name="Docente"))
+        self.client.force_login(docente)
+        respuesta = self.client.get(reverse("inicio"))
+        etiquetas = [opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]]
+        self.assertEqual(etiquetas, ["Inicio", "Disponibilidad"])
+
     def test_tabla_de_facultades_tiene_las_mismas_columnas_que_celdas(self):
         institucion = Institucion.objects.create(nombre="UEES")
         Facultad.objects.create(institucion=institucion, codigo="FING", nombre="Ingeniería")

@@ -5,6 +5,8 @@ exista, así el menú crece solo cuando se integra cada módulo.
 """
 from django.urls import NoReverseMatch, reverse
 
+from seguridad.permisos import ROL_ADMIN, ROLES_CATALOGO, tiene_rol
+
 OPCIONES = [
     ("Inicio", ["inicio"]),
     ("Estructura institucional", ["academico:estructura_index"]),
@@ -19,6 +21,16 @@ OPCIONES = [
     ("Reportes", ["reportes:index"]),
     ("Usuarios y roles", ["usuarios"]),
 ]
+
+# Opciones cuyas pantallas exigen un rol; las demás se muestran a todos.
+ROLES_POR_OPCION = {
+    "Estructura institucional": ROLES_CATALOGO,
+    "Planes y cursos": ROLES_CATALOGO,
+    "Período y jornadas": ROLES_CATALOGO,
+    "Docentes": ROLES_CATALOGO,
+    "Recursos": ROLES_CATALOGO,
+    "Usuarios y roles": (ROL_ADMIN,),
+}
 
 
 def _resolver(nombres):
@@ -36,6 +48,9 @@ def menu_lateral(request):
         return {"menu_opciones": []}
     opciones = []
     for etiqueta, nombres in OPCIONES:
+        roles = ROLES_POR_OPCION.get(etiqueta)
+        if roles and not tiene_rol(request.user, roles):
+            continue
         url = _resolver(nombres)
         if url:
             activa = request.path == url if url == "/" else request.path.startswith(url)

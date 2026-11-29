@@ -20,10 +20,10 @@
       {% for fila in filas %}
         <tr>
           {% for valor in fila.valores %}<td>{{ valor }}</td>{% endfor %}
-          <td class="fila-acciones">
+          <td class="text-nowrap">
             {% if fila.editar_url %}<a class="btn btn-outline-primary btn-sm" href="{{ fila.editar_url }}">Editar</a>{% endif %}
             {% if fila.eliminar_url %}
-              <form method="post" action="{{ fila.eliminar_url }}">
+              <form method="post" action="{{ fila.eliminar_url }}" class="d-inline">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>

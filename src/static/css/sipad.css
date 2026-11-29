@@ -117,8 +117,8 @@ body { background: var(--blanco); color: var(--texto); }
 /* Móvil: menú hamburguesa, tablas como tarjetas y botón + flotante */
 @media (max-width: 991.98px) {
   .boton-menu { display: block; }
-  .app-menu { transform: translateX(-100%); transition: transform .2s ease; box-shadow: 2px 0 8px rgba(0,0,0,.2); }
-  #menu-toggle:checked ~ .app-menu { transform: none; }
+  .app-menu { transform: translateX(-100%); transition: transform .2s ease; }
+  #menu-toggle:checked ~ .app-menu { transform: none; box-shadow: 2px 0 8px rgba(0,0,0,.2); }
   .app-contenido { margin-left: 0; padding: calc(var(--alto-cabecera) + 16px) 14px 90px; }
   .app-cabecera .usuario span.nombre { display: none; }
   .nav-tabs { display: flex; width: 100%; }
