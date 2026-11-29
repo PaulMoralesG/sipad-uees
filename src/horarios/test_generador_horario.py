@@ -4,6 +4,7 @@ from datetime import date, time
 from django.contrib.auth.models import Group, User
 from django.core.management import call_command
 from django.test import TestCase
+from django.urls import reverse
 
 from academico.models import (
     Campus,
@@ -198,6 +199,62 @@ class GeneradorHorarioUnitTests(TestCase):
         self.assertIn("docentes habilitados", causas["ISW999"].lower())
         self.assertIn("capacidad insuficiente", causas["ISW888"].lower())
 
+    def test_respeta_tipos_admitidos_y_conserva_la_causa_en_el_borrador(self):
+        self.curso_prog.horas_laboratorio = 0
+        self.curso_prog.save(update_fields=["horas_laboratorio"])
+        self.curso_prog.tipos_uso_admitidos.add(self.tipo_lab)
+        self.aula_lab.capacidad = 10
+        self.aula_lab.save(update_fields=["capacidad"])
+        demanda = Demanda.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, curso=self.curso_prog,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=25,
+        )
+        Paralelo.objects.create(demanda=demanda, codigo="P01", cupo=25)
+
+        resultado = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_sw)
+        self.assertEqual(resultado.paralelos_asignados, 0)
+        self.assertIn("Capacidad insuficiente", resultado.no_asignados[0].causa)
+        self.assertFalse(resultado.horario.asignaciones.exists())
+
+        self.curso_prog.tipos_uso_admitidos.add(self.tipo_teoria)
+        nueva_version = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_sw)
+        self.assertEqual(nueva_version.paralelos_asignados, 1)
+        self.assertEqual(nueva_version.horario.asignaciones.get().recurso, self.aula_teoria)
+
+        usuario = User.objects.create_user("coord.resultados")
+        usuario.groups.add(Group.objects.get(name="Coordinador académico"))
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("horarios:index"), {"horario_id": resultado.horario.pk})
+        self.assertContains(respuesta, 'aria-label="Tabla de paralelos no asignados"')
+        self.assertContains(respuesta, resultado.no_asignados[0].causa)
+        self.assertContains(respuesta, "0.00%")
+
+    def test_utiliza_un_tipo_admitido_alternativo_si_el_preferido_no_alcanza(self):
+        self.curso_prog.horas_laboratorio = 0
+        self.curso_prog.save(update_fields=["horas_laboratorio"])
+        self.curso_prog.tipos_uso_admitidos.add(self.tipo_teoria, self.tipo_lab)
+        self.aula_teoria.capacidad = 10
+        self.aula_teoria.save(update_fields=["capacidad"])
+        demanda = Demanda.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, curso=self.curso_prog,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=25,
+        )
+        Paralelo.objects.create(demanda=demanda, codigo="P01", cupo=25)
+
+        resultado = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_sw)
+        self.assertEqual(resultado.horario.asignaciones.get().recurso, self.aula_lab)
+
+    def test_consultar_un_horario_anterior_conserva_su_observacion(self):
+        horario = Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, observacion="Resumen previo de la propuesta."
+        )
+        usuario = User.objects.create_user("coord.historial")
+        usuario.groups.add(Group.objects.get(name="Coordinador académico"))
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("horarios:index"), {"horario_id": horario.pk})
+        self.assertContains(respuesta, horario.observacion)
+        self.assertNotContains(respuesta, 'role="progressbar"')
+
     def test_consistencia_choques_contra_aprobados_y_publicados_sipad_54(self):
         """Verifica criterio PO (SIPAD-54): evita choques de docente y aula contra horarios vigentes."""
         # Carrera Ciencia de Datos tiene horario Publicado ocupando a docente_1 el Lunes 07:00-12:00
@@ -304,6 +361,7 @@ class GeneradorHorarioUnitTests(TestCase):
                 "carrera": self.carrera_sw.id,
                 "observacion": "Prueba integración web HU10",
             },
+            follow=True,
         )
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Borrador")

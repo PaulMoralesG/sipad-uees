@@ -5,6 +5,7 @@ exista, así el menú crece solo cuando se integra cada módulo.
 """
 from django.urls import NoReverseMatch, reverse
 
+from disponibilidad.services import obtener_docente_usuario
 from seguridad.permisos import ROL_ADMIN, ROLES_CATALOGO, tiene_rol
 
 OPCIONES = [
@@ -52,6 +53,8 @@ def menu_lateral(request):
     for etiqueta, nombres in OPCIONES:
         roles = ROLES_POR_OPCION.get(etiqueta)
         if roles and not tiene_rol(request.user, roles):
+            continue
+        if etiqueta == "Disponibilidad" and not obtener_docente_usuario(request.user):
             continue
         url = _resolver(nombres)
         if url:

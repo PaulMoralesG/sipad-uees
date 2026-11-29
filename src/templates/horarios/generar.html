@@ -12,7 +12,7 @@
   </div>
   <p class="text-muted">La propuesta se genera en estado <strong>Borrador</strong> y respeta la disponibilidad docente, la capacidad, el tipo de aula y los horarios aprobados o publicados.</p>
 
-  <form method="post" class="row g-2 align-items-start mb-3" novalidate>
+  <form method="post" class="row g-2 align-items-start mb-3" action="{% url 'horarios:generar' %}" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div></div>{% endif %}
     {% for field in form %}
@@ -30,7 +30,7 @@
 
   {% if resultado %}
     <h2 class="h5 mt-4">Resultado de la asignación</h2>
-    <p class="mb-2">{{ resultado.horario }} · Estado {{ resultado.horario.estado }} · Versión {{ resultado.horario.version }}</p>
+    <p class="mb-2">{{ horario }} · Estado {{ horario.estado }} · Versión {{ horario.version }}</p>
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
       <div class="progress flex-grow-1" style="max-width: 460px; height: 22px;" role="progressbar" aria-label="Paralelos asignados" aria-valuenow="{{ resultado.porcentaje_asignacion|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-bar bg-success" style="width: {{ resultado.porcentaje_asignacion|floatformat:'0u' }}%;"></div>

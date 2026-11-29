@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from academico.models import Carrera, Facultad, Institucion, PeriodoAcademico
+from horarios.models import Horario
 
 
 class PantallaPropuestaTests(TestCase):
@@ -29,13 +30,20 @@ class PantallaPropuestaTests(TestCase):
         periodo = PeriodoAcademico.objects.create(
             codigo="2027-1", fecha_inicio=datetime.date(2027, 4, 1), fecha_fin=datetime.date(2027, 8, 1),
         )
-        respuesta = self.client.post(reverse("horarios:generar"), {"periodo": periodo.pk, "carrera": carrera.pk})
+        respuesta = self.client.post(
+            reverse("horarios:generar"), {"periodo": periodo.pk, "carrera": carrera.pk}, follow=True
+        )
+        horario = Horario.objects.get()
+        consulta = f"{reverse('horarios:index')}?horario_id={horario.pk}"
+        self.assertEqual(respuesta.redirect_chain, [(consulta, 302)])
         self.assertContains(respuesta, "No hay paralelos demandados")
         self.assertContains(respuesta, 'role="progressbar"')
         self.assertContains(respuesta, "Estado: Borrador")
         html = respuesta.content.decode()
         self.assertLess(html.index("</h1>"), html.index("Estado: Borrador"))
         self.assertLess(html.index("Estado: Borrador"), html.index("<form method=\"post\" class=\"row"))
+        self.assertContains(self.client.get(consulta), "No hay paralelos demandados")
+        self.assertEqual(Horario.objects.count(), 1)
 
     def test_menu_muestra_horarios(self):
         etiquetas = [o["etiqueta"] for o in self.client.get(reverse("inicio")).context["menu_opciones"]]
