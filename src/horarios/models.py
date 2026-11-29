@@ -28,6 +28,7 @@ class Horario(models.Model):
     version = models.PositiveSmallIntegerField(default=1)
     estado = models.CharField(max_length=20, choices=ESTADOS, default="Borrador")
     observacion = models.TextField(blank=True)
+    resultado_generacion = models.JSONField(null=True, blank=True, editable=False)
 
     class Meta:
         unique_together = ("periodo", "carrera", "version")

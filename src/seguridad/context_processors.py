@@ -32,6 +32,7 @@ ROLES_POR_OPCION = {
     "Docentes": ROLES_CATALOGO,
     "Recursos": ROLES_CATALOGO,
     "Usuarios y roles": (ROL_ADMIN,),
+    "Horarios": (*ROLES_CATALOGO, "Director de carrera"),
 }
 
 
