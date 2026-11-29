@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.forms import BooleanField, CharField, EmailField, Form, PasswordInput
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -79,7 +80,13 @@ class UsuarioForm(Form):
 
 @exige_rol(ROL_ADMIN)
 def usuario_lista(request):
-    return render(request, "seguridad/usuarios_lista.html", {"usuarios": User.objects.order_by("username")})
+    q = request.GET.get("q", "").strip()
+    usuarios = User.objects.prefetch_related("groups").order_by("username")
+    for palabra in q.split():
+        usuarios = usuarios.filter(
+            Q(username__icontains=palabra) | Q(first_name__icontains=palabra) | Q(last_name__icontains=palabra)
+        )
+    return render(request, "seguridad/usuarios_lista.html", {"usuarios": usuarios, "q": q})
 
 
 @exige_rol(ROL_ADMIN)
