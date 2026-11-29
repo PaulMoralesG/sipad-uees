@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Roles de {{ usuario.username }} – SIPAD{% endblock %}
+{% block content %}
+<div class="caja">
+  <h1>Roles de {{ usuario.username }}</h1>
+  <p>Un usuario puede tener más de un rol.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for grupo in grupos %}
+      <label>
+        <input type="checkbox" name="grupos" value="{{ grupo.pk }}" {% if grupo.pk in seleccionados %}checked{% endif %}>
+        {{ grupo.name }}
+      </label><br>
+    {% endfor %}
+    <button class="boton" type="submit">Guardar roles</button>
+  </form>
+</div>
+{% endblock %}
