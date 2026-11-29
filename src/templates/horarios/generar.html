@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Generar Propuesta de Horario - SIPAD{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="mb-3">
+    <h1 class="h4 mb-0">Generación de Propuesta de Horario (HU10 · SIPAD-32)</h1>
+    <small class="text-muted">
+      Genera una propuesta en estado <strong>Borrador</strong> validando disponibilidad docente, capacidad, tipo de aula y choques contra horarios Aprobados/Publicados vigentes.
+    </small>
+  </div>
+
+  <div class="bg-white border rounded p-3 mb-4">
+    <form method="post">
+      {% csrf_token %}
+      {% include "form_fields.html" %}
+      <button type="submit" class="boton">Generar propuesta en Borrador</button>
+    </form>
+  </div>
+
+  {% if resultado %}
+  <div class="bg-white border rounded p-3 mb-4">
+    <h2 class="h5 mb-2">Resultado de la Generación (Criterios 1 y 2)</h2>
+    <p class="mb-2">
+      <strong>Horario creado:</strong> {{ resultado.horario }} ·
+      <strong>Estado:</strong> <code>{{ resultado.horario.estado }}</code> ·
+      <strong>Versión:</strong> v{{ resultado.horario.version }}
+    </p>
+    <p class="mb-3">
+      <strong>Cobertura:</strong> {{ resultado.paralelos_asignados }} de {{ resultado.total_paralelos }} paralelos asignados
+      (<strong>{{ resultado.porcentaje_asignacion|floatformat:2 }}%</strong>) ·
+      <strong>Bloques creados:</strong> {{ resultado.asignaciones_creadas }}
+    </p>
+
+    {% if resultado.no_asignados %}
+      <h3 class="h6 text-danger">Paralelos no asignados y su causa</h3>
+      <table border="1" cellpadding="6" cellspacing="0" width="100%">
+        <thead>
+          <tr>
+            <th>Curso</th>
+            <th>Paralelo</th>
+            <th>Cupo</th>
+            <th>Causa de no asignación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in resultado.no_asignados %}
+          <tr>
+            <td><strong>{{ item.curso_codigo }}</strong> – {{ item.curso_nombre }}</td>
+            <td>{{ item.paralelo_codigo }}</td>
+            <td>{{ item.cupo }}</td>
+            <td>{{ item.causa }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p><strong>Todos los paralelos demandados fueron asignados sin conflictos.</strong></p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if horario %}
+  <div class="bg-white border rounded p-3 mb-4">
+    <h2 class="h5 mb-2">Detalle de Asignaciones · {{ horario }}</h2>
+    {% if horario.observacion %}
+      <p><small>{{ horario.observacion }}</small></p>
+    {% endif %}
+    <table border="1" cellpadding="6" cellspacing="0" width="100%">
+      <thead>
+        <tr>
+          <th>Día</th>
+          <th>Horario</th>
+          <th>Curso</th>
+          <th>Paralelo</th>
+          <th>Docente</th>
+          <th>Aula / Recurso</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for asig in asignaciones %}
+        <tr>
+          <td>{{ asig.get_dia_semana_display }}</td>
+          <td>{{ asig.hora_inicio|time:"H:i" }} – {{ asig.hora_fin|time:"H:i" }}</td>
+          <td>{{ asig.paralelo.demanda.curso.codigo }} – {{ asig.paralelo.demanda.curso.nombre }}</td>
+          <td>{{ asig.paralelo.codigo }}</td>
+          <td>{{ asig.docente.nombres }}</td>
+          <td>{{ asig.recurso.codigo }} (Cap. {{ asig.recurso.capacidad }})</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">Este horario no tiene bloques asignados.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="bg-white border rounded p-3">
+    <h2 class="h5 mb-2">Versiones de Horario Recientes</h2>
+    <table border="1" cellpadding="6" cellspacing="0" width="100%">
+      <thead>
+        <tr>
+          <th>Período</th>
+          <th>Carrera</th>
+          <th>Versión</th>
+          <th>Estado</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in versiones_recientes %}
+        <tr>
+          <td>{{ h.periodo.codigo }}</td>
+          <td>{{ h.carrera.nombre }}</td>
+          <td>v{{ h.version }}</td>
+          <td>{{ h.estado }}</td>
+          <td><a href="?horario_id={{ h.pk }}">Ver detalle</a></td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5">No hay versiones de horario generadas todavía.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
