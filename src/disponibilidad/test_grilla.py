@@ -1,0 +1,103 @@
+"""Grilla semanal de disponibilidad (SIPAD-94)."""
+from datetime import time, timedelta
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from academico.models import Departamento, Docente, Facultad, Institucion, PeriodoAcademico
+from auditoria.models import Auditoria
+
+from .models import DisponibilidadDocente
+
+
+class GrillaDisponibilidadTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = get_user_model().objects.create_user(username="docente_grilla", email="grilla@uees.edu.ec")
+        cls.user.groups.add(Group.objects.get(name="Docente"))
+        institucion = Institucion.objects.create(nombre="UEES")
+        facultad = Facultad.objects.create(institucion=institucion, codigo="FING", nombre="Ingeniería")
+        departamento = Departamento.objects.create(facultad=facultad, nombre="Computación")
+        cls.docente = Docente.objects.create(
+            departamento=departamento, cedula="0000000009", nombres="Docente Grilla",
+            email="grilla@uees.edu.ec", tipo_contrato="Tiempo completo", carga_maxima=6,
+        )
+        hoy = timezone.localdate()
+        cls.abierto = PeriodoAcademico.objects.create(
+            codigo="2027-1", fecha_inicio=hoy + timedelta(days=15), fecha_fin=hoy + timedelta(days=120),
+            fecha_limite_disponibilidad=hoy,
+        )
+        cls.vencido = PeriodoAcademico.objects.create(
+            codigo="2027-2", fecha_inicio=hoy + timedelta(days=30), fecha_fin=hoy + timedelta(days=160),
+            fecha_limite_disponibilidad=hoy - timedelta(days=1),
+        )
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def guardar(self, *celdas, periodo=None):
+        return self.client.post(
+            reverse("disponibilidad:index"),
+            {"periodo": (periodo or self.abierto).pk, "celda": list(celdas)},
+            follow=True,
+        )
+
+    def franjas(self):
+        return list(
+            DisponibilidadDocente.objects.order_by("dia_semana", "hora_inicio")
+            .values_list("dia_semana", "hora_inicio", "hora_fin")
+        )
+
+    def crear(self, dia, inicio, fin, periodo=None):
+        return DisponibilidadDocente.objects.create(
+            docente=self.docente, periodo=periodo or self.abierto, dia_semana=dia,
+            hora_inicio=inicio, hora_fin=fin,
+        )
+
+    def test_muestra_grilla_y_carga_maxima(self):
+        respuesta = self.client.get(reverse("disponibilidad:index"), {"periodo": self.abierto.pk})
+        self.assertContains(respuesta, 'name="celda"', count=42)
+        self.assertContains(respuesta, "6 horas")
+        self.assertContains(respuesta, "07:00 - 09:00")
+
+    def test_guarda_y_desmarca_con_auditoria(self):
+        self.assertContains(self.guardar("1-0", "2-1"), "Disponibilidad guardada correctamente")
+        self.assertEqual(self.franjas(), [(1, time(7), time(9)), (2, time(9), time(11))])
+        self.guardar("2-1")
+        self.assertEqual(self.franjas(), [(2, time(9), time(11))])
+        self.assertEqual(Auditoria.objects.filter(entidad="disponibilidad_docente").count(), 2)
+
+    def test_no_guarda_si_supera_la_carga_maxima(self):
+        self.guardar("1-0")
+        respuesta = self.guardar("1-0", "1-1", "1-2", "1-3")
+        self.assertContains(respuesta, "Superaste tu carga máxima semanal de 6 horas")
+        self.assertEqual(self.franjas(), [(1, time(7), time(9))])
+
+    def test_bloquea_el_periodo_vencido(self):
+        self.crear(1, time(7), time(9), periodo=self.vencido)
+        respuesta = self.guardar("2-0", periodo=self.vencido)
+        self.assertContains(respuesta, "El plazo para registrar o modificar disponibilidad")
+        self.assertEqual(self.franjas(), [(1, time(7), time(9))])
+        pantalla = self.client.get(reverse("disponibilidad:index"), {"periodo": self.vencido.pk})
+        self.assertContains(pantalla, 'value="2-0" aria-label="Martes 07:00 - 09:00" disabled')
+
+    def test_conserva_franjas_con_otro_horario(self):
+        self.crear(1, time(10), time(12))
+        pantalla = self.client.get(reverse("disponibilidad:index"), {"periodo": self.abierto.pk})
+        self.assertContains(pantalla, "Franjas con otro horario")
+        self.guardar("1-1", "2-0")
+        self.assertEqual(self.franjas(), [(1, time(10), time(12)), (2, time(7), time(9))])
+
+    def test_conserva_una_franja_larga_sin_cambios(self):
+        franja = self.crear(3, time(7), time(11))
+        self.guardar("3-0", "3-1")
+        self.assertEqual(DisponibilidadDocente.objects.get().pk, franja.pk)
+        self.guardar("3-1")
+        self.assertEqual(self.franjas(), [(3, time(9), time(11))])
+
+    def test_ignora_celdas_inexistentes(self):
+        self.guardar("7-0", "1-99", "texto")
+        self.assertEqual(self.franjas(), [])
