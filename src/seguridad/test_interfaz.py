@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
-from academico.models import Facultad, Institucion
+from academico.models import Departamento, Docente, Facultad, Institucion
 
 
 class PlantillaBaseTests(TestCase):
@@ -24,7 +24,8 @@ class PlantillaBaseTests(TestCase):
         self.assertContains(respuesta, 'class="app-menu"')
         self.assertContains(respuesta, "Estructura institucional")
         self.assertContains(respuesta, "Planes y cursos")
-        self.assertContains(respuesta, "Disponibilidad")
+        self.assertContains(respuesta, 'aria-controls="menu-principal" aria-expanded="false"')
+        self.assertNotIn("Disponibilidad", [opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]])
 
     def test_opcion_activa_resaltada(self):
         self.client.force_login(self.usuario)
@@ -57,9 +58,20 @@ class PlantillaBaseTests(TestCase):
         self.assertContains(respuesta, "Usuarios y roles")
 
     def test_menu_del_docente_oculta_opciones_sin_permiso(self):
-        docente = User.objects.create_user("docente1")
+        institucion = Institucion.objects.create(nombre="UEES")
+        facultad = Facultad.objects.create(institucion=institucion, codigo="FING", nombre="Ingeniería")
+        departamento = Departamento.objects.create(facultad=facultad, nombre="Computación")
+        docente = User.objects.create_user("docente1", email="docente@example.com")
         docente.groups.add(Group.objects.get(name="Docente"))
         self.client.force_login(docente)
+
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual([opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]], ["Inicio"])
+
+        Docente.objects.create(
+            departamento=departamento, cedula="0911111111", nombres="Docente de prueba",
+            email=docente.email, tipo_contrato="Tiempo completo", carga_maxima=20,
+        )
         respuesta = self.client.get(reverse("inicio"))
         etiquetas = [opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]]
         self.assertEqual(etiquetas, ["Inicio", "Disponibilidad"])

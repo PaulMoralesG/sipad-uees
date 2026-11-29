@@ -12,13 +12,13 @@
       <div class="card-body">
         <form method="post">
           {% csrf_token %}
-          <fieldset class="mb-3">
+          <fieldset class="mb-3"{% if form.grupos.aria_describedby %} aria-describedby="{{ form.grupos.aria_describedby }}"{% endif %}>
             <legend class="fs-6 fw-bold">Roles (puede tener más de uno)</legend>
-            <div class="clearfix"></div>
-            {% for grupo in grupos %}
+            {% if form.grupos.errors %}<div class="invalid-feedback d-block" role="alert">{{ form.grupos.errors }}</div>{% endif %}
+            {% for opcion in form.grupos %}
               <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="grupos" value="{{ grupo.pk }}" id="grupo-{{ grupo.pk }}" {% if grupo.pk in seleccionados %}checked{% endif %}>
-                <label class="form-check-label fw-normal" for="grupo-{{ grupo.pk }}">{{ grupo.name }}</label>
+                {{ opcion.tag }}
+                <label class="form-check-label fw-normal" for="{{ opcion.id_for_label }}">{{ opcion.choice_label }}</label>
               </div>
             {% endfor %}
           </fieldset>

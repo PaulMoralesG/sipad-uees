@@ -10,9 +10,8 @@
 </head>
 <body>
   {% if user.is_authenticated %}
-  <input type="checkbox" id="menu-toggle" aria-hidden="true">
   <header class="app-cabecera">
-    <label for="menu-toggle" class="boton-menu" aria-label="Abrir menú">&#9776;</label>
+    <button type="button" id="menu-toggle" class="boton-menu" aria-label="Menú principal" aria-controls="menu-principal" aria-expanded="false">&#9776;</button>
     <a class="marca" href="{% url 'inicio' %}">SIPAD</a>
     <div class="usuario">
       <span class="nombre">{{ user.get_full_name|default:user.get_username }}</span>
@@ -22,7 +21,7 @@
       </form>
     </div>
   </header>
-  <nav class="app-menu" aria-label="Navegación principal">
+  <nav id="menu-principal" class="app-menu" aria-label="Navegación principal">
     {% for opcion in menu_opciones %}
       <a href="{{ opcion.url }}" class="{% if opcion.activa %}activo{% endif %}"{% if opcion.activa %} aria-current="page"{% endif %}>{{ opcion.etiqueta }}</a>
     {% endfor %}

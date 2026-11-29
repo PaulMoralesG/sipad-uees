@@ -11,8 +11,9 @@
     <a href="{% url 'usuario_crear' %}" class="btn btn-primary">+ Nuevo usuario</a>
   </div>
 
-  <form method="get" class="mb-3" style="max-width: 460px;">
+  <form method="get" class="d-flex flex-wrap gap-2 mb-3" style="max-width: 460px;">
     <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar por usuario o nombre" placeholder="Buscar por usuario o nombre...">
+    <button type="submit" class="btn btn-outline-secondary">Buscar</button>
   </form>
 
   <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de usuarios" tabindex="0">
