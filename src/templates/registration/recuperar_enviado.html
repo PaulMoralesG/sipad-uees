@@ -1,9 +1,16 @@
-{% extends "base.html" %}
+{% extends "registration/layout.html" %}
 {% block title %}Correo enviado – SIPAD{% endblock %}
 {% block content %}
-<div class="caja">
-  <h1>Revisa tu correo</h1>
-  <p>Si el correo está registrado, recibirás las instrucciones para restablecer la contraseña. En desarrollo el mensaje aparece en la consola del servidor.</p>
-  <p><a href="{% url 'login' %}">Volver al inicio de sesión</a></p>
-</div>
+<section class="login-panel auth-panel" aria-labelledby="sent-title">
+  <svg class="login-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <rect x="5" y="10" width="38" height="28" rx="3"></rect>
+    <path d="m7 13 17 14 17-14"></path>
+  </svg>
+  <h1 id="sent-title">Revisa tu correo</h1>
+  <p class="auth-success" role="status">
+    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m3 10 5 5L17 5"></path></svg>
+    Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.
+  </p>
+  <a class="login-recovery" href="{% url 'login' %}">Volver al inicio de sesión</a>
+</section>
 {% endblock %}

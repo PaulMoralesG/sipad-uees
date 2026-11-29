@@ -16,7 +16,7 @@ class PlantillaBaseTests(TestCase):
         respuesta = self.client.get(reverse("login"))
         self.assertEqual(respuesta.status_code, 200)
         self.assertNotContains(respuesta, 'class="app-menu"')
-        self.assertContains(respuesta, "css/sipad.css")
+        self.assertContains(respuesta, "css/login.css")
 
     def test_menu_lateral_en_inicio(self):
         self.client.force_login(self.usuario)
