@@ -1,46 +1,42 @@
 {% extends "base.html" %}
 
-{% block title %}Estructura Institucional - SIPAD{% endblock %}
+{% block title %}Estructura institucional - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Estructura institucional / {% if tab == 'campus' %}Campus{% elif tab == 'facultades' %}Facultades{% else %}Carreras{% endif %}</div>{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
-    <div>
-      <h1 class="h4 mb-0">Estructura Institucional</h1>
-      <small class="text-muted">Gestión de campus, facultades y carreras (HU03)</small>
-    </div>
-
-    <form method="get" class="d-flex gap-2">
-      <input type="hidden" name="tab" value="{{ tab }}">
-      <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Buscar por código o nombre...">
-      <button type="submit" class="btn btn-outline-secondary btn-sm">Buscar</button>
-    </form>
+<div class="container-fluid p-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h2 fw-bold mb-0">Estructura institucional</h1>
+    {% if tab == 'campus' %}
+      <a href="{% url 'academico:campus_crear' %}" class="btn btn-primary">+ Nuevo campus</a>
+    {% elif tab == 'facultades' %}
+      <a href="{% url 'academico:facultad_crear' %}" class="btn btn-primary">+ Nueva facultad</a>
+    {% else %}
+      <a href="{% url 'academico:carrera_crear' %}" class="btn btn-primary">+ Nueva carrera</a>
+    {% endif %}
   </div>
 
-  <!-- Navegación por pestañas (Responsive Web/Móvil) -->
+  <!-- Pestañas: Facultades, Carreras y Campus (misma tabla y mismo tipo de formulario) -->
   <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
-      <a class="nav-link {% if tab == 'campus' %}active{% endif %}" href="?tab=campus{% if q %}&q={{ q|urlencode }}{% endif %}">
-        Campus <span class="badge bg-secondary">{{ campus_list|length }}</span>
-      </a>
+      <a class="nav-link {% if tab == 'facultades' %}active{% endif %}" href="?tab=facultades{% if q %}&q={{ q|urlencode }}{% endif %}">Facultades</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link {% if tab == 'facultades' %}active{% endif %}" href="?tab=facultades{% if q %}&q={{ q|urlencode }}{% endif %}">
-        Facultades <span class="badge bg-secondary">{{ facultades_list|length }}</span>
-      </a>
+      <a class="nav-link {% if tab != 'facultades' and tab != 'campus' %}active{% endif %}" href="?tab=carreras{% if q %}&q={{ q|urlencode }}{% endif %}">Carreras</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link {% if tab == 'carreras' %}active{% endif %}" href="?tab=carreras{% if q %}&q={{ q|urlencode }}{% endif %}">
-        Carreras <span class="badge bg-secondary">{{ carreras_list|length }}</span>
-      </a>
+      <a class="nav-link {% if tab == 'campus' %}active{% endif %}" href="?tab=campus{% if q %}&q={{ q|urlencode }}{% endif %}">Campus</a>
     </li>
   </ul>
 
+  <form method="get" class="mb-3" style="max-width: 460px;">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" placeholder="Buscar por código o nombre...">
+  </form>
+
   <!-- TAB CAMPUS -->
   {% if tab == 'campus' %}
-    <div class="d-flex justify-content-end mb-2">
-      <a href="{% url 'academico:campus_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Campus</a>
-    </div>
     <div class="table-responsive">
       <table class="table table-hover align-middle">
         <thead class="table-light">
@@ -74,9 +70,6 @@
 
   <!-- TAB FACULTADES -->
   {% elif tab == 'facultades' %}
-    <div class="d-flex justify-content-end mb-2">
-      <a href="{% url 'academico:facultad_crear' %}" class="btn btn-primary btn-sm">+ Nueva Facultad</a>
-    </div>
     <div class="table-responsive">
       <table class="table table-hover align-middle">
         <thead class="table-light">
@@ -94,7 +87,6 @@
             <td><code>{{ item.codigo }}</code></td>
             <td>{{ item.nombre }}</td>
             <td>{{ item.institucion.nombre }}</td>
-            <td>{{ item.decano|default:"—" }}</td>
             <td>{{ item.total_carreras }}</td>
             <td class="text-end">
               <a href="{% url 'academico:facultad_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
@@ -113,9 +105,6 @@
 
   <!-- TAB CARRERAS -->
   {% else %}
-    <div class="d-flex justify-content-end mb-2">
-      <a href="{% url 'academico:carrera_crear' %}" class="btn btn-primary btn-sm">+ Nueva Carrera</a>
-    </div>
     <div class="table-responsive">
       <table class="table table-hover align-middle">
         <thead class="table-light">

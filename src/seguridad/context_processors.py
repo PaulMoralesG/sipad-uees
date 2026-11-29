@@ -1,0 +1,43 @@
+"""Menú lateral de SIPAD, igual en todas las páginas (plantilla base de SIPAD-48).
+
+Cada opción acepta varios nombres de ruta posibles. Se muestra la primera que
+exista, así el menú crece solo cuando se integra cada módulo.
+"""
+from django.urls import NoReverseMatch, reverse
+
+OPCIONES = [
+    ("Inicio", ["inicio"]),
+    ("Estructura institucional", ["academico:estructura_index"]),
+    ("Planes y cursos", ["academico:oferta_index", "academico:plan_list"]),
+    ("Período y jornadas", ["academico:periodo_lista"]),
+    ("Docentes", ["academico:docente_lista"]),
+    ("Disponibilidad", ["disponibilidad:index"]),
+    ("Recursos", ["academico:recurso_lista"]),
+    ("Demanda", ["demanda:index"]),
+    ("Horarios", ["horarios:index", "horarios:generar"]),
+    ("Reglas de asignación", ["horarios:reglas_index"]),
+    ("Reportes", ["reportes:index"]),
+    ("Usuarios y roles", ["usuarios"]),
+]
+
+
+def _resolver(nombres):
+    for nombre in nombres:
+        try:
+            return reverse(nombre)
+        except NoReverseMatch:
+            continue
+    return None
+
+
+def menu_lateral(request):
+    """Entrega las opciones del menú con la activa resaltada."""
+    if not getattr(request, "user", None) or not request.user.is_authenticated:
+        return {"menu_opciones": []}
+    opciones = []
+    for etiqueta, nombres in OPCIONES:
+        url = _resolver(nombres)
+        if url:
+            activa = request.path == url if url == "/" else request.path.startswith(url)
+            opciones.append({"etiqueta": etiqueta, "url": url, "activa": activa})
+    return {"menu_opciones": opciones}

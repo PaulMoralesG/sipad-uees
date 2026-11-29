@@ -1,0 +1,59 @@
+"""Pruebas de la plantilla base: menú lateral, mensajes y hoja de estilos (SIPAD-72)."""
+from django.contrib.auth.models import Group, User
+from django.test import TestCase
+from django.urls import reverse
+
+from academico.models import Facultad, Institucion
+
+
+class PlantillaBaseTests(TestCase):
+    def setUp(self):
+        grupo, _ = Group.objects.get_or_create(name="Administrador")
+        self.usuario = User.objects.create_user("admin1", password="clave-segura-123", is_staff=True)
+        self.usuario.groups.add(grupo)
+
+    def test_login_sin_menu(self):
+        respuesta = self.client.get(reverse("login"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotContains(respuesta, 'class="app-menu"')
+        self.assertContains(respuesta, "css/sipad.css")
+
+    def test_menu_lateral_en_inicio(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, 'class="app-menu"')
+        self.assertContains(respuesta, "Estructura institucional")
+        self.assertContains(respuesta, "Planes y cursos")
+        self.assertContains(respuesta, "Disponibilidad")
+
+    def test_opcion_activa_resaltada(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("academico:estructura_index"))
+        self.assertContains(respuesta, 'class="activo" aria-current="page">Estructura institucional')
+
+    def test_estructura_muestra_pestanas_y_boton_nuevo(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("academico:estructura_index"), {"tab": "carreras"})
+        self.assertContains(respuesta, "Facultades")
+        self.assertContains(respuesta, "Carreras")
+        self.assertContains(respuesta, "Campus")
+        self.assertContains(respuesta, "+ Nueva carrera")
+
+    def test_menu_ignora_modulos_que_aun_no_existen(self):
+        from seguridad.context_processors import OPCIONES, _resolver
+
+        self.assertIsNone(_resolver(["modulo_inexistente:index"]))
+        self.assertTrue(len(OPCIONES) >= 8)
+
+    def test_menu_incluye_usuarios_y_roles(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, "Usuarios y roles")
+
+    def test_tabla_de_facultades_tiene_las_mismas_columnas_que_celdas(self):
+        institucion = Institucion.objects.create(nombre="UEES")
+        Facultad.objects.create(institucion=institucion, codigo="FING", nombre="Ingeniería")
+        self.client.force_login(self.usuario)
+        html = self.client.get(reverse("academico:estructura_index"), {"tab": "facultades"}).content.decode()
+        cuerpo = html.split("<tbody>")[1].split("</tbody>")[0]
+        self.assertEqual(html.count("<th>") + html.count('<th class='), cuerpo.count("<td"))
