@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head_extra %}<link rel="stylesheet" href="{% static 'css/login.css' %}">{% endblock %}
+{% block body_class %}login-body{% endblock %}
+
+{% block site_header %}
+  <header class="login-header">
+    <a class="login-brand" href="{% url 'login' %}" aria-label="SIPAD, inicio de sesión">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect x="4" y="7" width="24" height="22" rx="2"></rect>
+        <path d="M9 3v8M23 3v8M4 13h24"></path>
+      </svg>
+      <span>SIPAD</span>
+    </a>
+  </header>
+{% endblock %}
