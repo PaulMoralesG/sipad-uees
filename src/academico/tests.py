@@ -176,8 +176,8 @@ class PlanesYCursosHU04Tests(TestCase):
 
     def test_persiste_horas_y_varios_planes_y_permite_retirar_un_vinculo(self):
         respuesta = self.client.post(reverse("academico:curso_crear"), self.datos_curso(), follow=True)
-        self.assertContains(respuesta, "2T / 1P / 1L")
-        self.assertContains(respuesta, "Total: 4 h")
+        self.assertContains(respuesta, "Total h/sem")
+        self.assertContains(respuesta, "<td><strong>4</strong></td>", html=True)
         curso = models.Curso.objects.get(codigo="COMP-101")
         self.assertTrue(curso.activo)
         self.assertEqual(curso.horas_semanales, 4)
@@ -194,7 +194,7 @@ class PlanesYCursosHU04Tests(TestCase):
             }),
             follow=True,
         )
-        self.assertContains(respuesta, "3T / 1P / 1L")
+        self.assertContains(respuesta, "<td><strong>5</strong></td>", html=True)
         curso.refresh_from_db()
         self.assertEqual(curso.horas_semanales, 5)
         self.assertEqual(curso.planes.get(), self.otro_plan)
