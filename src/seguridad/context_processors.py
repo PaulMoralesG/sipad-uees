@@ -24,12 +24,14 @@ OPCIONES = [
 
 # Opciones cuyas pantallas exigen un rol; las demás se muestran a todos.
 ROLES_POR_OPCION = {
+    "Demanda": (*ROLES_CATALOGO, "Director de carrera"),
     "Estructura institucional": ROLES_CATALOGO,
     "Planes y cursos": ROLES_CATALOGO,
     "Período y jornadas": ROLES_CATALOGO,
     "Docentes": ROLES_CATALOGO,
     "Recursos": ROLES_CATALOGO,
     "Usuarios y roles": (ROL_ADMIN,),
+    "Horarios": (*ROLES_CATALOGO, "Director de carrera"),
 }
 
 
