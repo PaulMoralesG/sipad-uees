@@ -39,6 +39,12 @@ class PlantillaBaseTests(TestCase):
         self.assertContains(respuesta, "Campus")
         self.assertContains(respuesta, "+ Nueva carrera")
 
+    def test_tablas_de_estructura_accesibles_con_teclado(self):
+        self.client.force_login(self.usuario)
+        for pestana in ("campus", "facultades", "carreras"):
+            respuesta = self.client.get(reverse("academico:estructura_index"), {"tab": pestana})
+            self.assertContains(respuesta, f'role="region" aria-label="Tabla de {pestana}" tabindex="0"')
+
     def test_menu_ignora_modulos_que_aun_no_existen(self):
         from seguridad.context_processors import OPCIONES, _resolver
 
