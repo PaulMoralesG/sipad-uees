@@ -10,7 +10,7 @@
     <h1 class="h2 fw-bold mb-0">Aulas y laboratorios</h1>
     <div class="d-flex flex-wrap gap-2">
       <a href="{% url 'academico:tipo_uso_crear' %}" class="btn btn-outline-secondary">Nuevo tipo de uso</a>
-      <a href="{% url 'academico:recurso_crear' %}" class="btn btn-primary">+ Nuevo recurso</a>
+      <a href="{% url 'academico:recurso_crear' %}{{ sufijo_filtros }}" class="btn btn-primary">+ Nuevo recurso</a>
     </div>
   </div>
 
@@ -43,7 +43,7 @@
             <td>{{ recurso.capacidad }}</td>
             <td>{% for tipo in recurso.tipos_uso.all %}{{ tipo.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
             <td class="text-end">
-              <a href="{% url 'academico:recurso_editar' recurso.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <a href="{% url 'academico:recurso_editar' recurso.pk %}{{ sufijo_filtros }}" class="btn btn-outline-primary btn-sm">Editar</a>
               <form method="post" action="{% url 'academico:recurso_eliminar' recurso.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el recurso?');">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
@@ -57,4 +57,50 @@
     </table>
   </div>
 </div>
+
+{% if form %}
+<style>
+  #modal-recurso { border: 0; border-radius: 8px; padding: 0; width: min(520px, calc(100% - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  #modal-recurso[open]:not(:modal) { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100% - 32px); overflow: auto; z-index: 1040; }
+  #modal-recurso::backdrop { background: rgba(0,0,0,.45); }
+  #modal-recurso .card { border: 0; }
+  @media (max-width: 991.98px) {
+    #modal-recurso, #modal-recurso[open]:not(:modal) { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+  }
+</style>
+<dialog id="modal-recurso" aria-labelledby="modal-titulo" data-cerrar="{{ cancelar_url }}" open>
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 id="modal-titulo" class="h5 mb-0">{{ titulo }}</h2>
+      <a href="{{ cancelar_url }}" class="btn-close" aria-label="Cerrar"></a>
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "form_fields.html" %}
+        <div class="d-flex justify-content-between gap-2">
+          <a href="{{ cancelar_url }}" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>
+<script>
+  (function () {
+    var ventana = document.getElementById("modal-recurso");
+    if (!ventana.showModal) { return; }
+    var cerrar = function () { window.location.href = ventana.dataset.cerrar; };
+    ventana.removeAttribute("open");
+    ventana.showModal();
+    var campoInicial = ventana.querySelector('input[aria-invalid="true"], select[aria-invalid="true"], [aria-invalid="true"] input')
+      || ventana.querySelector("#id_codigo");
+    campoInicial.focus();
+    ventana.addEventListener("cancel", function (evento) { evento.preventDefault(); cerrar(); });
+    var inicioFuera = false;
+    ventana.addEventListener("mousedown", function (evento) { inicioFuera = evento.target === ventana; });
+    ventana.addEventListener("click", function (evento) { if (inicioFuera && evento.target === ventana) { cerrar(); } });
+  })();
+</script>
+{% endif %}
 {% endblock %}

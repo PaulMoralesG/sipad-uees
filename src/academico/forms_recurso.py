@@ -6,10 +6,14 @@ from .models import Recurso, TipoUso
 class RecursoForm(forms.ModelForm):
     class Meta:
         model = Recurso
-        fields = ["campus", "codigo", "capacidad", "tipos_uso"]
+        fields = ["codigo", "campus", "capacidad", "tipos_uso"]
         labels = {"codigo": "Código del recurso", "tipos_uso": "Tipos de uso (puedes elegir varios)"}
         widgets = {"campus": forms.Select(attrs={"class": "form-select"}), "tipos_uso": forms.CheckboxSelectMultiple}
         error_messages = {"capacidad": {"min_value": "La capacidad debe ser mayor que cero."}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["campus"].empty_label = "Selecciona..."
 
     def clean_codigo(self):
         return self.cleaned_data["codigo"].strip().upper()
