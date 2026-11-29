@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} – SIPAD{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1>{{ titulo }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="d-flex justify-content-between gap-2">
+      <a class="btn btn-outline-secondary" href="{{ cancelar_url }}">Cancelar</a>
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

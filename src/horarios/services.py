@@ -131,3 +131,44 @@ def ajuste_horario_con_validacion(
         "version": horario.version,
         "conflictos": [],
     }
+
+
+def generar_propuesta_horario_servicio(
+    *,
+    periodo_id: int,
+    carrera_id: int,
+    usuario=None,
+    observacion: str = "",
+) -> dict:
+    """Punto de entrada de servicio para generar una propuesta de horario en Borrador (HU10)."""
+    from dataclasses import asdict
+    from academico.models import Carrera
+    from .motor.generador import generar_propuesta_horario
+
+    try:
+        periodo = PeriodoAcademico.objects.get(pk=periodo_id)
+        carrera = Carrera.objects.get(pk=carrera_id)
+    except (PeriodoAcademico.DoesNotExist, Carrera.DoesNotExist):
+        return {
+            "generado": False,
+            "motivo": "El período académico o la carrera especificados no existen.",
+        }
+
+    resultado = generar_propuesta_horario(
+        periodo=periodo,
+        carrera=carrera,
+        usuario=usuario,
+        observacion=observacion,
+    )
+    return {
+        "generado": True,
+        "horario_id": resultado.horario.pk,
+        "version": resultado.horario.version,
+        "estado": resultado.horario.estado,
+        "total_paralelos": resultado.total_paralelos,
+        "paralelos_asignados": resultado.paralelos_asignados,
+        "porcentaje_asignacion": resultado.porcentaje_asignacion,
+        "asignaciones_creadas": resultado.asignaciones_creadas,
+        "no_asignados": [asdict(item) for item in resultado.no_asignados],
+        "observacion": resultado.horario.observacion,
+    }

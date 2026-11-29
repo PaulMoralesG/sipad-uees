@@ -6,6 +6,7 @@ Modelos de datos: Alejandro Salgado (Arquitectura y BD).
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 
 # ---------- Estructura institucional (HU03) ----------
@@ -77,13 +78,31 @@ class Curso(models.Model):
     horas_teoria = models.PositiveSmallIntegerField(default=0)
     horas_practica = models.PositiveSmallIntegerField(default=0)
     horas_laboratorio = models.PositiveSmallIntegerField(default=0)
+    activo = models.BooleanField(default=True)
+    tipos_uso_admitidos = models.ManyToManyField(
+        "TipoUso",
+        through="CursoTipoUso",
+        related_name="cursos",
+        blank=True,
+    )
 
     class Meta:
         ordering = ["codigo"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(horas_teoria__gt=0) | Q(horas_practica__gt=0) | Q(horas_laboratorio__gt=0),
+                name="ck_curso_horas_positivas",
+                violation_error_message="La suma de horas de teoría, práctica y laboratorio debe ser mayor a 0.",
+            ),
+        ]
 
     @property
     def horas_semanales(self):
         return self.horas_teoria + self.horas_practica + self.horas_laboratorio
+
+    @property
+    def total_horas(self):
+        return self.horas_semanales
 
     def __str__(self):
         return f"{self.codigo} – {self.nombre}"
@@ -92,6 +111,7 @@ class Curso(models.Model):
 class PlanEstudio(models.Model):
     carrera = models.ForeignKey(Carrera, on_delete=models.PROTECT, related_name="planes")
     codigo = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=150, blank=True)
     anio_vigencia = models.PositiveSmallIntegerField()
     estado = models.CharField(max_length=20, default="Vigente")
     cursos = models.ManyToManyField(Curso, through="PlanEstudioCurso", related_name="planes")
@@ -108,6 +128,7 @@ class PlanEstudioCurso(models.Model):
     plan = models.ForeignKey(PlanEstudio, on_delete=models.CASCADE)
     curso = models.ForeignKey(Curso, on_delete=models.PROTECT)
     nivel = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    obligatorio = models.BooleanField(default=True)
 
     class Meta:
         unique_together = ("plan", "curso")
@@ -200,6 +221,22 @@ class TipoUso(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class CursoTipoUso(models.Model):
+    curso = models.ForeignKey(Curso, on_delete=models.CASCADE)
+    tipo_uso = models.ForeignKey(TipoUso, on_delete=models.PROTECT)
+
+    class Meta:
+        db_table = "curso_tipo_uso"
+        verbose_name = "tipo de uso admitido"
+        verbose_name_plural = "tipos de uso admitidos"
+        constraints = [
+            models.UniqueConstraint(fields=["curso", "tipo_uso"], name="uq_curso_tipo_uso"),
+        ]
+
+    def __str__(self):
+        return f"{self.curso.codigo} – {self.tipo_uso}"
 
 
 class Recurso(models.Model):

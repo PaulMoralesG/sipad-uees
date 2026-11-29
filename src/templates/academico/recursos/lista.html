@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Aulas y laboratorios - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Recursos</div>{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h2 fw-bold mb-0">Aulas y laboratorios</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'academico:tipo_uso_crear' %}" class="btn btn-outline-secondary">Nuevo tipo de uso</a>
+      <a href="{% url 'academico:recurso_crear' %}{{ sufijo_filtros }}" class="btn btn-primary">+ Nuevo recurso</a>
+    </div>
+  </div>
+
+  <form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-12 col-md-5">
+      <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar por código" placeholder="Buscar por código...">
+    </div>
+    <div class="col-12 col-md-auto d-flex align-items-center gap-2">
+      <label for="filtro-campus" class="mb-0">Campus</label>
+      <select id="filtro-campus" name="campus" class="form-select" onchange="this.form.submit()">
+        <option value="">Todos los campus</option>
+        {% for c in campus_list %}
+          <option value="{{ c.pk }}" {% if campus_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Filtrar</button></div>
+  </form>
+
+  <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de aulas y laboratorios" tabindex="0">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Código</th><th>Campus</th><th>Capacidad</th><th>Tipos de uso</th><th class="text-end">Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for recurso in recursos %}
+          <tr>
+            <td>{{ recurso.codigo }}</td>
+            <td>{{ recurso.campus.nombre }}</td>
+            <td>{{ recurso.capacidad }}</td>
+            <td>{% for tipo in recurso.tipos_uso.all %}{{ tipo.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+            <td class="text-end">
+              <a href="{% url 'academico:recurso_editar' recurso.pk %}{{ sufijo_filtros }}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:recurso_eliminar' recurso.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el recurso?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">{% if q or campus_id %}No hay recursos para ese filtro.{% else %}Todavía no hay aulas ni laboratorios.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if form %}
+<style>
+  #modal-recurso { border: 0; border-radius: 8px; padding: 0; width: min(520px, calc(100% - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  #modal-recurso[open]:not(:modal) { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100% - 32px); overflow: auto; z-index: 1040; }
+  #modal-recurso::backdrop { background: rgba(0,0,0,.45); }
+  #modal-recurso .card { border: 0; }
+  @media (max-width: 991.98px) {
+    #modal-recurso, #modal-recurso[open]:not(:modal) { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+  }
+</style>
+<dialog id="modal-recurso" aria-labelledby="modal-titulo" data-cerrar="{{ cancelar_url }}" open>
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 id="modal-titulo" class="h5 mb-0">{{ titulo }}</h2>
+      <a href="{{ cancelar_url }}" class="btn-close" aria-label="Cerrar"></a>
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "form_fields.html" %}
+        <div class="d-flex justify-content-between gap-2">
+          <a href="{{ cancelar_url }}" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>
+<script>
+  (function () {
+    var ventana = document.getElementById("modal-recurso");
+    if (!ventana.showModal) { return; }
+    var cerrar = function () { window.location.href = ventana.dataset.cerrar; };
+    ventana.removeAttribute("open");
+    ventana.showModal();
+    var campoInicial = ventana.querySelector('input[aria-invalid="true"], select[aria-invalid="true"], [aria-invalid="true"] input')
+      || ventana.querySelector("#id_codigo");
+    campoInicial.focus();
+    ventana.addEventListener("cancel", function (evento) { evento.preventDefault(); cerrar(); });
+    var inicioFuera = false;
+    ventana.addEventListener("mousedown", function (evento) { inicioFuera = evento.target === ventana; });
+    ventana.addEventListener("click", function (evento) { if (inicioFuera && evento.target === ventana) { cerrar(); } });
+  })();
+</script>
+{% endif %}
+{% endblock %}
