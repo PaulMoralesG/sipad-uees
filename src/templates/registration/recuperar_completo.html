@@ -1,9 +1,13 @@
-{% extends "base.html" %}
+{% extends "registration/layout.html" %}
 {% block title %}Contraseña actualizada – SIPAD{% endblock %}
 {% block content %}
-<div class="caja">
-  <h1>Contraseña actualizada</h1>
-  <p>Ya puedes entrar con tu contraseña nueva.</p>
-  <p><a href="{% url 'login' %}">Iniciar sesión</a></p>
-</div>
+<section class="login-panel auth-panel" aria-labelledby="password-updated-title">
+  <svg class="login-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <rect x="9" y="20" width="30" height="23" rx="3"></rect>
+    <path d="M15 20v-7a9 9 0 0 1 18 0v7M18 31l4 4 8-9"></path>
+  </svg>
+  <h1 id="password-updated-title">Contraseña actualizada</h1>
+  <p class="login-intro">Ya puedes entrar con tu contraseña nueva.</p>
+  <a class="login-submit auth-primary-link" href="{% url 'login' %}">Iniciar sesión</a>
+</section>
 {% endblock %}

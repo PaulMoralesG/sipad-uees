@@ -1,37 +1,49 @@
 {% extends "base.html" %}
-{% block title %}Usuarios – SIPAD{% endblock %}
+
+{% block title %}Usuarios - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Usuarios y roles</div>{% endblock %}
+
 {% block content %}
-<div class="panel">
-  <div class="fila-acciones">
-    <h1>Usuarios</h1>
-    <a class="boton" href="{% url 'usuario_crear' %}">Nuevo usuario</a>
+<div class="container-fluid p-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h2 fw-bold mb-0">Usuarios</h1>
+    <a href="{% url 'usuario_crear' %}" class="btn btn-primary">+ Nuevo usuario</a>
   </div>
-  <table>
-    <thead>
-      <tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Roles</th><th>Estado</th><th></th></tr>
-    </thead>
-    <tbody>
-      {% for usuario in usuarios %}
-        <tr>
-          <td>{{ usuario.username }}</td>
-          <td>{{ usuario.get_full_name|default:"—" }}</td>
-          <td>{{ usuario.email }}</td>
-          <td>{% for grupo in usuario.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% empty %}sin rol{% endfor %}</td>
-          <td>{% if usuario.is_active %}Activo{% else %}Inactivo{% endif %}</td>
-          <td class="fila-acciones">
-            <a href="{% url 'usuario_editar' usuario.pk %}">Editar</a>
-            {% if usuario.is_active and usuario.pk != request.user.pk %}
-              <form method="post" action="{% url 'usuario_desactivar' usuario.pk %}">
-                {% csrf_token %}
-                <button type="submit">Desactivar</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="6">Todavía no hay usuarios.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+
+  <form method="get" class="d-flex flex-wrap gap-2 mb-3" style="max-width: 460px;">
+    <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar por usuario o nombre" placeholder="Buscar por usuario o nombre...">
+    <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+  </form>
+
+  <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de usuarios" tabindex="0">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr><th>Usuario</th><th>Nombre</th><th>Roles</th><th>Estado</th><th class="text-end">Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for usuario in usuarios %}
+          <tr>
+            <td>{{ usuario.username }}</td>
+            <td>{{ usuario.get_full_name|default:"—" }}</td>
+            <td>{% for grupo in usuario.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% empty %}Sin rol{% endfor %}</td>
+            <td>{% if usuario.is_active %}<span class="text-success">Activo</span>{% else %}<span class="text-muted">Inactivo</span>{% endif %}</td>
+            <td class="text-end">
+              <a href="{% url 'usuario_editar' usuario.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <a href="{% url 'asignar_roles' usuario.pk %}" class="btn btn-outline-primary btn-sm">Roles</a>
+              {% if usuario.is_active and usuario.pk != request.user.pk %}
+                <form method="post" action="{% url 'usuario_desactivar' usuario.pk %}" class="d-inline" data-usuario="{{ usuario.username }}" onsubmit="return confirm('¿Desactivar al usuario ' + this.dataset.usuario + '? No podrá iniciar sesión.');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">{% if q %}Ningún usuario coincide con la búsqueda.{% else %}Todavía no hay usuarios.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

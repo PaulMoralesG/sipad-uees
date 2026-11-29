@@ -4,11 +4,13 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.forms import BooleanField, CharField, EmailField, Form, PasswordInput
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from auditoria.services import registrar_auditoria
 from seguridad.permisos import ROL_ADMIN, exige_rol
 
 User = get_user_model()
@@ -79,7 +81,13 @@ class UsuarioForm(Form):
 
 @exige_rol(ROL_ADMIN)
 def usuario_lista(request):
-    return render(request, "seguridad/usuarios_lista.html", {"usuarios": User.objects.order_by("username")})
+    q = request.GET.get("q", "").strip()
+    usuarios = User.objects.prefetch_related("groups").order_by("username")
+    for palabra in q.split():
+        usuarios = usuarios.filter(
+            Q(username__icontains=palabra) | Q(first_name__icontains=palabra) | Q(last_name__icontains=palabra)
+        )
+    return render(request, "seguridad/usuarios_lista.html", {"usuarios": usuarios, "q": q})
 
 
 @exige_rol(ROL_ADMIN)
@@ -88,6 +96,7 @@ def usuario_crear(request):
     form = UsuarioForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         usuario = form.guardar()
+        registrar_auditoria(request.user, "usuario", usuario.pk, "CREAR", f"Creado usuario {usuario.username}")
         messages.success(request, f"Usuario {usuario.username} creado.")
         return redirect("usuarios")
     return render(request, "seguridad/usuario_form.html", {
@@ -98,14 +107,25 @@ def usuario_crear(request):
 @exige_rol(ROL_ADMIN)
 @transaction.atomic
 def usuario_editar(request, pk):
-    usuario = get_object_or_404(User, pk=pk)
+    guardando = request.method == "POST"
+    usuarios = User.objects.select_for_update() if guardando else User.objects.all()
+    usuario = get_object_or_404(usuarios, pk=pk)
     form = UsuarioForm(
-        request.POST if request.method == "POST" else None,
+        request.POST if guardando else None,
         usuario=usuario,
         permitir_cambio_estado=usuario.pk != request.user.pk,
     )
-    if request.method == "POST" and form.is_valid():
+    if guardando and form.is_valid():
+        estaba_activo = usuario.is_active
         guardado = form.guardar()
+        accion = "MODIFICAR"
+        evento = "Actualizado"
+        if estaba_activo and not guardado.is_active:
+            accion = "DESACTIVAR"
+            evento = "Desactivado"
+        elif not estaba_activo and guardado.is_active:
+            evento = "Reactivado"
+        registrar_auditoria(request.user, "usuario", guardado.pk, accion, f"{evento} usuario {guardado.username}")
         messages.success(request, f"Usuario {guardado.username} actualizado.")
         return redirect("usuarios")
     return render(request, "seguridad/usuario_form.html", {
@@ -117,11 +137,13 @@ def usuario_editar(request, pk):
 @require_POST
 @transaction.atomic
 def usuario_desactivar(request, pk):
-    usuario = get_object_or_404(User, pk=pk)
+    usuario = get_object_or_404(User.objects.select_for_update(), pk=pk)
     if usuario.pk == request.user.pk:
         messages.error(request, "No puedes desactivar tu propia cuenta.")
         return redirect("usuarios")
-    usuario.is_active = False
-    usuario.save(update_fields=["is_active"])
+    if usuario.is_active:
+        usuario.is_active = False
+        usuario.save(update_fields=["is_active"])
+        registrar_auditoria(request.user, "usuario", usuario.pk, "DESACTIVAR", f"Desactivado usuario {usuario.username}")
     messages.success(request, f"Usuario {usuario.username} desactivado.")
     return redirect("usuarios")

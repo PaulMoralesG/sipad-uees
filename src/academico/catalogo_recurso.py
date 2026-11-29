@@ -4,53 +4,58 @@ from django.db import transaction
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from auditoria.services import registrar_auditoria
 from seguridad.permisos import ROLES_CATALOGO, exige_rol
 
 from .forms_recurso import RecursoForm, TipoUsoForm
-from .models import Recurso, TipoUso
+from .models import Campus, Recurso, TipoUso
+
+PLANTILLA_RECURSOS = "academico/recursos/lista.html"
 
 
-def _formulario(request, titulo, form, destino, entidad, detalle, accion):
+def _formulario(request, titulo, form, destino, entidad, detalle, accion, plantilla="academico/crud_form.html"):
+    contexto = _contexto_lista(request) if plantilla == PLANTILLA_RECURSOS else {}
+    cancelar_url = reverse(destino) + contexto.get("sufijo_filtros", "")
     if request.method == "POST" and form.is_valid():
         objeto = form.save()
         registrar_auditoria(request.user, entidad, objeto.pk, accion, detalle(objeto))
         messages.success(request, "Registro guardado.")
-        return redirect(destino)
-    return render(request, "academico/crud_form.html", {
-        "form": form, "titulo": titulo, "cancelar_url": reverse(destino),
-    })
+        return redirect(cancelar_url)
+    contexto.update(form=form, titulo=titulo, cancelar_url=cancelar_url)
+    return render(request, plantilla, contexto)
+
+
+def _contexto_lista(request):
+    q = request.GET.get("q", "").strip()
+    campus_id = request.GET.get("campus", "").strip()
+    recursos = Recurso.objects.select_related("campus").prefetch_related("tipos_uso").order_by("campus__nombre", "codigo")
+    if q:
+        recursos = recursos.filter(codigo__icontains=q)
+    if campus_id.isdecimal():
+        recursos = recursos.filter(campus_id=campus_id)
+    filtros = urlencode({clave: valor for clave, valor in {"q": q, "campus": campus_id}.items() if valor})
+    return {
+        "recursos": recursos,
+        "campus_list": Campus.objects.order_by("nombre"),
+        "q": q,
+        "campus_id": campus_id,
+        "sufijo_filtros": f"?{filtros}" if filtros else "",
+    }
 
 
 @exige_rol(*ROLES_CATALOGO)
 def recurso_lista(request):
-    filas = [{
-        "valores": [
-            recurso.campus.nombre, recurso.codigo, str(recurso.capacidad),
-            ", ".join(tipo.nombre for tipo in recurso.tipos_uso.all()) or "—",
-        ],
-        "editar_url": reverse("academico:recurso_editar", args=[recurso.pk]),
-        "eliminar_url": reverse("academico:recurso_eliminar", args=[recurso.pk]),
-    } for recurso in Recurso.objects.select_related("campus").prefetch_related("tipos_uso")]
-    return render(request, "academico/crud_lista.html", {
-        "titulo": "Aulas y laboratorios",
-        "encabezados": ["Campus", "Código", "Capacidad", "Tipos de uso"],
-        "filas": filas,
-        "nuevo_url": reverse("academico:recurso_crear"),
-        "nuevo_label": "Nuevo recurso",
-        "vacio": "Todavía no hay aulas ni laboratorios.",
-        "extra_url": reverse("academico:tipo_uso_crear"),
-        "extra_label": "Nuevo tipo de uso",
-    })
+    return render(request, PLANTILLA_RECURSOS, _contexto_lista(request))
 
 
 @exige_rol(*ROLES_CATALOGO)
 @transaction.atomic
 def recurso_crear(request):
     form = RecursoForm(request.POST if request.method == "POST" else None)
-    return _formulario(request, "Registrar aula o laboratorio", form, "academico:recurso_lista", "recurso", lambda r: f"Creado recurso {r.codigo}", "CREAR")
+    return _formulario(request, "Registrar recurso", form, "academico:recurso_lista", "recurso", lambda r: f"Creado recurso {r.codigo}", "CREAR", PLANTILLA_RECURSOS)
 
 
 @exige_rol(*ROLES_CATALOGO)
@@ -58,7 +63,7 @@ def recurso_crear(request):
 def recurso_editar(request, pk):
     recurso = get_object_or_404(Recurso, pk=pk)
     form = RecursoForm(request.POST if request.method == "POST" else None, instance=recurso)
-    return _formulario(request, f"Editar recurso {recurso.codigo}", form, "academico:recurso_lista", "recurso", lambda r: f"Actualizado recurso {r.codigo}", "MODIFICAR")
+    return _formulario(request, f"Editar recurso {recurso.codigo}", form, "academico:recurso_lista", "recurso", lambda r: f"Actualizado recurso {r.codigo}", "MODIFICAR", PLANTILLA_RECURSOS)
 
 
 @exige_rol(*ROLES_CATALOGO)

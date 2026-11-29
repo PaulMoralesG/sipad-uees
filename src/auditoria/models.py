@@ -4,7 +4,12 @@ from django.db import models
 
 
 class Auditoria(models.Model):
-    ACCIONES = [("CREAR", "Crear"), ("MODIFICAR", "Modificar"), ("ELIMINAR", "Eliminar")]
+    ACCIONES = [
+        ("CREAR", "Crear"),
+        ("MODIFICAR", "Modificar"),
+        ("DESACTIVAR", "Desactivar"),
+        ("ELIMINAR", "Eliminar"),
+    ]
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     fecha_hora = models.DateTimeField(auto_now_add=True)
     entidad = models.CharField(max_length=60)
