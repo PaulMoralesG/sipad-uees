@@ -24,6 +24,10 @@ def _formulario(request, titulo, form, destino, entidad, detalle, accion, planti
         registrar_auditoria(request.user, entidad, objeto.pk, accion, detalle(objeto))
         messages.success(request, "Registro guardado.")
         return redirect(cancelar_url)
+    if plantilla == PLANTILLA_RECURSOS:
+        recurso_id = form.instance.pk
+        foco = f"editar-recurso-{recurso_id}" if recurso_id else "nuevo-recurso"
+        contexto["cerrar_modal_url"] = f"{cancelar_url}#foco-{foco}"
     contexto.update(form=form, titulo=titulo, cancelar_url=cancelar_url)
     return render(request, plantilla, contexto)
 

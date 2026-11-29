@@ -26,6 +26,12 @@ document.addEventListener("DOMContentLoaded", function () {
     flotante.hidden = false;
     nuevo.classList.add("d-none", "d-lg-inline-block");
   }
+  var fragmento = window.location.hash;
+  var retorno = fragmento.startsWith("#foco-") ? document.getElementById(fragmento.slice(6)) : null;
+  if (retorno && retorno.hasAttribute("data-retorno-recurso")) {
+    var control = retorno === nuevo && !retorno.getClientRects().length ? flotante : retorno;
+    if (control) { control.focus(); }
+  }
   var botonMenu = document.getElementById("menu-toggle");
   var menu = document.getElementById("menu-principal");
   if (!botonMenu || !menu) { return; }
