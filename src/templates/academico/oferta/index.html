@@ -69,7 +69,10 @@
         <tbody>
           {% for item in planes_list %}
           <tr>
-            <td><code>{{ item.codigo }}</code></td>
+            <td>
+              <a href="{% url 'academico:plan_detail' item.pk %}"><code>{{ item.codigo }}</code></a>
+              {% if item.nombre %}<div>{{ item.nombre }}</div>{% endif %}
+            </td>
             <td>{{ item.carrera.nombre }}</td>
             <td>{{ item.anio_vigencia }}</td>
             <td>
@@ -116,7 +119,10 @@
           {% for item in cursos_list %}
           <tr>
             <td><code>{{ item.codigo }}</code></td>
-            <td>{{ item.nombre }}</td>
+            <td>
+              {{ item.nombre }}
+              {% if not item.activo %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
+            </td>
             <td>
               {% for vinculo in item.planestudiocurso_set.all %}
                 <div>{{ vinculo.plan.codigo }} ({{ vinculo.plan.carrera.codigo }}) · Nivel {{ vinculo.nivel }}</div>
@@ -125,7 +131,10 @@
               {% endfor %}
             </td>
             <td>{{ item.creditos }}</td>
-            <td>{{ item.horas_teoria }}T / {{ item.horas_practica }}P / {{ item.horas_laboratorio }}L</td>
+            <td>
+              {{ item.horas_teoria }}T / {{ item.horas_practica }}P / {{ item.horas_laboratorio }}L
+              <div>Total: {{ item.horas_semanales }} h</div>
+            </td>
             <td class="text-end">
               <a href="{% url 'academico:curso_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
               <form method="post" action="{% url 'academico:curso_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el curso?');">

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} – SIPAD{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="fila-acciones">
+    <h1>{{ titulo }}</h1>
+    <a class="boton" href="{{ nuevo_url }}">{{ nuevo_label }}</a>
+    {% if extra_url %}<a class="boton secundario" href="{{ extra_url }}">{{ extra_label }}</a>{% endif %}
+  </div>
+  {% if nota %}<p>{{ nota }}</p>{% endif %}
+  <table>
+    <thead>
+      <tr>
+        {% for encabezado in encabezados %}<th>{{ encabezado }}</th>{% endfor %}
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in filas %}
+        <tr>
+          {% for valor in fila.valores %}<td>{{ valor }}</td>{% endfor %}
+          <td class="fila-acciones">
+            {% if fila.editar_url %}<a href="{{ fila.editar_url }}">Editar</a>{% endif %}
+            {% if fila.eliminar_url %}
+              <form method="post" action="{{ fila.eliminar_url }}">
+                {% csrf_token %}
+                <button type="submit">Eliminar</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ encabezados|length|add:1 }}">{{ vacio }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

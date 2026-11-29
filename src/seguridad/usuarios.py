@@ -1,4 +1,4 @@
-"""Registra en la bitácora el alta, la edición y la desactivación (HU02, SIPAD-68)."""
+"""Alta, edición y desactivación de usuarios (HU02, SIPAD-66)."""
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -24,7 +24,7 @@ class UsuarioForm(Form):
     password2 = CharField(label="Confirmar contraseña", required=False, widget=PasswordInput)
     is_active = BooleanField(label="Cuenta activa", required=False, initial=True)
 
-    def __init__(self, *args, usuario=None, **kwargs):
+    def __init__(self, *args, usuario=None, permitir_cambio_estado=True, **kwargs):
         self.usuario = usuario
         super().__init__(*args, **kwargs)
         if usuario is None:
@@ -36,6 +36,9 @@ class UsuarioForm(Form):
         self.fields["last_name"].initial = usuario.last_name
         self.fields["email"].initial = usuario.email
         self.fields["is_active"].initial = usuario.is_active
+        if not permitir_cambio_estado:
+            self.fields["is_active"].disabled = True
+            self.fields["is_active"].help_text = "Tu cuenta debe conservar el acceso."
         self.fields["password"].help_text = "Déjala en blanco para conservar la contraseña actual."
 
     def clean_username(self):
@@ -97,12 +100,25 @@ def usuario_crear(request):
 @exige_rol(ROL_ADMIN)
 @transaction.atomic
 def usuario_editar(request, pk):
-    usuario = get_object_or_404(User, pk=pk)
-    form = UsuarioForm(request.POST if request.method == "POST" else None, usuario=usuario)
-    if request.method == "POST" and form.is_valid():
+    guardando = request.method == "POST"
+    usuarios = User.objects.select_for_update() if guardando else User.objects.all()
+    usuario = get_object_or_404(usuarios, pk=pk)
+    form = UsuarioForm(
+        request.POST if guardando else None,
+        usuario=usuario,
+        permitir_cambio_estado=usuario.pk != request.user.pk,
+    )
+    if guardando and form.is_valid():
+        estaba_activo = usuario.is_active
         guardado = form.guardar()
-        accion = "DESACTIVAR" if not guardado.is_active else "MODIFICAR"
-        registrar_auditoria(request.user, "usuario", guardado.pk, accion, f"Actualizado usuario {guardado.username}")
+        accion = "MODIFICAR"
+        evento = "Actualizado"
+        if estaba_activo and not guardado.is_active:
+            accion = "DESACTIVAR"
+            evento = "Desactivado"
+        elif not estaba_activo and guardado.is_active:
+            evento = "Reactivado"
+        registrar_auditoria(request.user, "usuario", guardado.pk, accion, f"{evento} usuario {guardado.username}")
         messages.success(request, f"Usuario {guardado.username} actualizado.")
         return redirect("usuarios")
     return render(request, "seguridad/usuario_form.html", {
@@ -114,12 +130,13 @@ def usuario_editar(request, pk):
 @require_POST
 @transaction.atomic
 def usuario_desactivar(request, pk):
-    usuario = get_object_or_404(User, pk=pk)
+    usuario = get_object_or_404(User.objects.select_for_update(), pk=pk)
     if usuario.pk == request.user.pk:
         messages.error(request, "No puedes desactivar tu propia cuenta.")
         return redirect("usuarios")
-    usuario.is_active = False
-    usuario.save(update_fields=["is_active"])
-    registrar_auditoria(request.user, "usuario", usuario.pk, "DESACTIVAR", f"Desactivado usuario {usuario.username}")
+    if usuario.is_active:
+        usuario.is_active = False
+        usuario.save(update_fields=["is_active"])
+        registrar_auditoria(request.user, "usuario", usuario.pk, "DESACTIVAR", f"Desactivado usuario {usuario.username}")
     messages.success(request, f"Usuario {usuario.username} desactivado.")
     return redirect("usuarios")

@@ -3,7 +3,8 @@ import datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -30,6 +31,45 @@ class AcademicoTests(TestCase):
         c = models.Curso.objects.create(codigo="ISW2", nombre="Ingeniería de Software II", creditos=4,
                                         horas_teoria=2, horas_practica=1, horas_laboratorio=1)
         self.assertEqual(c.horas_semanales, 4)
+        self.assertEqual(c.total_horas, 4)
+
+    def test_rechaza_curso_sin_horas_en_modelo_y_base_de_datos(self):
+        curso = models.Curso(codigo="SIN-HORAS", nombre="Curso sin horas", creditos=2)
+        with self.assertRaisesMessage(ValidationError, "debe ser mayor a 0"):
+            curso.full_clean()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            curso.save()
+
+
+class CursoTipoUsoTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.curso = models.Curso.objects.create(codigo="QA-RF10", nombre="Curso de prueba", creditos=2, horas_teoria=2)
+        cls.teoria = models.TipoUso.objects.get(nombre="Teoría")
+        cls.laboratorio = models.TipoUso.objects.get(nombre="Laboratorio de cómputo")
+
+    def test_curso_admite_varios_tipos_de_uso(self):
+        self.assertFalse(self.curso.tipos_uso_admitidos.exists())
+        self.curso.tipos_uso_admitidos.add(self.teoria, self.laboratorio)
+
+        self.assertCountEqual(self.curso.tipos_uso_admitidos.all(), [self.teoria, self.laboratorio])
+        self.assertEqual(self.teoria.cursos.get(), self.curso)
+
+    def test_relacion_curso_tipo_uso_es_unica(self):
+        models.CursoTipoUso.objects.create(curso=self.curso, tipo_uso=self.teoria)
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            models.CursoTipoUso.objects.create(curso=self.curso, tipo_uso=self.teoria)
+
+    def test_tipo_uso_asignado_esta_protegido(self):
+        self.curso.tipos_uso_admitidos.add(self.teoria)
+
+        with self.assertRaises(ProtectedError):
+            self.teoria.delete()
+
+        self.curso.delete()
+        self.assertFalse(models.CursoTipoUso.objects.exists())
+        self.assertTrue(models.TipoUso.objects.filter(pk=self.teoria.pk).exists())
 
 
 class EstructuraInstitucionalHU03Tests(TestCase):
@@ -137,7 +177,9 @@ class PlanesYCursosHU04Tests(TestCase):
     def test_persiste_horas_y_varios_planes_y_permite_retirar_un_vinculo(self):
         respuesta = self.client.post(reverse("academico:curso_crear"), self.datos_curso(), follow=True)
         self.assertContains(respuesta, "2T / 1P / 1L")
+        self.assertContains(respuesta, "Total: 4 h")
         curso = models.Curso.objects.get(codigo="COMP-101")
+        self.assertTrue(curso.activo)
         self.assertEqual(curso.horas_semanales, 4)
         vinculos = list(curso.planestudiocurso_set.order_by("pk"))
         self.assertEqual([(v.plan_id, v.nivel) for v in vinculos], [(self.plan.pk, 1), (self.otro_plan.pk, 2)])
@@ -159,6 +201,55 @@ class PlanesYCursosHU04Tests(TestCase):
         lista = reverse("academico:oferta_index")
         self.assertNotContains(self.client.get(lista, {"tab": "cursos", "plan": self.plan.pk}), curso.nombre)
         self.assertContains(self.client.get(lista, {"tab": "cursos", "plan": self.otro_plan.pk}), curso.nombre)
+
+    def test_registra_y_edita_el_estado_del_curso(self):
+        self.client.post(reverse("academico:curso_crear"), self.datos_curso(activo="False"))
+        curso = models.Curso.objects.get()
+        self.assertFalse(curso.activo)
+        url = reverse("academico:curso_editar", args=[curso.pk])
+        self.assertContains(self.client.get(url), '<option value="False" selected>Inactivo</option>', html=True)
+        vinculos = list(curso.planestudiocurso_set.order_by("pk"))
+        edicion = {"planes-INITIAL_FORMS": 2, "planes-0-id": vinculos[0].pk, "planes-1-id": vinculos[1].pk}
+        self.assertEqual(self.client.post(url, self.datos_curso(**edicion)).status_code, 302)
+        curso.refresh_from_db()
+        self.assertFalse(curso.activo)
+        self.assertEqual(self.client.post(url, self.datos_curso(activo="True", **edicion)).status_code, 302)
+        curso.refresh_from_db()
+        self.assertTrue(curso.activo)
+
+    def test_detalle_gestiona_vinculos_sin_duplicar_y_registra_auditoria(self):
+        curso = models.Curso.objects.create(codigo="COMP-101", nombre="Programación", creditos=4, horas_teoria=2)
+        url = reverse("academico:plan_detail", args=[self.plan.pk])
+        lista = reverse("academico:oferta_index")
+        self.assertContains(self.client.get(lista), f'href="{url}"')
+        self.assertContains(self.client.post(url, {"curso": curso.pk, "nivel": 0}), "mayor o igual a 1")
+        datos = {"curso": curso.pk, "nivel": 2}
+        self.assertContains(self.client.post(url, datos, follow=True), "Optativo")
+        enlace = self.plan.planestudiocurso_set.get()
+        self.assertEqual(enlace.nivel, 2)
+        self.assertFalse(enlace.obligatorio)
+        otra_url = reverse("academico:plan_detail", args=[self.otro_plan.pk])
+        self.assertContains(self.client.post(otra_url, {**datos, "obligatorio": "on"}, follow=True), "Obligatorio")
+        self.assertContains(self.client.post(url, {**datos, "nivel": 3}), "ya pertenece a este plan")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            models.PlanEstudioCurso.objects.create(plan=self.plan, curso=curso, nivel=3)
+
+        retiro = reverse("academico:plan_desvincular_curso", args=[self.plan.pk, enlace.pk])
+        self.assertEqual(self.client.get(retiro).status_code, 405)
+        retiro_otro_plan = reverse("academico:plan_desvincular_curso", args=[self.otro_plan.pk, enlace.pk])
+        self.assertEqual(self.client.post(retiro_otro_plan).status_code, 404)
+        self.assertContains(self.client.post(retiro, follow=True), "Curso desvinculado")
+        self.assertEqual(curso.planes.get(), self.otro_plan)
+        acciones = Auditoria.objects.filter(
+            entidad="plan_estudio_curso", detalle__startswith=f"Registro {enlace.pk}. "
+        ).values_list("accion", flat=True)
+        self.assertCountEqual(acciones, ["CREAR", "ELIMINAR"])
+
+    def test_detalle_requiere_rol_de_gestion_academica(self):
+        self.client.force_login(get_user_model().objects.create_user(username="usuario_sin_rol"))
+        url = reverse("academico:plan_detail", args=[self.plan.pk])
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.post(url).status_code, 302)
 
     def test_rechaza_codigo_duplicado_de_plan_y_curso(self):
         respuesta = self.client.post(
