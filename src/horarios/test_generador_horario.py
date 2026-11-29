@@ -48,8 +48,8 @@ class GeneradorHorarioUnitTests(TestCase):
             nombre="Matutina", hora_inicio=time(7, 0), hora_fin=time(13, 0)
         )
 
-        self.tipo_teoria = TipoUso.objects.create(nombre="Teoría")
-        self.tipo_lab = TipoUso.objects.create(nombre="Laboratorio de cómputo")
+        self.tipo_teoria, _ = TipoUso.objects.get_or_create(nombre="Teoría")
+        self.tipo_lab, _ = TipoUso.objects.get_or_create(nombre="Laboratorio de cómputo")
 
         self.aula_teoria = Recurso.objects.create(campus=self.campus, codigo="A-101", capacidad=35)
         self.aula_teoria.tipos_uso.add(self.tipo_teoria)
