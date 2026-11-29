@@ -29,18 +29,19 @@
             {% endfor %}
 
             <fieldset>
-              <legend>Planes de estudio del curso</legend>
+              <legend class="fs-6 fw-bold">Planes de estudio (puede estar en varios)</legend>
+              <div class="clearfix"></div>
               {{ vinculos.management_form }}
               {{ vinculos.non_form_errors }}
               <div id="vinculos-planes">
                 {% for vinculo in vinculos %}
-                  <fieldset>
+                  <fieldset class="border rounded p-2 mb-2">
                     {% include "form_fields.html" with form=vinculo only %}
                   </fieldset>
                 {% endfor %}
               </div>
               <template id="nuevo-vinculo">
-                <fieldset>
+                <fieldset class="border rounded p-2 mb-2">
                   {% include "form_fields.html" with form=vinculos.empty_form only %}
                 </fieldset>
               </template>
