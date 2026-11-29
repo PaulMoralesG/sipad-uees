@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -12,10 +14,10 @@ from .forms import DisponibilidadDocenteForm
 from .grilla import BLOQUES, DIAS_GRILLA, HORAS_POR_BLOQUE, guardar_grilla, interpretar_celdas, leer_grilla
 from .models import DisponibilidadDocente
 from .services import (
-    enviar_confirmacion_disponibilidad,
     obtener_docente_usuario,
     obtener_fecha_limite_periodo,
     periodo_abierto_para_disponibilidad,
+    programar_confirmacion_disponibilidad,
 )
 
 
@@ -53,7 +55,11 @@ def mi_disponibilidad_index(request):
             messages.error(request, mensaje_plazo or "Elige un período académico válido.")
             return redirect("disponibilidad:index")
         seleccion = interpretar_celdas(request.POST.getlist("celda"))
-        guardado, error_grilla = guardar_grilla(docente, periodo_actual, seleccion)
+        if seleccion is None:
+            guardado = False
+            error_grilla = "La selección contiene franjas no válidas. Revisa los horarios y vuelve a guardar."
+        else:
+            guardado, error_grilla = guardar_grilla(docente, periodo_actual, seleccion)
         if guardado:
             registrar_auditoria(
                 request.user,
@@ -62,7 +68,7 @@ def mi_disponibilidad_index(request):
                 "MODIFICAR",
                 f"Actualizada la grilla de disponibilidad de {docente} en {periodo_actual}",
             )
-            transaction.on_commit(lambda: enviar_confirmacion_disponibilidad(docente, periodo_actual))
+            programar_confirmacion_disponibilidad(docente, periodo_actual)
             messages.success(request, "Disponibilidad guardada correctamente.")
             return redirect(f"{reverse('disponibilidad:index')}?periodo={periodo_actual.pk}")
 
@@ -90,7 +96,7 @@ def mi_disponibilidad_index(request):
         }
         for i, (inicio, fin) in enumerate(BLOQUES)
     ]
-    horas_marcadas = len(marcadas - grilla["bloqueadas"]) * HORAS_POR_BLOQUE + grilla["horas_otras"]
+    total = timedelta(hours=len(marcadas - grilla["bloqueadas"]) * HORAS_POR_BLOQUE) + grilla["duracion_otras"]
 
     context = {
         "docente": docente,
@@ -99,9 +105,9 @@ def mi_disponibilidad_index(request):
         "dias": DIAS_GRILLA,
         "filas": filas,
         "franjas_otras": grilla["otras"],
-        "horas_otras": f"{grilla['horas_otras']:g}",
-        "horas_marcadas": f"{horas_marcadas:g}",
-        "excede": horas_marcadas > docente.carga_maxima,
+        "horas_otras": f"{grilla['duracion_otras'].total_seconds() / 3600:g}",
+        "horas_marcadas": f"{total.total_seconds() / 3600:g}",
+        "excede": total > timedelta(hours=docente.carga_maxima),
         "horas_por_bloque": HORAS_POR_BLOQUE,
         "error_grilla": error_grilla,
         "plazo_abierto": plazo_abierto,

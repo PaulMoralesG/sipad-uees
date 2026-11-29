@@ -3,7 +3,7 @@
 Una franja es "de grilla" cuando empieza y termina en límites de bloque. Las demás
 (creadas con el formulario de franja) se conservan y bloquean las casillas que pisan.
 """
-from datetime import time
+from datetime import date, datetime, time, timedelta
 
 from .models import DIAS, DisponibilidadDocente
 
@@ -12,9 +12,8 @@ DIAS_GRILLA = DIAS[:6]
 HORAS_POR_BLOQUE = 2
 
 
-def duracion_en_horas(franja):
-    inicio, fin = franja.hora_inicio, franja.hora_fin
-    return (fin.hour * 60 + fin.minute - inicio.hour * 60 - inicio.minute) / 60
+def duracion(franja):
+    return datetime.combine(date.min, franja.hora_fin) - datetime.combine(date.min, franja.hora_inicio)
 
 
 def leer_grilla(franjas):
@@ -40,14 +39,17 @@ def leer_grilla(franjas):
         "de_grilla": de_grilla,
         "otras": otras,
         "bloqueadas": bloqueadas,
-        "horas_otras": sum(duracion_en_horas(f) for f in otras),
+        "duracion_otras": sum((duracion(f) for f in otras), timedelta()),
     }
 
 
 def interpretar_celdas(valores):
-    """Convierte los valores "dia-bloque" del formulario; ignora los que no existen."""
+    """Convierte los valores del formulario o devuelve None si alguno no existe."""
     validas = {f"{dia}-{i}": (dia, i) for dia, _ in DIAS_GRILLA for i in range(len(BLOQUES))}
-    return {validas[v] for v in valores if v in validas}
+    try:
+        return {validas[v] for v in valores}
+    except KeyError:
+        return None
 
 
 def guardar_grilla(docente, periodo, seleccion):
@@ -55,11 +57,11 @@ def guardar_grilla(docente, periodo, seleccion):
     franjas = DisponibilidadDocente.objects.filter(docente=docente, periodo=periodo)
     actual = leer_grilla(franjas)
     seleccion = seleccion - actual["bloqueadas"]
-    horas = len(seleccion) * HORAS_POR_BLOQUE + actual["horas_otras"]
-    if horas > docente.carga_maxima:
+    total = timedelta(hours=len(seleccion) * HORAS_POR_BLOQUE) + actual["duracion_otras"]
+    if total > timedelta(hours=docente.carga_maxima):
         return False, (
             f"Superaste tu carga máxima semanal de {docente.carga_maxima} horas "
-            f"(marcadas: {horas:g}). Quita algunas franjas para guardar."
+            f"(marcadas: {total.total_seconds() / 3600:g}). Quita algunas franjas para guardar."
         )
 
     cubiertas = set()

@@ -63,6 +63,7 @@ class GrillaDisponibilidadTests(TestCase):
         self.assertContains(respuesta, 'name="celda"', count=42)
         self.assertContains(respuesta, "6 horas")
         self.assertContains(respuesta, "07:00 - 09:00")
+        self.assertContains(respuesta, f'{reverse("disponibilidad:franja_crear")}?periodo={self.abierto.pk}')
 
     def test_guarda_y_desmarca_con_auditoria(self):
         self.assertContains(self.guardar("1-0", "2-1"), "Disponibilidad guardada correctamente")
@@ -84,6 +85,7 @@ class GrillaDisponibilidadTests(TestCase):
         self.assertEqual(self.franjas(), [(1, time(7), time(9))])
         pantalla = self.client.get(reverse("disponibilidad:index"), {"periodo": self.vencido.pk})
         self.assertContains(pantalla, 'value="2-0" aria-label="Martes 07:00 - 09:00" disabled')
+        self.assertNotContains(pantalla, reverse("disponibilidad:franja_crear"))
 
     def test_conserva_franjas_con_otro_horario(self):
         self.crear(1, time(10), time(12))
@@ -118,6 +120,30 @@ class GrillaDisponibilidadTests(TestCase):
         datos["hora_fin"] = "09:00"
         self.assertEqual(self.client.post(reverse("disponibilidad:franja_crear"), datos).status_code, 302)
 
-    def test_ignora_celdas_inexistentes(self):
-        self.guardar("7-0", "1-99", "texto")
+    def test_rechaza_celdas_inexistentes_y_conserva_la_seleccion_anterior(self):
+        franja = self.crear(1, time(7), time(9))
+        with self.captureOnCommitCallbacks(execute=True):
+            respuesta = self.guardar("7-0", "2-0")
+        self.assertContains(respuesta, "La selección contiene franjas no válidas")
+        self.assertEqual(DisponibilidadDocente.objects.get().pk, franja.pk)
+        self.assertEqual(len(mail.outbox), 0)
+
+        self.assertContains(self.guardar(), "Disponibilidad guardada correctamente")
         self.assertEqual(self.franjas(), [])
+
+    def test_la_carga_maxima_incluye_la_duracion_completa_de_franjas_existentes(self):
+        self.crear(1, time(7), time(11, 0, 1))
+        self.assertContains(self.guardar("2-0"), "Superaste tu carga máxima semanal")
+        respuesta = self.client.post(
+            reverse("disponibilidad:franja_crear"),
+            {"periodo": self.abierto.pk, "dia_semana": 2, "hora_inicio": "07:00", "hora_fin": "09:00"},
+        )
+        self.assertContains(respuesta, "Superaste tu carga máxima semanal")
+        self.assertEqual(DisponibilidadDocente.objects.count(), 1)
+
+    def test_el_correo_confirma_las_franjas_de_la_operacion_guardada(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.guardar("1-0")
+            DisponibilidadDocente.objects.update(dia_semana=2)
+        self.assertIn("Lunes 07:00 - 09:00", mail.outbox[0].body)
+        self.assertNotIn("Martes", mail.outbox[0].body)

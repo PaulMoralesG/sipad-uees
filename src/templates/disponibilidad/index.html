@@ -32,6 +32,7 @@
 
     {% if plazo_abierto %}
       <p class="text-muted">Puedes registrar hasta el {{ fecha_limite|date:"d/m/Y" }}. Marca las franjas en las que puedes dictar clases.</p>
+      <p><a href="{% url 'disponibilidad:franja_crear' %}?periodo={{ periodo_actual.pk }}">Registrar franja individual</a></p>
     {% else %}
       <div class="alert alert-warning" role="alert"><strong>Registro cerrado:</strong> {{ mensaje_plazo }}</div>
     {% endif %}
@@ -53,7 +54,7 @@
         {% endfor %}
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Grilla semanal" tabindex="0">
         <table class="table table-bordered table-hover align-middle tabla-fija grilla" data-activo="1">
           <thead>
             <tr>
