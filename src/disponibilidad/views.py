@@ -12,6 +12,7 @@ from .forms import DisponibilidadDocenteForm
 from .grilla import BLOQUES, DIAS_GRILLA, HORAS_POR_BLOQUE, guardar_grilla, interpretar_celdas, leer_grilla
 from .models import DisponibilidadDocente
 from .services import (
+    enviar_confirmacion_disponibilidad,
     obtener_docente_usuario,
     obtener_fecha_limite_periodo,
     periodo_abierto_para_disponibilidad,
@@ -61,6 +62,7 @@ def mi_disponibilidad_index(request):
                 "MODIFICAR",
                 f"Actualizada la grilla de disponibilidad de {docente} en {periodo_actual}",
             )
+            transaction.on_commit(lambda: enviar_confirmacion_disponibilidad(docente, periodo_actual))
             messages.success(request, "Disponibilidad guardada correctamente.")
             return redirect(f"{reverse('disponibilidad:index')}?periodo={periodo_actual.pk}")
 

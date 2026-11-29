@@ -1,6 +1,7 @@
 from datetime import date, time
 
 from django.contrib.auth import get_user_model
+from django.core.mail import send_mail
 from django.utils import timezone
 
 from academico.models import Docente, PeriodoAcademico
@@ -58,4 +59,19 @@ def existe_solapamiento_franja(
         )
         .exclude(pk=excluir_pk)
         .first()
+    )
+
+
+def enviar_confirmacion_disponibilidad(docente: Docente, periodo: PeriodoAcademico) -> None:
+    """Avisa al docente que su disponibilidad quedó guardada. Un fallo del correo no anula el guardado."""
+    franjas = DisponibilidadDocente.objects.filter(docente=docente, periodo=periodo).order_by("dia_semana", "hora_inicio")
+    detalle = "\n".join(
+        f"- {f.get_dia_semana_display()} {f.hora_inicio:%H:%M} - {f.hora_fin:%H:%M}" for f in franjas
+    ) or "- Sin franjas marcadas."
+    send_mail(
+        f"SIPAD: disponibilidad guardada ({periodo})",
+        f"Hola, {docente.nombres}:\n\nTu disponibilidad para el período {periodo} quedó registrada así:\n\n{detalle}\n",
+        None,
+        [docente.email],
+        fail_silently=True,
     )

@@ -12,7 +12,7 @@ DIAS_GRILLA = DIAS[:6]
 HORAS_POR_BLOQUE = 2
 
 
-def _duracion(franja):
+def duracion_en_horas(franja):
     inicio, fin = franja.hora_inicio, franja.hora_fin
     return (fin.hour * 60 + fin.minute - inicio.hour * 60 - inicio.minute) / 60
 
@@ -40,7 +40,7 @@ def leer_grilla(franjas):
         "de_grilla": de_grilla,
         "otras": otras,
         "bloqueadas": bloqueadas,
-        "horas_otras": sum(_duracion(f) for f in otras),
+        "horas_otras": sum(duracion_en_horas(f) for f in otras),
     }
 
 

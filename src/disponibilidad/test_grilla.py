@@ -3,6 +3,7 @@ from datetime import time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -97,6 +98,25 @@ class GrillaDisponibilidadTests(TestCase):
         self.assertEqual(DisponibilidadDocente.objects.get().pk, franja.pk)
         self.guardar("3-1")
         self.assertEqual(self.franjas(), [(3, time(9), time(11))])
+
+    def test_envia_correo_solo_cuando_guarda(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.guardar("1-0")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["grilla@uees.edu.ec"])
+        self.assertIn("Lunes 07:00 - 09:00", mail.outbox[0].body)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.guardar("1-0", "1-1", "1-2", "1-3")
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_el_formulario_de_franja_valida_la_carga_maxima(self):
+        self.crear(1, time(7), time(11))
+        datos = {"periodo": self.abierto.pk, "dia_semana": 2, "hora_inicio": "07:00", "hora_fin": "10:00"}
+        respuesta = self.client.post(reverse("disponibilidad:franja_crear"), datos)
+        self.assertContains(respuesta, "Superaste tu carga máxima semanal de 6 horas")
+        self.assertEqual(DisponibilidadDocente.objects.count(), 1)
+        datos["hora_fin"] = "09:00"
+        self.assertEqual(self.client.post(reverse("disponibilidad:franja_crear"), datos).status_code, 302)
 
     def test_ignora_celdas_inexistentes(self):
         self.guardar("7-0", "1-99", "texto")
