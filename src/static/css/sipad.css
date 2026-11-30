@@ -138,7 +138,7 @@ body { background: var(--blanco); color: var(--texto); }
   .boton-flotante:hover { color: #fff; background: var(--vino-oscuro); }
 
   /* Menú de tres puntos en las tarjetas */
-  .tabla-desplazable.con-menu-acciones { overflow: visible; }
+  .tabla-desplazable.con-menu-acciones:has(.menu-listo) { overflow: visible; }
   table.tabla-tarjetas tr.tarjeta-con-menu { position: relative; padding-right: 56px; }
   table.tabla-tarjetas tr.tarjeta-con-menu:hover > * { background: transparent; box-shadow: none; }
   table.tabla-tarjetas tr.tarjeta-con-menu td.acciones { display: flex; align-items: center; position: absolute; top: 0; bottom: 0; right: 6px; width: auto; padding: 0; }
