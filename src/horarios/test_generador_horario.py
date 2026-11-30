@@ -301,6 +301,8 @@ class GeneradorHorarioUnitTests(TestCase):
 
     def test_ejecucion_con_datos_semilla_sprint_sipad_92(self):
         """Ejecuta el comando cargar_datos_qa_sipad y valida la generación sobre los datos semilla."""
+        from .motor.choques import detectar_choques_horario
+
         call_command("cargar_datos_qa_sipad")
 
         periodo_qa = PeriodoAcademico.objects.get(codigo="QA-2027-1")
@@ -335,6 +337,8 @@ class GeneradorHorarioUnitTests(TestCase):
         self.assertEqual(res_cd["no_asignados"][0]["curso_codigo"], "QA92-C10")
         self.assertIn("46", res_cd["no_asignados"][0]["causa"])
         self.assertIn("45", res_cd["no_asignados"][0]["causa"])
+        horario_cd = Horario.objects.get(pk=res_cd["horario_id"])
+        self.assertEqual(detectar_choques_horario(horario_cd), [])
 
     def test_vista_web_generar_propuesta_horario(self):
         """Valida el flujo HTTP completo de la pantalla /horarios/ para un Coordinador académico."""
