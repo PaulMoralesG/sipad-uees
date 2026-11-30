@@ -15,6 +15,8 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Diagrama entidad-relación | [`docs/sprint1/diagrama_entidad_relacion.png`](docs/sprint1/diagrama_entidad_relacion.png) |
 | Esquema de base de datos | [`db/schema.sql`](db/schema.sql) |
 | Reglas de trabajo con Git | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Documentación del Sprint 3 | [`docs/sprint3/`](docs/sprint3/README.md) |
+| Sistema publicado (Render) | https://sipad-r58s.onrender.com |
 
 ## Equipo y módulos
 
@@ -34,7 +36,7 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | --- | --- | --- |
 | Sprint 1 | 24/10 – 08/11/2026 | Documento Visión, Backlog y diseño gráfico del modelo |
 | Sprint 2 | 09/11 – 22/11/2026 | Estructura base, login y gestión de datos base; diagrama de clases |
-| Sprint 3 | 23/11 – 05/12/2026 | Motor de horarios, disponibilidad, demanda, aprobación |
+| Sprint 3 | 21/11 – 05/12/2026 | Motor de horarios, disponibilidad, demanda, aprobación |
 | Sprint 4 | Semana del 05/12/2026 | Consultas, reportes, pruebas y exposición final |
 
 ## Tecnología
@@ -61,56 +63,30 @@ python manage.py runserver               # abre http://127.0.0.1:8000
 
 En desarrollo, el correo de recuperación se muestra en la consola. Para enviarlo en el despliegue con `SIPAD_DEBUG=0`, configura `SIPAD_EMAIL_HOST`, `SIPAD_EMAIL_PORT` (587 por defecto), `SIPAD_EMAIL_HOST_USER`, `SIPAD_EMAIL_HOST_PASSWORD` y `SIPAD_FROM_EMAIL` en el entorno. SMTP usa STARTTLS por defecto (`SIPAD_EMAIL_USE_TLS=1`).
 
+> **Correo en Render (pendiente, SIPAD-63):** el plan gratuito de Render bloquea los puertos SMTP, así que el correo de recuperación no sale por esa vía. Se validó el envío por la API HTTPS de Brevo (SIPAD-144) y sus variables ya están guardadas en Render, pero el código todavía usa SMTP. Hasta que se ajuste `src/config/settings.py` y se pruebe el flujo completo en Render, la recuperación de contraseña por correo solo se puede probar en local (consola).
+
 Para usar PostgreSQL define las variables `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. El archivo [`db/schema.sql`](db/schema.sql) es la referencia en SQL del modelo; las tablas reales las crean las migraciones de Django.
 
 Para cargar datos aislados de QA del motor de horarios, ejecutar `python manage.py cargar_datos_qa_sipad` desde `src` después de migrar. Véase [SIPAD-92 y sus escenarios](docs/sprint3/qa/datos_semilla_SIPAD-92.md).
 
-## Base de datos compartida del equipo (PostgreSQL en la nube)
+## Despliegue en Render
 
-Creada por Wilson Muñoz el 27/10/2026 en databaseasp.net (servidor en la UE). Es la base común para las pruebas integradas y la demostración; para programar en tu computadora sigue usando SQLite.
-
-| Dato | Valor |
-| --- | --- |
-| Servidor (acceso remoto) | `db76299.public.databaseasp.net` |
-| Servidor (solo desde un sitio alojado en el mismo proveedor) | `db76299.databaseasp.net` |
-| Puerto | `5432` |
-| Usuario | `db76299` |
-| Base de datos | `db76299` |
-| Contraseña | **No se publica aquí.** Pídela por interno a Wilson o a Paúl. |
-
-Para conectar Django a esta base, define las variables antes de ejecutar `manage.py`:
-
-```bash
-# Windows (PowerShell)
-$env:SIPAD_DB_NAME="db76299"; $env:SIPAD_DB_USER="db76299"; $env:SIPAD_DB_HOST="db76299.public.databaseasp.net"; $env:SIPAD_DB_PORT="5432"; $env:SIPAD_DB_PASSWORD="<contraseña>"
-# Linux / Mac
-export SIPAD_DB_NAME=db76299 SIPAD_DB_USER=db76299 SIPAD_DB_HOST=db76299.public.databaseasp.net SIPAD_DB_PORT=5432 SIPAD_DB_PASSWORD='<contraseña>'
-```
-
-Reglas para no dañar la base compartida:
-
-- **Nunca** subas la contraseña al repositorio (ni en código ni en commits). El archivo `.env` ya está ignorado por Git.
-- Las migraciones (`python manage.py migrate`) sobre esta base las ejecuta **solo Alejandro** (responsable del modelo de datos), después de integrar los cambios en `develop`.
-- Para ver los datos puedes usar pgAdmin o DBeaver con los datos de la tabla.
-
-## Publicación (despliegue) en PythonAnywhere
-
-Creado por Wilson Muñoz el 28/10/2026 para publicar la aplicación Django (API REST y pantallas) y presentarla al final del proyecto.
+SIPAD se publica en Render, desde la rama `develop`: https://sipad-r58s.onrender.com
 
 | Dato | Valor |
 | --- | --- |
-| Proveedor | PythonAnywhere – https://www.pythonanywhere.com/login/ |
-| Vigencia | 1 mes; se renueva un mes adicional si hace falta para la entrega final |
-| Usuario y contraseña | **No se publican aquí.** Los tiene Wilson (enviados por correo al Scrum Master). |
+| Configuración | [`render.yaml`](render.yaml) (servicio web `sipad` y base PostgreSQL `sipad-db`) |
+| Despliegue | Automático en cada merge a `develop` |
+| Construcción | [`src/build.sh`](src/build.sh): instala dependencias, ejecuta `collectstatic` y `migrate`, carga los datos de ejemplo (`cargar_datos_demo`, repetible) y asegura el administrador inicial (`asegurar_admin_render`) |
+| Plan | Gratuito. Para la entrega final se puede subir a `starter` (servicio) y `basic-256mb` (base), como indica `render.yaml` |
+| Credenciales | **No se publican aquí ni en el repositorio.** `SIPAD_SECRET_KEY` y las `SIPAD_DB_*` las genera o entrega Render; `DJANGO_SUPERUSER_*` y las claves de correo se configuran a mano en el panel de Render. Pídelas por interno al Scrum Master |
 
-Pasos previstos para el despliegue (Sprint 4):
+Notas para el equipo:
 
-1. Clonar la rama `main` en la consola Bash de PythonAnywhere y crear el entorno virtual con `pip install -r src/requirements.txt`.
-2. Configurar la aplicación web (WSGI) apuntando a `src/config/wsgi.py`.
-3. Definir las variables `SIPAD_SECRET_KEY`, `SIPAD_DEBUG=False`, `SIPAD_ALLOWED_HOSTS` y las `SIPAD_DB_*` en el archivo WSGI o en el entorno, nunca en el repositorio.
-4. Ejecutar `python manage.py migrate` y `collectstatic`.
-
-> **Verificar antes del Sprint 4:** las cuentas gratuitas de PythonAnywhere restringen las conexiones salientes, por lo que podrían no conectarse a la base PostgreSQL externa (databaseasp.net). Probar la conexión al inicio; si falla, usar el plan pagado o la base que ofrece el mismo proveedor.
+- Las migraciones se aplican solas en cada despliegue. Quien cambie el modelo de datos debe incluir su migración en el PR, y la revisión de QA (Alejandro) la valida antes del merge.
+- En el plan gratuito el servicio se suspende tras un rato sin visitas; la primera carga puede tardar.
+- Nunca subas contraseñas ni claves al repositorio. El archivo `.env` ya está ignorado por Git.
+- Para conectar tu computadora a una base PostgreSQL propia, define las variables `SIPAD_DB_*` indicadas arriba; para programar sigue usando SQLite.
 
 ## Estructura del código
 
@@ -128,17 +104,21 @@ src/
 └── templates/         Plantillas HTML con el diseño UEES
 ```
 
-## Estado actual (estructura base, Sprint 2)
+## Estado actual (Sprint 3, al 30/11/2026)
 
-Revisión de modelos, diagramas UML y E-R editables, diferencias con el SQL de referencia y vistas para el examen: [entrega SIPAD-46](docs/sprint2/revision_modelos_SIPAD-46.md).
+El detalle de cada tarea está en el [tablero de Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1); esta tabla resume lo que ya está en `develop`. Revisión de modelos, diagramas UML y E-R: [entrega SIPAD-46](docs/sprint2/revision_modelos_SIPAD-46.md).
 
-| Listo | Pendiente (responsable) |
+| Ya integrado en `develop` | En revisión o pendiente |
 | --- | --- |
-| Modelos de las 26 tablas del diagrama entidad-relación + migraciones | Pantallas propias de cada módulo |
-| 6 roles del sistema (grupos) | HU01: bloqueo tras 5 intentos y recuperación de contraseña (Christian) |
-| Inicio de sesión y panel de módulos con diseño UEES | HU10/HU11: motor de generación y detección de choques (Wilson) |
-| Mantenimiento de datos base en `/admin/` | HU07/HU09: registro de disponibilidad y carga de demanda desde Excel (Edwin) |
-| Función base de solapamiento de franjas + 9 pruebas | Reportes (Steven); notificaciones (Alejandro) y bitácora automática (Christian) |
+| Modelos de las 26 tablas del diagrama entidad-relación y migraciones; 6 roles del sistema | HU01: bloqueo tras intentos fallidos (SIPAD-62) y recuperación de contraseña por correo en Render (SIPAD-63) |
+| HU01 y HU02: inicio de sesión, usuarios, roles y permisos, y registro en bitácora | HU03: validación de códigos y eliminación (SIPAD-71) |
+| HU03 y HU04: estructura institucional, planes de estudio y cursos, con sus pantallas | HU05: jornadas y franjas (SIPAD-79) y pantallas de período y jornadas |
+| HU05: período académico; HU06: CRUD de docentes | HU06: campus y cursos habilitados, y pantallas de docentes |
+| HU07 y HU09: disponibilidad docente y carga de demanda, con sus pantallas | HU08: seguimiento de QA; la historia se cierra con la aceptación del Product Owner |
+| HU08: aulas y laboratorios, con menú de acciones en móvil | HU10 y HU11: reglas configurables en el motor (SIPAD-101, código en `develop` con QA pendiente), calendario y bloqueo de envío (SIPAD-33) y pantalla de choques |
+| HU10 y HU11: primera versión del generador de horarios y detección de choques de docente, aula y paralelo | HU16: configuración de reglas de asignación (API, pantalla y reglas) |
+
+Pruebas automáticas: `python manage.py test` pasa 130 de 130 pruebas en SQLite y en PostgreSQL 16 sobre `develop` (30/11/2026). Los datos aislados de QA del motor se cargan como se indica arriba.
 
 ## Gestión del Esquema y Migraciones
 
