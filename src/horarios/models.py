@@ -152,12 +152,22 @@ class ReglaAsignacion(models.Model):
             return datos
         return self.valor
 
+    def validar_valor(self):
+        minimos_motor = {"MAX_HORAS_CONTINUAS": 1, "DURACION_HORA_ACADEMICA": 1, "PAUSA_MINIMA": 0}
+        minimo = minimos_motor.get(self.codigo.strip().upper())
+        if minimo is not None and self.tipo_valor != "ENTERO":
+            raise ValidationError({"tipo_valor": "Este código requiere un valor de tipo Entero."})
+        try:
+            valor = self.valor_tipado
+        except (TypeError, ValueError) as error:
+            raise ValidationError({"valor": f"Valor no válido para el tipo {self.tipo_valor}: {error}"}) from error
+        if minimo is not None and valor < minimo:
+            raise ValidationError({"valor": f"El valor debe ser mayor o igual a {minimo}."})
+        return valor
+
     def clean(self):
         if self.tipo_valor:
-            try:
-                self.valor_tipado
-            except ValueError as error:
-                raise ValidationError({"valor": f"Valor no válido para el tipo {self.tipo_valor}: {error}"})
+            self.validar_valor()
 
     def __str__(self):
         alcance = []

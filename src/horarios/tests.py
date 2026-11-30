@@ -115,7 +115,7 @@ class ReglaAsignacionTests(TestCase):
         self.assertIsNone(obtener_regla("REGLA_EXPERIMENTAL"))
         self.assertEqual(obtener_regla("REGLA_EXPERIMENTAL", default=10), 10)
 
-class DeteccionChoquesHU11Tests(TestCase):
+class EscenarioChoquesHU11:
     """Pruebas unitarias e integración para HU11 - Detectar choques de horario (SIPAD-33, SIPAD-53, SIPAD-54)."""
 
     def setUp(self):
@@ -175,6 +175,8 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.Horario = Horario
         self.AsignacionHorario = AsignacionHorario
 
+
+class DeteccionChoquesHU11Tests(EscenarioChoquesHU11, TestCase):
     def test_detecta_choques_internos_de_docente_aula_y_paralelo_en_propuesta(self):
         from .motor.choques import detectar_choques_horario
 
@@ -365,3 +367,165 @@ class DeteccionChoquesHU11Tests(TestCase):
             self.assertEqual((choque.hora_inicio, choque.hora_fin), (H(9), H(10)))
         bloque.refresh_from_db()
         self.assertEqual((bloque.hora_inicio, bloque.hora_fin), (H(8), H(9)))
+
+    def test_vista_calendario_marca_choques_en_rojo_criterio_1_hu11(self):
+        """Criterio 1 HU11: Los choques se marcan en rojo en la vista calendario."""
+        from django.contrib.auth.models import Group, User
+
+        grupo = Group.objects.get(name="Coordinador académico")
+        user = User.objects.create_user(username="coord_hu11", password="Password123!")
+        user.groups.add(grupo)
+
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_2, docente=self.doc_1,
+            recurso=self.aula_2, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+
+        self.client.force_login(user)
+        resp = self.client.get(f"/horarios/{borrador.id}/calendario/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "bloque-choque")
+        self.assertContains(resp, "Alertas de choques detectados")
+        self.assertContains(resp, "No se puede enviar a aprobación")
+
+    def test_no_se_puede_enviar_a_aprobacion_un_horario_con_choques_criterio_2_hu11(self):
+        """Criterio 2 HU11: No se puede enviar a aprobación un horario con choques; sin choques sí pasa a En revisión."""
+        from django.contrib.auth.models import Group, User
+        from .services import enviar_horario_a_revision_servicio
+
+        grupo = Group.objects.get(name="Coordinador académico")
+        user = User.objects.create_user(username="coord_envio", password="Password123!")
+        user.groups.add(grupo)
+
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        a1 = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        a2 = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_2, docente=self.doc_1,
+            recurso=self.aula_2, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+
+        # 1. Intento vía servicio y vía POST web con choques -> bloqueado, permanece en Borrador
+        res_bloqueado = enviar_horario_a_revision_servicio(horario_id=borrador.id, usuario=user)
+        self.assertFalse(res_bloqueado["enviado"])
+        self.assertEqual(res_bloqueado["total_choques"], 1)
+        borrador.refresh_from_db()
+        self.assertEqual(borrador.estado, "Borrador")
+
+        self.client.force_login(user)
+        resp_post = self.client.post(f"/horarios/{borrador.id}/enviar-revision/")
+        self.assertEqual(resp_post.status_code, 302)
+        borrador.refresh_from_db()
+        self.assertEqual(borrador.estado, "Borrador")
+
+        # 2. Al corregir el choque (mover a2 al Martes), ahora sí permite enviar a aprobación ('En revisión')
+        a2.dia_semana = 2
+        a2.save(update_fields=["dia_semana"])
+
+        resp_ok = self.client.post(f"/horarios/{borrador.id}/enviar-revision/")
+        self.assertEqual(resp_ok.status_code, 302)
+        borrador.refresh_from_db()
+        self.assertEqual(borrador.estado, "En revisión")
+
+
+class PermisoEnvioRevisionSIPAD53Tests(EscenarioChoquesHU11, TestCase):
+    """SIPAD-53: Coordinación envía a revisión; Dirección solo aprueba o rechaza (plan de pruebas SIPAD-49, RG-06)."""
+
+    def setUp(self):
+        super().setUp()
+        from django.contrib.auth.models import Group, User
+
+        self.borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador",
+        )
+        self.AsignacionHorario.objects.create(
+            horario=self.borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        self.url_envio = f"/horarios/{self.borrador.id}/enviar-revision/"
+
+        def usuario(nombre, rol=None, **extra):
+            u = User.objects.create_user(username=nombre, password="Password123!", **extra)
+            if rol:
+                u.groups.add(Group.objects.get(name=rol))
+            return u
+
+        self.coordinador = usuario("coord_53", "Coordinador académico")
+        self.director = usuario("director_53", "Director de carrera")
+        self.administrador = usuario("admin_53", "Administrador")
+        self.docente = usuario("docente_53", "Docente")
+
+    def test_director_no_puede_enviar_a_revision_por_la_web(self):
+        from auditoria.models import Auditoria
+
+        self.client.force_login(self.director)
+        respuesta = self.client.post(self.url_envio)
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.borrador.refresh_from_db()
+        self.assertEqual(self.borrador.estado, "Borrador")
+        self.assertFalse(Auditoria.objects.filter(entidad="horario").exists())
+
+    def test_servicio_rechaza_envio_del_director(self):
+        from .services import enviar_horario_a_revision_servicio
+
+        resultado = enviar_horario_a_revision_servicio(horario_id=self.borrador.id, usuario=self.director)
+
+        self.assertFalse(resultado["enviado"])
+        self.assertIn("Coordinador académico", resultado["motivo"])
+        self.borrador.refresh_from_db()
+        self.assertEqual(self.borrador.estado, "Borrador")
+
+    def test_director_ve_el_calendario_pero_no_el_boton_de_envio(self):
+        self.client.force_login(self.director)
+        respuesta = self.client.get(f"/horarios/{self.borrador.id}/calendario/")
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotContains(respuesta, "Enviar a aprobación (En revisión)")
+        self.assertNotContains(respuesta, self.url_envio)
+        self.assertContains(respuesta, "Pendiente de envío por Coordinación académica")
+
+    def test_coordinador_envia_y_queda_auditado(self):
+        from auditoria.models import Auditoria
+
+        self.client.force_login(self.coordinador)
+        self.assertContains(self.client.get(f"/horarios/{self.borrador.id}/calendario/"), "Enviar a aprobación (En revisión)")
+        respuesta = self.client.post(self.url_envio)
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.borrador.refresh_from_db()
+        self.assertEqual(self.borrador.estado, "En revisión")
+        registro = Auditoria.objects.get(entidad="horario", usuario=self.coordinador)
+        self.assertEqual(registro.accion, "ENVIAR_REVISION")
+        self.assertEqual(registro.get_accion_display(), "Enviar a revisión")
+
+    def test_administrador_puede_enviar(self):
+        self.client.force_login(self.administrador)
+        self.client.post(self.url_envio)
+        self.borrador.refresh_from_db()
+        self.assertEqual(self.borrador.estado, "En revisión")
+
+    def test_otros_roles_y_anonimos_no_envian(self):
+        respuesta = self.client.post(self.url_envio)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("/login/", respuesta.url)
+
+        self.client.force_login(self.docente)
+        self.assertEqual(self.client.post(self.url_envio).status_code, 403)
+        self.borrador.refresh_from_db()
+        self.assertEqual(self.borrador.estado, "Borrador")
+
+    def test_envio_solo_por_post(self):
+        self.client.force_login(self.coordinador)
+        self.assertEqual(self.client.get(self.url_envio).status_code, 405)

@@ -8,6 +8,9 @@
 <div class="container-fluid p-0">
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <h1 class="h2 fw-bold mb-0">Propuesta de horario</h1>
+    {% if puede_consultar_reglas %}
+      <a href="{% url 'horarios:reglas_index' %}" class="btn btn-outline-secondary btn-sm">Reglas de asignación</a>
+    {% endif %}
     {% if horario %}<span class="badge bg-warning text-dark fs-6" role="status">Estado: {{ horario.estado }}</span>{% endif %}
   </div>
   <p class="text-muted">La propuesta se genera en estado <strong>Borrador</strong> y respeta la disponibilidad docente, la capacidad, el tipo de aula y los horarios aprobados o publicados.</p>
@@ -63,7 +66,78 @@
     {% endif %}
   {% endif %}
 
+<style>
+  .calendario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 12px; }
+  .calendario-col { background: #fafafa; border: 1px solid #ddd; border-radius: 4px; padding: 8px; min-height: 160px; }
+  .calendario-col h3 { margin: 0 0 8px; font-size: .95rem; color: #791632; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  .bloque-cal { background: #fff; border: 1px solid #ccc; border-left: 4px solid #791632; border-radius: 3px; padding: 8px; margin-bottom: 8px; font-size: .84rem; }
+  .bloque-choque { background: #ffebee !important; border: 1px solid #d32f2f !important; border-left: 5px solid #b71c1c !important; color: #7f0000; }
+  .badge-choque { display: inline-block; background: #c62828; color: #fff; font-size: .72rem; font-weight: bold; padding: 2px 6px; border-radius: 3px; margin-bottom: 4px; }
+</style>
+
   {% if horario %}
+    <section class="card card-body mt-4" aria-label="Calendario y choques">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px;">
+      <div>
+        <h2 style="margin: 0; font-size: 1.15rem;">Vista Calendario · {{ horario }}</h2>
+      </div>
+
+      {% if horario.estado == "Borrador" and puede_enviar_revision %}
+      <form method="post" action="{% url 'horarios:enviar_revision' horario.pk %}">
+        {% csrf_token %}
+        {% if tiene_choques %}
+          <button type="submit" class="btn btn-secondary" disabled title="Corrija los choques marcados en rojo antes de enviar a aprobación">
+            No se puede enviar a aprobación ({{ total_choques }} choque{{ total_choques|pluralize }})
+          </button>
+        {% else %}
+          <button type="submit" class="btn btn-primary">
+            Enviar a aprobación (En revisión)
+          </button>
+        {% endif %}
+      </form>
+      {% elif horario.estado == "Borrador" %}
+      <span class="text-muted" title="SIPAD-53: Coordinación envía; Dirección aprueba o rechaza">
+        Pendiente de envío por Coordinación académica
+      </span>
+      {% endif %}
+    </div>
+
+    {% if tiene_choques %}
+      <div class="alert alert-danger" role="alert">
+        <strong>Alertas de choques detectados ({{ total_choques }}):</strong>
+        <ul style="margin: 8px 0 0 18px; padding: 0;">
+          {% for choque in choques %}
+            <li><strong>[{{ choque.tipo }}]</strong> {{ choque.detalle }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="alert alert-success">
+        Sin choques de docente, aula ni paralelo en la propuesta ni contra horarios vigentes del período.
+      </div>
+    {% endif %}
+
+    <div class="calendario-grid" aria-label="Vista calendario semanal">
+      {% for dia in calendario_dias %}
+        <div class="calendario-col">
+          <h3>{{ dia.nombre }}</h3>
+          {% for asig in dia.bloques %}
+            <div class="bloque-cal {% if asig.tiene_choque %}bloque-choque{% endif %}">
+              {% if asig.tiene_choque %}
+                <span class="badge-choque">CHOQUE</span><br>
+              {% endif %}
+              <strong>{{ asig.hora_inicio|time:"H:i" }} – {{ asig.hora_fin|time:"H:i" }}</strong><br>
+              <span>{{ asig.paralelo.demanda.curso.codigo }} ({{ asig.paralelo.codigo }})</span><br>
+              <small>Docente: {{ asig.docente.nombres }}</small><br>
+              <small>Aula: {{ asig.recurso.codigo }}</small>
+            </div>
+          {% empty %}
+            <small style="color: #777;">Sin bloques</small>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    </section>
     <h2 class="h5 mt-4">Asignaciones · {{ horario }}</h2>
     {% if horario.observacion %}<p class="text-muted">{{ horario.observacion }}</p>{% endif %}
     <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de asignaciones" tabindex="0">
@@ -71,8 +145,8 @@
         <thead><tr><th>Día</th><th>Horario</th><th>Curso</th><th>Paralelo</th><th>Docente</th><th>Aula o recurso</th></tr></thead>
         <tbody>
           {% for asig in asignaciones %}
-            <tr>
-              <td>{{ asig.get_dia_semana_display }}</td>
+            <tr{% if asig.tiene_choque %} class="table-danger fila-choque"{% endif %}>
+              <td>{{ asig.get_dia_semana_display }}{% if asig.tiene_choque %} <span class="badge-choque">CHOQUE</span>{% endif %}</td>
               <td>{{ asig.hora_inicio|time:"H:i" }} – {{ asig.hora_fin|time:"H:i" }}</td>
               <td>{{ asig.paralelo.demanda.curso.codigo }} – {{ asig.paralelo.demanda.curso.nombre }}</td>
               <td>{{ asig.paralelo.codigo }}</td>
@@ -98,7 +172,7 @@
             <td>{{ h.carrera.nombre }}</td>
             <td>v{{ h.version }}</td>
             <td>{{ h.estado }}</td>
-            <td class="text-end"><a href="?horario_id={{ h.pk }}" class="btn btn-outline-primary btn-sm">Ver detalle</a></td>
+            <td class="text-end"><a href="{% url 'horarios:calendario' h.pk %}" class="btn btn-outline-primary btn-sm">Ver detalle</a></td>
           </tr>
         {% empty %}
           <tr><td colspan="5" class="text-center text-muted py-4">Todavía no hay versiones de horario.</td></tr>
