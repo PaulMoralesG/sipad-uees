@@ -61,24 +61,8 @@ class ReglaAsignacionForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         codigo = cleaned.get("codigo")
-        tipo_valor = cleaned.get("tipo_valor")
-        valor = cleaned.get("valor")
         periodo = cleaned.get("periodo")
         carrera = cleaned.get("carrera")
-
-        if codigo in ("MAX_HORAS_CONTINUAS", "DURACION_HORA_ACADEMICA") and tipo_valor == "ENTERO" and valor is not None:
-            try:
-                if int(valor) <= 0:
-                    self.add_error("valor", "El valor debe ser un entero mayor que 0.")
-            except ValueError:
-                pass
-
-        if codigo == "PAUSA_MINIMA" and tipo_valor == "ENTERO" and valor is not None:
-            try:
-                if int(valor) < 0:
-                    self.add_error("valor", "La pausa mínima no puede ser negativa.")
-            except ValueError:
-                pass
 
         if codigo:
             qs = ReglaAsignacion.objects.filter(codigo=codigo, periodo=periodo, carrera=carrera)

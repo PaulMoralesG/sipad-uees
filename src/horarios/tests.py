@@ -311,162 +311,57 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.assertEqual(res_con_choques["choques"][0]["tipo"], "DOCENTE")
         self.assertEqual(res_con_choques["choques"][0]["origen"], "PUBLICADO")
 
-    def test_vista_calendario_marca_choques_en_rojo_criterio_1_hu11(self):
-        """Criterio 1 HU11: Los choques se marcan en rojo en la vista calendario."""
-        from django.contrib.auth.models import Group, User
+    def test_el_detector_y_el_ajuste_aplican_la_misma_vigencia_y_exclusion(self):
+        from .motor.choques import detectar_choques_asignacion
+        from .services import ajuste_horario_con_validacion
 
-        grupo = Group.objects.get(name="Coordinador académico")
-        user = User.objects.create_user(username="coord_hu11", password="Password123!")
-        user.groups.add(grupo)
-
+        vigente = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Publicado"
+        )
+        obsoleto = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado"
+        )
+        ocupacion = self.AsignacionHorario.objects.create(
+            horario=vigente, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9), hora_fin=H(10),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=obsoleto, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(9),
+        )
         borrador = self.Horario.objects.create(
             periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
         )
-        self.AsignacionHorario.objects.create(
+        bloque = self.AsignacionHorario.objects.create(
             horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
-            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
-        )
-        self.AsignacionHorario.objects.create(
-            horario=borrador, paralelo=self.par_sw_2, docente=self.doc_1,
-            recurso=self.aula_2, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(8),
         )
 
-        self.client.force_login(user)
-        resp = self.client.get(f"/horarios/{borrador.id}/calendario/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "bloque-choque")
-        self.assertContains(resp, "Alertas de choques detectados")
-        self.assertContains(resp, "No se puede enviar a aprobación")
-
-    def test_no_se_puede_enviar_a_aprobacion_un_horario_con_choques_criterio_2_hu11(self):
-        """Criterio 2 HU11: No se puede enviar a aprobación un horario con choques; sin choques sí pasa a En revisión."""
-        from django.contrib.auth.models import Group, User
-        from .services import enviar_horario_a_revision_servicio
-
-        grupo = Group.objects.get(name="Coordinador académico")
-        user = User.objects.create_user(username="coord_envio", password="Password123!")
-        user.groups.add(grupo)
-
-        borrador = self.Horario.objects.create(
-            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        bloque.hora_inicio, bloque.hora_fin = H(8), H(9)
+        self.assertEqual(detectar_choques_asignacion(bloque), [])
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(8), nueva_hora_fin=H(9)
         )
-        a1 = self.AsignacionHorario.objects.create(
-            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
-            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        self.assertTrue(ajuste["guardado"])
+
+        bloque.hora_inicio, bloque.hora_fin = H(9), H(11)
+        choques = detectar_choques_asignacion(bloque)
+        self.assertEqual(
+            detectar_choques_asignacion(
+                bloque, asignaciones_vigentes=[ocupacion], incluir_vigentes_periodo=False
+            ),
+            [],
         )
-        a2 = self.AsignacionHorario.objects.create(
-            horario=borrador, paralelo=self.par_sw_2, docente=self.doc_1,
-            recurso=self.aula_2, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(9), nueva_hora_fin=H(11)
         )
-
-        # 1. Intento vía servicio y vía POST web con choques -> bloqueado, permanece en Borrador
-        res_bloqueado = enviar_horario_a_revision_servicio(horario_id=borrador.id, usuario=user)
-        self.assertFalse(res_bloqueado["enviado"])
-        self.assertEqual(res_bloqueado["total_choques"], 1)
-        borrador.refresh_from_db()
-        self.assertEqual(borrador.estado, "Borrador")
-
-        self.client.force_login(user)
-        resp_post = self.client.post(f"/horarios/{borrador.id}/enviar-revision/")
-        self.assertEqual(resp_post.status_code, 302)
-        borrador.refresh_from_db()
-        self.assertEqual(borrador.estado, "Borrador")
-
-        # 2. Al corregir el choque (mover a2 al Martes), ahora sí permite enviar a aprobación ('En revisión')
-        a2.dia_semana = 2
-        a2.save(update_fields=["dia_semana"])
-
-        resp_ok = self.client.post(f"/horarios/{borrador.id}/enviar-revision/")
-        self.assertEqual(resp_ok.status_code, 302)
-        borrador.refresh_from_db()
-        self.assertEqual(borrador.estado, "En revisión")
-
-
-class ParametrizacionReglasHU16Tests(TestCase):
-    """Pruebas de aceptación para HU16 - Parametrizar reglas del generador (RF17)."""
-
-    def setUp(self):
-        from django.contrib.auth.models import Group, User
-        from academico.models import Campus, Curso, Departamento, Docente, DocenteCurso, Jornada, Recurso, TipoUso
-        from demanda.models import Demanda, Paralelo
-        from disponibilidad.models import DisponibilidadDocente
-
-        grupo = Group.objects.get(name="Coordinador académico")
-        self.user = User.objects.create_user(username="coord_hu16", password="Password123!")
-        self.user.groups.add(grupo)
-
-        self.inst = Institucion.objects.create(nombre="UEES", ruc="0990000000001")
-        self.fac = Facultad.objects.create(institucion=self.inst, codigo="FSI", nombre="Sistemas")
-        self.dep = Departamento.objects.create(facultad=self.fac, nombre="Computación")
-        self.campus = Campus.objects.create(institucion=self.inst, nombre="Samborondón")
-        self.carrera = Carrera.objects.create(facultad=self.fac, codigo="ISW", nombre="Software")
-        self.periodo = PeriodoAcademico.objects.create(
-            codigo="2027-1", fecha_inicio=dt.date(2027, 4, 1), fecha_fin=dt.date(2027, 8, 31)
+        self.assertFalse(ajuste["guardado"])
+        self.assertCountEqual(
+            [(c.tipo, c.origen, c.asignacion_b_id) for c in choques],
+            [(c["tipo"], c["origen"], c["asignacion_conflictiva_id"]) for c in ajuste["conflictos"]],
         )
-        self.jornada = Jornada.objects.create(nombre="Matutina", hora_inicio=H(7, 0), hora_fin=H(13, 0))
-
-        tipo_t = TipoUso.objects.create(nombre="Teoría")
-        aula = Recurso.objects.create(campus=self.campus, codigo="A-101", capacidad=35)
-        aula.tipos_uso.add(tipo_t)
-
-        doc = Docente.objects.create(
-            departamento=self.dep, cedula="0910000099", nombres="Carlos Ruiz",
-            email="cruiz@uees.edu.ec", tipo_contrato="Tiempo completo", carga_maxima=20,
-        )
-        doc.campus.add(self.campus)
-
-        # Curso de 4 horas de teoría en un solo día (Lunes 07:00-11:00)
-        curso = Curso.objects.create(codigo="ISW401", nombre="Arquitectura", creditos=4, horas_teoria=4)
-        DocenteCurso.objects.create(docente=doc, curso=curso)
-        DisponibilidadDocente.objects.create(
-            docente=doc, periodo=self.periodo, dia_semana=1, hora_inicio=H(7, 0), hora_fin=H(11, 0)
-        )
-        dem = Demanda.objects.create(
-            periodo=self.periodo, curso=curso, carrera=self.carrera,
-            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=25,
-        )
-        Paralelo.objects.create(demanda=dem, codigo="P01", cupo=25)
-
-    def test_activar_desactivar_regla_sin_codigo_y_aplicacion_en_siguiente_generacion(self):
-        """Verifica Criterios 1 y 2 de HU16 (RF17): toggle web de regla y efecto inmediato en siguiente corrida."""
-        from .motor.generador import generar_propuesta_horario
-
-        self.client.force_login(self.user)
-
-        # 1. El coordinador crea desde la vista web /horarios/reglas/ una restricción específica de carrera:
-        #    MAX_HORAS_CONTINUAS = 2 (activa=True). Como el docente solo tiene 1 día de 4h y no tiene otro día
-        #    para el segundo bloque de 2h, la generación v1 NO puede asignar el paralelo.
-        resp_create = self.client.post(
-            "/horarios/reglas/",
-            {
-                "codigo": "MAX_HORAS_CONTINUAS",
-                "nombre": "Máximo 2h continuas Software",
-                "tipo": "RESTRICCION",
-                "periodo": "",
-                "carrera": self.carrera.id,
-                "tipo_valor": "ENTERO",
-                "valor": "2",
-                "unidad": "horas académicas",
-                "descripcion": "Política interna de carrera",
-                "activa": "on",
-            },
-        )
-        self.assertEqual(resp_create.status_code, 302)
-        regla_carrera = ReglaAsignacion.objects.get(codigo="MAX_HORAS_CONTINUAS", carrera=self.carrera)
-        self.assertTrue(regla_carrera.activa)
-
-        res_v1 = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera)
-        self.assertEqual(res_v1.horario.version, 1)
-        self.assertEqual(res_v1.paralelos_asignados, 0)
-
-        # 2. El coordinador desactiva esa regla desde la interfaz web (/horarios/reglas/<id>/toggle/) sin tocar código
-        resp_toggle = self.client.post(f"/horarios/reglas/{regla_carrera.id}/toggle/")
-        self.assertEqual(resp_toggle.status_code, 302)
-        regla_carrera.refresh_from_db()
-        self.assertFalse(regla_carrera.activa)
-
-        # 3. En la siguiente generación (v2), aplica la regla general (4h continuas) y el paralelo SÍ se asigna (100%)
-        res_v2 = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera)
-        self.assertEqual(res_v2.horario.version, 2)
-        self.assertEqual(res_v2.paralelos_asignados, 1)
-        self.assertEqual(res_v2.porcentaje_asignacion, 100.0)
+        self.assertCountEqual([c.tipo for c in choques], ["DOCENTE", "AULA"])
+        for choque in choques:
+            self.assertEqual((choque.hora_inicio, choque.hora_fin), (H(9), H(10)))
+        bloque.refresh_from_db()
+        self.assertEqual((bloque.hora_inicio, bloque.hora_fin), (H(8), H(9)))

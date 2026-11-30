@@ -25,6 +25,7 @@
     <a href="{% url 'horarios:index' %}">&larr; Volver a Propuestas de Horario</a>
   </div>
 
+  {% if puede_editar %}
   <div class="panel-sipad">
     <h2 style="margin-top: 0; font-size: 1.1rem;">
       {% if regla_editando %}Editar regla: {{ regla_editando.codigo }}{% else %}Nueva regla o ajuste por carrera / período{% endif %}
@@ -36,10 +37,11 @@
         {% if regla_editando %}Guardar cambios en la regla{% else %}Crear regla de asignación{% endif %}
       </button>
       {% if regla_editando %}
-        <p style="margin-top: 8px;"><a href="{% url 'horarios:reglas' %}">Cancelar edición</a></p>
+        <p style="margin-top: 8px;"><a href="{% url 'horarios:reglas_index' %}">Cancelar edición</a></p>
       {% endif %}
     </form>
   </div>
+  {% endif %}
 
   <div class="panel-sipad">
     <h2 style="margin-top: 0; font-size: 1.1rem;">Reglas Configuradas (Precedencia: Carrera+Período &gt; Carrera &gt; Período &gt; General)</h2>
@@ -52,7 +54,7 @@
           <th>Alcance (Período / Carrera)</th>
           <th>Valor</th>
           <th>Estado</th>
-          <th>Acciones</th>
+          {% if puede_editar %}<th>Acciones</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -79,6 +81,7 @@
               <span class="badge-inactiva">Inactiva</span>
             {% endif %}
           </td>
+          {% if puede_editar %}
           <td style="white-space: nowrap;">
             <a href="{% url 'horarios:regla_editar' regla.pk %}">Editar</a>
             <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}" style="display: inline; margin-left: 6px;">
@@ -90,10 +93,11 @@
               {% endif %}
             </form>
           </td>
+          {% endif %}
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7">No hay reglas configuradas.</td>
+          <td colspan="{% if puede_editar %}7{% else %}6{% endif %}">No hay reglas configuradas.</td>
         </tr>
         {% endfor %}
       </tbody>

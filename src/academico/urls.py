@@ -1,8 +1,9 @@
-"""Modulo URLs."""
 from django.urls import path
-from . import views
+from . import catalogo_docente
+from . import catalogo_periodo, views
+from . import catalogo_recurso
 
-app_name = "academico"  # pylint: disable=invalid-name
+app_name = "academico"
 
 urlpatterns = [
     # HU03 - Estructura Institucional
@@ -20,26 +21,24 @@ urlpatterns = [
     # HU04 - Planes de Estudio y Cursos
     path("oferta/", views.oferta_index, name="oferta_index"),
     path("oferta/planes/nuevo/", views.plan_crear, name="plan_crear"),
+    path("oferta/planes/<int:pk>/", views.plan_detalle, name="plan_detail"),
+    path("oferta/planes/<int:plan_pk>/desvincular/<int:detalle_pk>/", views.plan_desvincular_curso,
+         name="plan_desvincular_curso"),
     path("oferta/planes/<int:pk>/editar/", views.plan_editar, name="plan_editar"),
     path("oferta/planes/<int:pk>/eliminar/", views.plan_eliminar, name="plan_eliminar"),
     path("oferta/cursos/nuevo/", views.curso_crear, name="curso_crear"),
     path("oferta/cursos/<int:pk>/editar/", views.curso_editar, name="curso_editar"),
     path("oferta/cursos/<int:pk>/eliminar/", views.curso_eliminar, name="curso_eliminar"),
-
-    # Planes de estudio
-    path("planes/", views.PlanEstudioListView.as_view(), name="plan_list"),
-    path("planes/nuevo/", views.plan_crear, name="plan_create"),
-    path("planes/<int:pk>/", views.PlanEstudioDetailView.as_view(), name="plan_detail"),
-    path("planes/<int:pk>/editar/", views.plan_editar, name="plan_update"),
-    path(
-        "planes/<int:plan_pk>/desvincular/<int:detalle_pk>/",
-        views.desvincular_curso_plan,
-        name="plan_desvincular_curso",
-    ),
-
-    # Cursos
-    path("cursos/", views.CursoListView.as_view(), name="curso_list"),
-    path("cursos/nuevo/", views.curso_crear, name="curso_create"),
-    path("cursos/<int:pk>/editar/", views.curso_editar, name="curso_update"),
-    path("cursos/<int:pk>/eliminar/", views.curso_eliminar, name="curso_delete"),
+    path("aulas/", catalogo_recurso.recurso_lista, name="recurso_lista"),
+    path("aulas/nuevo/", catalogo_recurso.recurso_crear, name="recurso_crear"),
+    path("aulas/<int:pk>/editar/", catalogo_recurso.recurso_editar, name="recurso_editar"),
+    path("aulas/<int:pk>/eliminar/", catalogo_recurso.recurso_eliminar, name="recurso_eliminar"),
+    path("tipos-uso/nuevo/", catalogo_recurso.tipo_uso_crear, name="tipo_uso_crear"),
+    path("periodos/", catalogo_periodo.periodo_lista, name="periodo_lista"),
+    path("periodos/nuevo/", catalogo_periodo.periodo_crear, name="periodo_crear"),
+    path("periodos/<int:pk>/editar/", catalogo_periodo.periodo_editar, name="periodo_editar"),
+    path("docentes/", catalogo_docente.docente_lista, name="docente_lista"),
+    path("docentes/nuevo/", catalogo_docente.docente_crear, name="docente_crear"),
+    path("docentes/<int:pk>/editar/", catalogo_docente.docente_editar, name="docente_editar"),
+    path("docentes/<int:pk>/eliminar/", catalogo_docente.docente_eliminar, name="docente_eliminar"),
 ]

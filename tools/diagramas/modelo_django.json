@@ -287,14 +287,6 @@
         "null": false,
         "pk": false,
         "unique": false
-      },
-      {
-        "name": "activo",
-        "column": "activo",
-        "type": "BooleanField",
-        "null": false,
-        "pk": false,
-        "unique": false
       }
     ],
     "unique_together": [],

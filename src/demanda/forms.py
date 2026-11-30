@@ -40,6 +40,11 @@ class DemandaForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["cupo"].help_text = (
+                "Cambiar este valor actualiza todos los paralelos existentes. "
+                "Si lo conservas, cada paralelo mantiene su cupo."
+            )
         self.fields["periodo"].queryset = PeriodoAcademico.objects.exclude(estado="Cerrado").order_by("-fecha_inicio")
         if self.instance.pk and self.instance.periodo_id:
             self.fields["periodo"].queryset = PeriodoAcademico.objects.filter(
