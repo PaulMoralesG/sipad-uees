@@ -48,8 +48,8 @@ def eliminar_facultad(facultad: Facultad, usuario) -> tuple[bool, str]:
 def eliminar_carrera(carrera: Carrera, usuario) -> tuple[bool, str]:
     """Elimina una carrera sin planes asociados y registra la operación."""
     # Criterio de aceptación HU03: No se puede eliminar una carrera con planes de estudio asociados
-    if carrera.planes.exists():
-        total_planes = carrera.planes.count()
+    total_planes = carrera.planes_estudio.count()
+    if total_planes:
         return (
             False,
             f"No se puede eliminar la carrera '{carrera.nombre}' porque tiene {total_planes} plan(es) de estudio asociado(s).",

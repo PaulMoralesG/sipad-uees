@@ -59,6 +59,7 @@
         <thead class="table-light">
           <tr>
             <th>Código</th>
+            <th>Nombre</th>
             <th>Carrera</th>
             <th>Año Vigencia</th>
             <th>Cursos</th>
@@ -70,6 +71,7 @@
           {% for item in planes_list %}
           <tr>
             <td><code>{{ item.codigo }}</code></td>
+            <td>{{ item.nombre }}</td>
             <td>{{ item.carrera.nombre }}</td>
             <td>{{ item.anio_vigencia }}</td>
             <td>
@@ -78,7 +80,7 @@
               </a>
             </td>
             <td>
-              {{ item.estado }}
+              {% if item.activo %}Activo{% else %}Inactivo{% endif %}
             </td>
             <td class="text-end">
               <a href="{% url 'academico:curso_crear' %}?plan={{ item.pk }}" class="btn btn-outline-success btn-sm">+ Curso</a>
@@ -90,7 +92,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="text-center text-muted py-4">No hay planes de estudio registrados.</td></tr>
+          <tr><td colspan="7" class="text-center text-muted py-4">No hay planes de estudio registrados.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -118,8 +120,8 @@
             <td><code>{{ item.codigo }}</code></td>
             <td>{{ item.nombre }}</td>
             <td>
-              {% for vinculo in item.planestudiocurso_set.all %}
-                <div>{{ vinculo.plan.codigo }} ({{ vinculo.plan.carrera.codigo }}) · Nivel {{ vinculo.nivel }}</div>
+              {% for vinculo in item.asignaciones_plan.all %}
+                <div>{{ vinculo.plan_estudio.codigo }} ({{ vinculo.plan_estudio.carrera.codigo }}) · Nivel {{ vinculo.nivel }}</div>
               {% empty %}
                 <span>Sin plan</span>
               {% endfor %}
