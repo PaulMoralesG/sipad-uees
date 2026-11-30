@@ -1,6 +1,7 @@
 """Vistas del módulo de horarios (HU10 / SIPAD-32 y HU11 / SIPAD-33)."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -11,7 +12,7 @@ from .forms import GenerarHorarioForm
 from .models import Horario
 from .motor.choques import detectar_choques_horario
 from .motor.generador import generar_propuesta_horario
-from .services import enviar_horario_a_revision_servicio
+from .services import enviar_horario_a_revision_servicio, puede_enviar_a_revision
 
 
 def es_gestor_horarios(user):
@@ -128,6 +129,7 @@ def generar_propuesta_view(request):
             "resultado": resultado,
             "horario": horario_seleccionado,
             "versiones_recientes": versiones_recientes,
+            "puede_enviar_revision": puede_enviar_a_revision(request.user),
             **contexto_cal,
         },
     )
@@ -158,16 +160,22 @@ def calendario_horario_view(request, horario_id: int):
             "resultado": None,
             "horario": horario_seleccionado,
             "versiones_recientes": versiones_recientes,
+            "puede_enviar_revision": puede_enviar_a_revision(request.user),
             **contexto_cal,
         },
     )
 
 
 @login_required
-@user_passes_test(es_gestor_horarios)
 @require_POST
 def enviar_revision_view(request, horario_id: int):
-    """Envía a aprobación (En revisión) el horario solo si no tiene choques (HU11 / RF11)."""
+    """Envía a aprobación (En revisión) el horario solo si no tiene choques (HU11 / RF11).
+
+    SIPAD-53: solo Coordinación académica (o Administración) puede enviar; el Director
+    de carrera recibe 403 porque su paso es aprobar o rechazar.
+    """
+    if not puede_enviar_a_revision(request.user):
+        raise PermissionDenied("Solo el Coordinador académico puede enviar horarios a revisión.")
     res = enviar_horario_a_revision_servicio(horario_id=horario_id, usuario=request.user)
     if res["enviado"]:
         messages.success(request, res["motivo"])

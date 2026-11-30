@@ -24,6 +24,21 @@ def _rechazar_ajuste(motivo, conflictos=()):
     }
 
 
+ROLES_ENVIO_REVISION = ("Coordinador académico", "Administrador")
+
+
+def puede_enviar_a_revision(user) -> bool:
+    """SIPAD-53: solo Coordinación académica (o Administración) envía un Borrador a revisión.
+
+    El Director de carrera no envía: aprueba o rechaza con observación.
+    """
+    if user is None or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    return user.groups.filter(name__in=ROLES_ENVIO_REVISION).exists()
+
+
 def _horarios_vigentes(periodo_id):
     return obtener_horarios_vigentes_periodo(periodo_id)
 
@@ -217,6 +232,17 @@ def enviar_horario_a_revision_servicio(
         return {
             "enviado": False,
             "motivo": f"No existe el horario con ID {horario_id}.",
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    if usuario is not None and not puede_enviar_a_revision(usuario):
+        return {
+            "enviado": False,
+            "motivo": (
+                "Solo el Coordinador académico puede enviar un horario a revisión. "
+                "La Dirección de carrera aprueba o rechaza los horarios enviados."
+            ),
             "total_choques": 0,
             "choques": [],
         }

@@ -11,14 +11,6 @@
     <a href="{% url 'academico:plan_create' %}" class="btn btn-primary btn-sm">+ Nuevo Plan</a>
   </div>
 
-  {% if messages %}
-    {% for message in messages %}
-      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-      </div>
-    {% endfor %}
-  {% endif %}
 
   <div class="card shadow-sm">
     <div class="table-responsive">
@@ -41,7 +33,7 @@
             <td>{{ plan.nombre }}</td>
             <td>{{ plan.carrera }}</td>
             <td>{{ plan.anio_vigencia }}</td>
-            <td><span class="badge bg-info text-dark">{{ plan.cursos.count }}</span></td>
+            <td><span class="badge bg-info text-dark">{{ plan.total_cursos }}</span></td>
             <td>
               {% if plan.activo %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
             </td>
@@ -58,4 +50,4 @@
     </div>
   </div>
 </div>
-{% endblock %}
+{% endblock %}

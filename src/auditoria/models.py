@@ -6,7 +6,12 @@ from django.db import models
 class Auditoria(models.Model):
     """Representa un registro de la bitácora de auditoría."""
 
-    ACCIONES = [("CREAR", "Crear"), ("MODIFICAR", "Modificar"), ("ELIMINAR", "Eliminar")]
+    ACCIONES = [
+        ("CREAR", "Crear"),
+        ("MODIFICAR", "Modificar"),
+        ("ELIMINAR", "Eliminar"),
+        ("ENVIAR_REVISION", "Enviar a revisión"),
+    ]
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, 
         on_delete=models.SET_NULL, 

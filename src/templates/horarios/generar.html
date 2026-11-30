@@ -88,7 +88,7 @@
         {% endif %}
       </div>
 
-      {% if horario.estado == "Borrador" %}
+      {% if horario.estado == "Borrador" and puede_enviar_revision %}
       <form method="post" action="{% url 'horarios:enviar_revision' horario.pk %}">
         {% csrf_token %}
         {% if tiene_choques %}
@@ -101,6 +101,10 @@
           </button>
         {% endif %}
       </form>
+      {% elif horario.estado == "Borrador" %}
+      <span class="text-muted" title="SIPAD-53: Coordinación envía; Dirección aprueba o rechaza">
+        Pendiente de envío por Coordinación académica
+      </span>
       {% endif %}
     </div>
 
