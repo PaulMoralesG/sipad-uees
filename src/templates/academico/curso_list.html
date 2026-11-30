@@ -11,14 +11,6 @@
     <a href="{% url 'academico:curso_create' %}" class="btn btn-primary btn-sm">+ Nuevo Curso</a>
   </div>
 
-  {% if messages %}
-    {% for message in messages %}
-      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-      </div>
-    {% endfor %}
-  {% endif %}
 
   <div class="card shadow-sm">
     <div class="table-responsive">
@@ -53,7 +45,10 @@
             </td>
             <td class="text-end">
               <a href="{% url 'academico:curso_update' curso.pk %}" class="btn btn-outline-secondary btn-sm">Editar</a>
-              <a href="{% url 'academico:curso_delete' curso.pk %}" class="btn btn-outline-danger btn-sm">Eliminar</a>
+              <form method="post" action="{% url 'academico:curso_delete' curso.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el curso?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+              </form>
             </td>
           </tr>
           {% empty %}
@@ -64,4 +59,4 @@
     </div>
   </div>
 </div>
-{% endblock %}
+{% endblock %}

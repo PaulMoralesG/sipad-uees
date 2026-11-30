@@ -1,13 +1,13 @@
 """SIPAD: views.py - Vistas de la aplicación academico."""
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction, IntegrityError
-from django.db.models import ProtectedError, Count, Prefetch, Q
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import DetailView, ListView
 
 from auditoria.services import registrar_auditoria
 
@@ -36,8 +36,26 @@ from .services import (
     eliminar_plan_estudio,
 )
 
+def es_coordinador_o_admin(user):
+    """Return whether a user is authorized to manage academic structure."""
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    return user.groups.filter(name__in=["Coordinador académico", "Administrador"]).exists()
+
+
+class CoordinadorRequeridoMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """Exige sesión iniciada y rol de coordinador académico o administrador."""
+
+    def test_func(self):
+        return es_coordinador_o_admin(self.request.user)
+
+
 # --- PLANES DE ESTUDIO ---
-class PlanEstudioListView(LoginRequiredMixin, ListView):
+# Alta, edición y eliminación de planes y cursos se hacen con las vistas
+# funcionales de "oferta" (más abajo), que validan rol y registran auditoría.
+class PlanEstudioListView(CoordinadorRequeridoMixin, ListView):
     """Display the list of study plans."""
     # Django's generic view mixins require this inheritance depth.
     # pylint: disable=too-many-ancestors
@@ -45,36 +63,14 @@ class PlanEstudioListView(LoginRequiredMixin, ListView):
     template_name = "academico/plan_list.html"
     context_object_name = "planes"
 
-
-class PlanEstudioCreateView(LoginRequiredMixin, CreateView):
-    """Create a study plan."""
-    # Django's generic view mixins require this inheritance depth.
-    # pylint: disable=too-many-ancestors
-    model = PlanEstudio
-    form_class = PlanEstudioForm
-    template_name = "academico/estructura_form.html"
-    success_url = reverse_lazy("academico:plan_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Plan de estudio registrado correctamente.")
-        return super().form_valid(form)
+    def get_queryset(self):
+        return (
+            PlanEstudio.objects.select_related("carrera")
+            .annotate(total_cursos=Count("cursos"))
+        )
 
 
-class PlanEstudioUpdateView(LoginRequiredMixin, UpdateView):
-    """Update a study plan."""
-    # Django's generic view mixins require this inheritance depth.
-    # pylint: disable=too-many-ancestors
-    model = PlanEstudio
-    form_class = PlanEstudioForm
-    template_name = "academico/estructura_form.html"
-    success_url = reverse_lazy("academico:plan_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Plan de estudio actualizado correctamente.")
-        return super().form_valid(form)
-
-
-class PlanEstudioDetailView(LoginRequiredMixin, DetailView):
+class PlanEstudioDetailView(CoordinadorRequeridoMixin, DetailView):
     """Show a study plan and allow associating courses with it."""
     # Django's generic view mixins require this inheritance depth.
     # pylint: disable=too-many-ancestors
@@ -84,7 +80,7 @@ class PlanEstudioDetailView(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["form_asociar"] = PlanEstudioCursoForm()
+        context.setdefault("form_asociar", PlanEstudioCursoForm())
         context["detalles"] = self.object.detalle_cursos.select_related("curso")
         return context
 
@@ -96,26 +92,37 @@ class PlanEstudioDetailView(LoginRequiredMixin, DetailView):
             detalle = form.save(commit=False)
             detalle.plan_estudio = plan
             try:
-                detalle.save()
-                messages.success(request, f"Curso '{detalle.curso}' asociado al plan.")
+                with transaction.atomic():
+                    detalle.save()
             except IntegrityError:
                 messages.error(request, f"El curso '{detalle.curso}' ya pertenece a este plan de estudio.")
+            else:
+                registrar_auditoria(
+                    request.user, "plan_estudio", plan.pk, "MODIFICAR",
+                    f"Asociado curso {detalle.curso.codigo} al plan {plan.codigo}")
+                messages.success(request, f"Curso '{detalle.curso}' asociado al plan.")
         else:
             messages.error(request, "Verifique los datos ingresados para asociar el curso.")
         return redirect("academico:plan_detail", pk=plan.pk)
 
 
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+@require_POST
 def desvincular_curso_plan(request, plan_pk, detalle_pk):
     """Desvincular un curso de un plan de estudio."""
-    if request.method == "POST":
-        detalle = get_object_or_404(PlanEstudioCurso, pk=detalle_pk, plan_estudio_id=plan_pk)
-        detalle.delete()
-        messages.success(request, "Curso desvinculado del plan de estudio.")
+    detalle = get_object_or_404(PlanEstudioCurso, pk=detalle_pk, plan_estudio_id=plan_pk)
+    codigo_curso = detalle.curso.codigo
+    detalle.delete()
+    registrar_auditoria(
+        request.user, "plan_estudio", plan_pk, "MODIFICAR",
+        f"Desvinculado curso {codigo_curso} del plan")
+    messages.success(request, "Curso desvinculado del plan de estudio.")
     return redirect("academico:plan_detail", pk=plan_pk)
 
 
 # --- CURSOS ---
-class CursoListView(LoginRequiredMixin, ListView):
+class CursoListView(CoordinadorRequeridoMixin, ListView):
     """Lista los cursos disponibles en el sistema."""
 
     # pylint: disable=too-many-ancestors
@@ -123,60 +130,8 @@ class CursoListView(LoginRequiredMixin, ListView):
     template_name = "academico/curso_list.html"
     context_object_name = "cursos"
 
-
-class CursoCreateView(LoginRequiredMixin, CreateView):
-    """Registra un curso nuevo."""
-    # pylint: disable=too-many-ancestors
-    model = Curso
-    form_class = CursoForm
-    template_name = "academico/estructura_form.html"
-    success_url = reverse_lazy("academico:curso_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Curso registrado correctamente.")
-        return super().form_valid(form)
-
-
-class CursoUpdateView(LoginRequiredMixin, UpdateView):
-    """Actualiza los datos de un curso existente."""
-
-    # pylint: disable=too-many-ancestors
-    model = Curso
-    form_class = CursoForm
-    template_name = "academico/estructura_form.html"
-    success_url = reverse_lazy("academico:curso_list")
-
-    def form_valid(self, form):
-        messages.success(self.request, "Curso actualizado correctamente.")
-        return super().form_valid(form)
-
-
-class CursoDeleteView(LoginRequiredMixin, DeleteView):
-    """Elimina un curso y muestra un mensaje según el resultado."""
-    # pylint: disable=too-many-ancestors
-    model = Curso
-    template_name = "academico/estructura_confirm_delete.html"
-    success_url = reverse_lazy("academico:curso_list")
-
-    def post(self, request, *args, **kwargs):
-        obj = self.get_object()
-        try:
-            obj.delete()
-            messages.success(request, "Curso eliminado correctamente.")
-        except ProtectedError:
-            messages.error(
-                request,
-                f"No se puede eliminar el curso '{obj}' porque está asociado a uno o más planes de estudio.",
-            )
-        return redirect(self.success_url)
-
-def es_coordinador_o_admin(user):
-    """Return whether a user is authorized to manage academic structure."""
-    if not user.is_authenticated:
-        return False
-    if user.is_superuser:
-        return True
-    return user.groups.filter(name__in=["Coordinador académico", "Administrador"]).exists()
+    def get_queryset(self):
+        return Curso.objects.prefetch_related("planes_estudio")
 
 
 @login_required
@@ -196,7 +151,7 @@ def estructura_index(request):
     )
     carreras_qs = (
         Carrera.objects.select_related("facultad")
-        .annotate(total_planes=Count("planes"))
+        .annotate(total_planes=Count("planes_estudio"))
         .order_by("codigo")
     )
 
@@ -404,25 +359,25 @@ def oferta_index(request):
         .order_by("carrera__codigo", "-anio_vigencia", "codigo")
     )
     vinculos = PlanEstudioCurso.objects.select_related(
-        "plan", 
-        "plan__carrera").order_by("plan__codigo")
-    cursos_qs = Curso.objects.prefetch_related(Prefetch("planestudiocurso_set", queryset=vinculos))
+        "plan_estudio",
+        "plan_estudio__carrera").order_by("plan_estudio__codigo")
+    cursos_qs = Curso.objects.prefetch_related(Prefetch("asignaciones_plan", queryset=vinculos))
     planes_filtro = PlanEstudio.objects.select_related("carrera").order_by("codigo")
     filtros_cursos = {}
 
     if carrera_id.isdecimal():
         planes_qs = planes_qs.filter(carrera_id=carrera_id)
         planes_filtro = planes_filtro.filter(carrera_id=carrera_id)
-        filtros_cursos["planes__carrera_id"] = carrera_id
+        filtros_cursos["planes_estudio__carrera_id"] = carrera_id
 
     if plan_id.isdecimal():
-        filtros_cursos["planes__pk"] = plan_id
+        filtros_cursos["planes_estudio__pk"] = plan_id
 
     if q:
         planes_qs = planes_qs.filter(
-            Q(codigo__icontains=q) | Q(carrera__nombre__icontains=q))
+            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(carrera__nombre__icontains=q))
         cursos_qs = cursos_qs.filter(
-            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(planes__codigo__icontains=q))
+            Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(planes_estudio__codigo__icontains=q))
 
     cursos_qs = cursos_qs.filter(**filtros_cursos).distinct()
 
@@ -516,7 +471,7 @@ def _curso_formulario(request, curso=None):
     """Formulario de curso."""
     datos = request.POST if request.method == "POST" else None
     plan_id = request.GET.get("plan", "")
-    inicial = [{"plan": plan_id}] if curso is None and plan_id.isdecimal() else []
+    inicial = [{"plan_estudio": plan_id}] if curso is None and plan_id.isdecimal() else []
     form = CursoForm(datos, instance=curso)
     vinculos = PlanesDelCursoFormSet(
         datos, 

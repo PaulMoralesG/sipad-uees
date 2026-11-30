@@ -187,7 +187,10 @@ class PlanEstudioCurso(models.Model):
         on_delete=models.CASCADE, 
         related_name="detalle_cursos")
     curso = models.ForeignKey(Curso, on_delete=models.PROTECT, related_name="asignaciones_plan")
-    nivel = models.PositiveSmallIntegerField(default=1, help_text="Semestre o nivel en la malla")
+    nivel = models.PositiveSmallIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+        help_text="Semestre o nivel en la malla")
     obligatorio = models.BooleanField(default=True)
     objects = models.Manager()
     class Meta:  # pylint: disable=too-few-public-methods

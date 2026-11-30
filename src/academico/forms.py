@@ -68,25 +68,23 @@ class PlanEstudioForm(CodigoUnicoForm):
 
 
 class CursoForm(CodigoUnicoForm):
-    """Formulario para crear y actualizar cursos y sus planes asociados."""
-    planes_estudio = forms.ModelMultipleChoiceField(
-        queryset=PlanEstudio.objects.filter(activo=True),
-        required=False,
-        widget=forms.CheckboxSelectMultiple,
-        label="Planes de estudio asociados",
-        help_text="Seleccione uno o varios planes de estudio donde se imparte este curso.",
-    )
+    """Formulario para crear y actualizar cursos.
+
+    Los planes de estudio del curso (con su nivel) se gestionan con
+    ``PlanesDelCursoFormSet``; no se duplica aquí esa relación para evitar
+    que ambos mecanismos se pisen al guardar.
+    """
+
     class Meta:  # pylint: disable=too-few-public-methods
         """Configuración del formulario de cursos."""
         model = Curso
-        fields = ["codigo", 
-                  "nombre", 
-                  "creditos", 
-                  "horas_teoria", 
-                  "horas_practica", 
+        fields = ["codigo",
+                  "nombre",
+                  "creditos",
+                  "horas_teoria",
+                  "horas_practica",
                   "horas_laboratorio",
-                  "activo",
-                  "planes_estudio"]
+                  "activo"]
         labels = {
             "codigo": "Código",
             "nombre": "Nombre",
@@ -95,7 +93,6 @@ class CursoForm(CodigoUnicoForm):
             "horas_practica": "Horas de práctica",
             "horas_laboratorio": "Horas de laboratorio",
             "activo": "Activo",
-            "planes_estudio": "Planes de estudio asociados"
         }
 
     def clean(self):
@@ -104,28 +101,7 @@ class CursoForm(CodigoUnicoForm):
         if all(campo in datos for campo in campos_horas) and not any(datos[campo] for campo in campos_horas):
             raise forms.ValidationError("La suma de horas de teoría, práctica y laboratorio debe ser mayor a 0.")
         return datos
-    
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance.pk:
-            self.fields["planes_estudio"].initial = self.instance.planes_estudio.all()
 
-    def save(self, commit=True):
-        curso = super().save(commit=commit)
-        if commit:
-            self._sincronizar_planes(curso)
-        return curso
-
-    def _sincronizar_planes(self, curso):
-        planes_seleccionados = set(self.cleaned_data.get("planes_estudio", []))
-        planes_actuales = set(curso.planes_estudio.all())
-
-        for plan in planes_seleccionados - planes_actuales:
-            PlanEstudioCurso.objects.create(plan_estudio=plan, curso=curso)
-
-        PlanEstudioCurso.objects.filter(
-            curso=curso, plan_estudio__in=(planes_actuales - planes_seleccionados)
-        ).delete()    
 
 class PlanEstudioCursoForm(forms.ModelForm):
     """Formulario para asociar un curso con un plan de estudio."""
@@ -144,7 +120,8 @@ class PlanEstudioCursoForm(forms.ModelForm):
 PlanesDelCursoFormSet = inlineformset_factory(
     Curso,
     PlanEstudioCurso,
-    fields=["plan", "nivel"],
-    widgets={"plan": forms.Select(attrs={"class": "form-select"})},
+    fields=["plan_estudio", "nivel"],
+    labels={"plan_estudio": "Plan de estudio", "nivel": "Nivel"},
+    widgets={"plan_estudio": forms.Select(attrs={"class": "form-select"})},
     extra=1,
 )
