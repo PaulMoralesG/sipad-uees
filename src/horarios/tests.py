@@ -115,7 +115,7 @@ class ReglaAsignacionTests(TestCase):
         self.assertIsNone(obtener_regla("REGLA_EXPERIMENTAL"))
         self.assertEqual(obtener_regla("REGLA_EXPERIMENTAL", default=10), 10)
 
-class DeteccionChoquesHU11Tests(TestCase):
+class EscenarioChoquesHU11:
     """Pruebas unitarias e integración para HU11 - Detectar choques de horario (SIPAD-33, SIPAD-53, SIPAD-54)."""
 
     def setUp(self):
@@ -175,6 +175,8 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.Horario = Horario
         self.AsignacionHorario = AsignacionHorario
 
+
+class DeteccionChoquesHU11Tests(EscenarioChoquesHU11, TestCase):
     def test_detecta_choques_internos_de_docente_aula_y_paralelo_en_propuesta(self):
         from .motor.choques import detectar_choques_horario
 
@@ -311,6 +313,61 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.assertEqual(res_con_choques["choques"][0]["tipo"], "DOCENTE")
         self.assertEqual(res_con_choques["choques"][0]["origen"], "PUBLICADO")
 
+    def test_el_detector_y_el_ajuste_aplican_la_misma_vigencia_y_exclusion(self):
+        from .motor.choques import detectar_choques_asignacion
+        from .services import ajuste_horario_con_validacion
+
+        vigente = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Publicado"
+        )
+        obsoleto = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado"
+        )
+        ocupacion = self.AsignacionHorario.objects.create(
+            horario=vigente, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9), hora_fin=H(10),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=obsoleto, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(9),
+        )
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        bloque = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(8),
+        )
+
+        bloque.hora_inicio, bloque.hora_fin = H(8), H(9)
+        self.assertEqual(detectar_choques_asignacion(bloque), [])
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(8), nueva_hora_fin=H(9)
+        )
+        self.assertTrue(ajuste["guardado"])
+
+        bloque.hora_inicio, bloque.hora_fin = H(9), H(11)
+        choques = detectar_choques_asignacion(bloque)
+        self.assertEqual(
+            detectar_choques_asignacion(
+                bloque, asignaciones_vigentes=[ocupacion], incluir_vigentes_periodo=False
+            ),
+            [],
+        )
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(9), nueva_hora_fin=H(11)
+        )
+        self.assertFalse(ajuste["guardado"])
+        self.assertCountEqual(
+            [(c.tipo, c.origen, c.asignacion_b_id) for c in choques],
+            [(c["tipo"], c["origen"], c["asignacion_conflictiva_id"]) for c in ajuste["conflictos"]],
+        )
+        self.assertCountEqual([c.tipo for c in choques], ["DOCENTE", "AULA"])
+        for choque in choques:
+            self.assertEqual((choque.hora_inicio, choque.hora_fin), (H(9), H(10)))
+        bloque.refresh_from_db()
+        self.assertEqual((bloque.hora_inicio, bloque.hora_fin), (H(8), H(9)))
+
     def test_vista_calendario_marca_choques_en_rojo_criterio_1_hu11(self):
         """Criterio 1 HU11: Los choques se marcan en rojo en la vista calendario."""
         from django.contrib.auth.models import Group, User
@@ -382,16 +439,8 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.assertEqual(borrador.estado, "En revisión")
 
 
-class PermisoEnvioRevisionSIPAD53Tests(DeteccionChoquesHU11Tests):
+class PermisoEnvioRevisionSIPAD53Tests(EscenarioChoquesHU11, TestCase):
     """SIPAD-53: Coordinación envía a revisión; Dirección solo aprueba o rechaza (plan de pruebas SIPAD-49, RG-06)."""
-
-    # Hereda el escenario de DeteccionChoquesHU11Tests; no se vuelven a ejecutar sus pruebas.
-    test_detecta_choques_internos_de_docente_aula_y_paralelo_en_propuesta = None
-    test_detecta_choques_contra_vigentes_sipad_53_y_54_e_ignora_rechazados = None
-    test_excluye_bloque_que_se_esta_reemplazando_sipad_54 = None
-    test_publicado_reemplaza_aprobado_anterior_sipad_53_y_servicio = None
-    test_vista_calendario_marca_choques_en_rojo_criterio_1_hu11 = None
-    test_no_se_puede_enviar_a_aprobacion_un_horario_con_choques_criterio_2_hu11 = None
 
     def setUp(self):
         super().setUp()

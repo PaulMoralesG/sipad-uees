@@ -223,12 +223,14 @@ def enviar_horario_a_revision_servicio(
     from auditoria.services import registrar_auditoria
 
     try:
+        periodo_id = Horario.objects.values_list("periodo_id", flat=True).get(pk=horario_id)
+        PeriodoAcademico.objects.select_for_update().get(pk=periodo_id)
         horario = (
-            Horario.objects.select_for_update()
+            Horario.objects.select_for_update(of=("self",))
             .select_related("periodo", "carrera")
-            .get(pk=horario_id)
+            .get(pk=horario_id, periodo_id=periodo_id)
         )
-    except Horario.DoesNotExist:
+    except (Horario.DoesNotExist, PeriodoAcademico.DoesNotExist):
         return {
             "enviado": False,
             "motivo": f"No existe el horario con ID {horario_id}.",

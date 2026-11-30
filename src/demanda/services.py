@@ -122,6 +122,7 @@ def actualizar_demanda_con_paralelos(
             "Ya existe otra demanda registrada para esa combinación de período, curso, carrera, jornada y campus."
         )
 
+    cupo_previo = Demanda.objects.select_for_update().values_list("cupo", flat=True).get(pk=demanda.pk)
     demanda.periodo = periodo
     demanda.curso = curso
     demanda.carrera = carrera
@@ -136,11 +137,9 @@ def actualizar_demanda_con_paralelos(
     cantidad_actual = len(paralelos_existentes)
 
     # Actualizar cupo de los paralelos que se conservan
-    conservar = paralelos_existentes[:num_paralelos]
-    for paralelo in conservar:
-        if paralelo.cupo != cupo:
-            paralelo.cupo = cupo
-            paralelo.save(update_fields=["cupo"])
+    if cupo_previo != cupo:
+        conservar = paralelos_existentes[:num_paralelos]
+        Paralelo.objects.filter(pk__in=[paralelo.pk for paralelo in conservar]).update(cupo=cupo)
 
     if num_paralelos > cantidad_actual:
         codigos_usados = {p.codigo for p in paralelos_existentes}

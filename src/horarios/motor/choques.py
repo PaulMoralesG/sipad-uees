@@ -43,6 +43,26 @@ def se_solapan(dia_a, inicio_a, fin_a, dia_b, inicio_b, fin_b) -> bool:
     return dia_a == dia_b and inicio_a < fin_b and inicio_b < fin_a
 
 
+def tipos_choque_bloque(
+    *, docente_id, recurso_id, paralelo_id, dia_semana, hora_inicio, hora_fin, candidata,
+) -> tuple[str, ...]:
+    """Compara una franja propuesta con otra asignación."""
+    if not se_solapan(
+        dia_semana, hora_inicio, hora_fin,
+        candidata.dia_semana, candidata.hora_inicio, candidata.hora_fin,
+    ):
+        return ()
+
+    return tuple(
+        tipo for tipo, mismo_recurso in (
+            ("DOCENTE", docente_id == candidata.docente_id),
+            ("AULA", recurso_id == candidata.recurso_id),
+            ("PARALELO", paralelo_id == candidata.paralelo_id),
+        )
+        if mismo_recurso
+    )
+
+
 def obtener_horarios_vigentes_periodo(periodo_id: int):
     """Retorna el QuerySet de horarios vigentes (Aprobado / Publicado) del período (SIPAD-53).
 
@@ -81,30 +101,27 @@ def _etiqueta_estado(asignacion) -> str:
     return str(estado).upper()
 
 
-def _comparar_par_asignaciones(
-    asig_a,
-    asig_b,
-    *,
-    origen_b: Optional[str] = None,
-) -> List[ChoqueHorario]:
-    """Evalúa si dos asignaciones se solapan y produce choques por docente, aula y paralelo."""
-    if not se_solapan(
-        asig_a.dia_semana,
-        asig_a.hora_inicio,
-        asig_a.hora_fin,
-        asig_b.dia_semana,
-        asig_b.hora_inicio,
-        asig_b.hora_fin,
-    ):
+def _comparar_par_asignaciones(asig_a, asig_b) -> List[ChoqueHorario]:
+    """Reporta los conflictos de dos asignaciones y su intervalo de cruce."""
+    tipos = tipos_choque_bloque(
+        docente_id=asig_a.docente_id,
+        recurso_id=asig_a.recurso_id,
+        paralelo_id=asig_a.paralelo_id,
+        dia_semana=asig_a.dia_semana,
+        hora_inicio=asig_a.hora_inicio,
+        hora_fin=asig_a.hora_fin,
+        candidata=asig_b,
+    )
+    if not tipos:
         return []
 
     conflictos: List[ChoqueHorario] = []
-    origen = origen_b or _etiqueta_estado(asig_b)
+    origen = _etiqueta_estado(asig_b)
     dia_txt = _etiqueta_dia(asig_b)
     solape_ini = max(asig_a.hora_inicio, asig_b.hora_inicio)
     solape_fin = min(asig_a.hora_fin, asig_b.hora_fin)
 
-    if asig_a.docente_id == asig_b.docente_id:
+    if "DOCENTE" in tipos:
         conflictos.append(
             ChoqueHorario(
                 tipo="DOCENTE",
@@ -122,7 +139,7 @@ def _comparar_par_asignaciones(
             )
         )
 
-    if asig_a.recurso_id == asig_b.recurso_id:
+    if "AULA" in tipos:
         conflictos.append(
             ChoqueHorario(
                 tipo="AULA",
@@ -140,7 +157,7 @@ def _comparar_par_asignaciones(
             )
         )
 
-    if asig_a.paralelo_id == asig_b.paralelo_id:
+    if "PARALELO" in tipos:
         conflictos.append(
             ChoqueHorario(
                 tipo="PARALELO",
@@ -197,8 +214,10 @@ def detectar_choques_asignacion(
         else:
             asignaciones_propuesta = []
 
-    if asignaciones_vigentes is None:
-        if incluir_vigentes_periodo and periodo_id is not None:
+    if not incluir_vigentes_periodo:
+        asignaciones_vigentes = ()
+    elif asignaciones_vigentes is None:
+        if periodo_id is not None:
             vigentes_qs = obtener_horarios_vigentes_periodo(periodo_id)
             if getattr(horario_obj, "pk", None) is not None:
                 vigentes_qs = vigentes_qs.exclude(pk=horario_obj.pk)

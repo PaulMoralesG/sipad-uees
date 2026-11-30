@@ -1,4 +1,6 @@
 """Vistas del módulo de horarios (HU10 / SIPAD-32 y HU11 / SIPAD-33)."""
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied
@@ -82,8 +84,7 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado):
 @login_required
 @user_passes_test(es_gestor_horarios)
 def generar_propuesta_view(request):
-    """Pantalla principal de propuestas de horario: generación (HU10), calendario con choques (HU11) y envío a revisión."""
-    resultado = None
+    """Pantalla para generar y consultar propuestas de horario en estado Borrador (HU10)."""
     horario_seleccionado = None
 
     horario_id = request.GET.get("horario_id", "").strip()
@@ -102,13 +103,14 @@ def generar_propuesta_view(request):
                 usuario=request.user,
                 observacion=form.cleaned_data["observacion"],
             )
-            horario_seleccionado = resultado.horario
             messages.success(
                 request,
                 f"Propuesta generada en estado {resultado.horario.estado} "
                 f"(v{resultado.horario.version}): {resultado.paralelos_asignados} de "
                 f"{resultado.total_paralelos} paralelos asignados ({resultado.porcentaje_asignacion:.2f}%).",
             )
+            consulta = urlencode({"horario_id": resultado.horario.pk})
+            return redirect(f"{reverse('horarios:index')}?{consulta}")
     else:
         initial = {}
         if horario_seleccionado:
@@ -126,7 +128,7 @@ def generar_propuesta_view(request):
         "horarios/generar.html",
         {
             "form": form,
-            "resultado": resultado,
+            "resultado": horario_seleccionado.resultado_generacion if horario_seleccionado else None,
             "horario": horario_seleccionado,
             "versiones_recientes": versiones_recientes,
             "puede_enviar_revision": puede_enviar_a_revision(request.user),
@@ -157,7 +159,7 @@ def calendario_horario_view(request, horario_id: int):
         "horarios/generar.html",
         {
             "form": form,
-            "resultado": None,
+            "resultado": horario_seleccionado.resultado_generacion,
             "horario": horario_seleccionado,
             "versiones_recientes": versiones_recientes,
             "puede_enviar_revision": puede_enviar_a_revision(request.user),
