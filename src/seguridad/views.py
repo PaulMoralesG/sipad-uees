@@ -7,10 +7,10 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 MODULOS = [
-    ("Datos académicos", "Carreras, planes, cursos, períodos, docentes y aulas", "/admin/academico/", "Cristian Mejía"),
-    ("Disponibilidad docente", "Franjas disponibles por período", "/admin/disponibilidad/", "Edwin Baque"),
-    ("Demanda académica", "Paralelos a abrir por curso", "/admin/demanda/", "Edwin Baque"),
-    ("Horarios", "Generación, choques, aprobación y publicación", "/admin/horarios/", "Wilson Muñoz / Steven Montenegro"),
+    ("Datos académicos", "Carreras, planes, cursos, períodos, docentes y aulas", "/academico/estructura/", "Cristian Mejía"),
+    ("Disponibilidad docente", "Franjas disponibles por período", "/disponibilidad/", "Edwin Baque"),
+    ("Demanda académica", "Paralelos a abrir por curso", "/demanda/", "Edwin Baque"),
+    ("Horarios", "Generación, choques, aprobación y publicación", "/horarios/", "Wilson Muñoz / Steven Montenegro"),
     ("Reportes", "Carga horaria, costos e indicadores", "#", "Steven Montenegro"),
     ("Auditoría", "Bitácora de cambios", "/admin/auditoria/", "Christian Cela"),
 ]
