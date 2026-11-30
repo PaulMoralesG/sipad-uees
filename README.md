@@ -79,12 +79,16 @@ SIPAD se publica en Render, desde la rama `develop`: https://sipad-r58s.onrender
 | Despliegue | Automático en cada merge a `develop` |
 | Construcción | [`src/build.sh`](src/build.sh): instala dependencias, ejecuta `collectstatic` y `migrate`, carga los datos de ejemplo (`cargar_datos_demo`, repetible) y asegura el administrador inicial (`asegurar_admin_render`) |
 | Plan | Gratuito. Para la entrega final se puede subir a `starter` (servicio) y `basic-256mb` (base), como indica `render.yaml` |
+| Base de datos (verificado en el panel de Render el 30/11/2026) | PostgreSQL 18, región Oregón, 1 GB (6,9 % en uso). Creada el 28/11/2026; **vence el 28/12/2026** y se elimina si no se pasa a un plan de pago. Solo acepta conexiones desde el servicio `sipad` (sin acceso externo) y no tiene copias de seguridad |
+| Servicio web (mismo día) | Se suspende tras 15 minutos sin visitas y tarda cerca de 1 minuto en volver (Render indica 50 segundos o más). Cada merge a `develop` se despliega solo en cerca de 1 minuto. Los puertos de correo 25, 465 y 587 están bloqueados |
 | Credenciales | **No se publican aquí ni en el repositorio.** `SIPAD_SECRET_KEY` y las `SIPAD_DB_*` las genera o entrega Render; `DJANGO_SUPERUSER_*` y las claves de correo se configuran a mano en el panel de Render. Pídelas por interno al Scrum Master |
 
 Notas para el equipo:
 
 - Las migraciones se aplican solas en cada despliegue. Quien cambie el modelo de datos debe incluir su migración en el PR, y la revisión de QA (Alejandro) la valida antes del merge.
-- En el plan gratuito el servicio se suspende tras un rato sin visitas; la primera carga puede tardar.
+- Antes de la demostración abre el sitio unos minutos antes, para que el servicio esté despierto.
+- Los datos de ejemplo y los de QA se vuelven a cargar con `cargar_datos_demo` y `cargar_datos_qa_sipad`; no dependas de datos creados a mano para la entrega, porque la base no tiene copias de seguridad.
+- Las pruebas de QA se ejecutaron en PostgreSQL 16 y el servicio de Render usa PostgreSQL 18: conviene verificar el arranque en Render después de cada cambio de modelo.
 - Nunca subas contraseñas ni claves al repositorio. El archivo `.env` ya está ignorado por Git.
 - Para conectar tu computadora a una base PostgreSQL propia, define las variables `SIPAD_DB_*` indicadas arriba; para programar sigue usando SQLite.
 
