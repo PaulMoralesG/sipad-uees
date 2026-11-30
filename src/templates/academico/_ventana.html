@@ -1,0 +1,44 @@
+{% comment %}Formulario en ventana emergente sobre la pantalla actual.
+Recibe "ventana" con titulo, form, accion y cerrar_url.{% endcomment %}
+<style>
+  #ventana-formulario { border: 0; border-radius: 8px; padding: 0; width: min(520px, calc(100% - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  #ventana-formulario[open]:not(:modal) { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100% - 32px); overflow: auto; z-index: 1040; }
+  #ventana-formulario::backdrop { background: rgba(0,0,0,.45); }
+  #ventana-formulario .card { border: 0; }
+  @media (max-width: 991.98px) {
+    #ventana-formulario, #ventana-formulario[open]:not(:modal) { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+  }
+</style>
+<dialog id="ventana-formulario" aria-labelledby="ventana-titulo" data-cerrar="{{ ventana.cerrar_url }}" open>
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 id="ventana-titulo" class="h5 mb-0">{{ ventana.titulo }}</h2>
+      <a href="{{ ventana.cerrar_url }}" class="btn-close" aria-label="Cerrar"></a>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ ventana.accion }}" novalidate>
+        {% csrf_token %}
+        {% include "form_fields.html" with form=ventana.form %}
+        <div class="d-flex justify-content-between gap-2">
+          <a href="{{ ventana.cerrar_url }}" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>
+<script>
+  (function () {
+    var ventana = document.getElementById("ventana-formulario");
+    if (!ventana.showModal) { return; }
+    var cerrar = function () { window.location.href = ventana.dataset.cerrar; };
+    ventana.removeAttribute("open");
+    ventana.showModal();
+    var campo = ventana.querySelector('[aria-invalid="true"]') || ventana.querySelector("input:not([type=hidden]), select");
+    if (campo) { campo.focus(); }
+    ventana.addEventListener("cancel", function (evento) { evento.preventDefault(); cerrar(); });
+    var inicioFuera = false;
+    ventana.addEventListener("mousedown", function (evento) { inicioFuera = evento.target === ventana; });
+    ventana.addEventListener("click", function (evento) { if (inicioFuera && evento.target === ventana) { cerrar(); } });
+  })();
+</script>
