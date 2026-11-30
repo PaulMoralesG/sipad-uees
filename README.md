@@ -13,7 +13,7 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Backlog | https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1/backlog |
 | Documento Visión (Sprint 1) | [`docs/sprint1/Sprint1_Documento_Vision_SIPAD.pdf`](docs/sprint1/Sprint1_Documento_Vision_SIPAD.pdf) |
 | Diagrama entidad-relación | [`docs/sprint1/diagrama_entidad_relacion.png`](docs/sprint1/diagrama_entidad_relacion.png) |
-| Esquema de base de datos | [`db/schema.sql`](db/schema.sql) |
+| Esquema de base de datos | [Gestión del esquema y migraciones](#gestión-del-esquema-y-migraciones) |
 | Reglas de trabajo con Git | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Documentación del Sprint 3 | [`docs/sprint3/`](docs/sprint3/README.md) |
 | Sistema publicado (Render) | https://sipad-r58s.onrender.com |
@@ -36,8 +36,8 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | --- | --- | --- |
 | Sprint 1 | 24/10 – 08/11/2026 | Documento Visión, Backlog y diseño gráfico del modelo |
 | Sprint 2 | 09/11 – 22/11/2026 | Estructura base, login y gestión de datos base; diagrama de clases |
-| Sprint 3 | 21/11 – 05/12/2026 | Motor de horarios, disponibilidad, demanda, aprobación |
-| Sprint 4 | Semana del 05/12/2026 | Consultas, reportes, pruebas y exposición final |
+| Sprint 3 | 21/11 – 05/12/2026 | Catálogos, disponibilidad, demanda y primera versión del motor de horarios |
+| Sprint 4 | Semana del 05/12/2026 | Ajuste manual, aprobación, publicación, consulta, pruebas integrales y exposición final |
 
 ## Tecnología
 
@@ -63,9 +63,9 @@ python manage.py runserver               # abre http://127.0.0.1:8000
 
 En desarrollo, el correo de recuperación se muestra en la consola. Para enviarlo en el despliegue con `SIPAD_DEBUG=0`, configura `SIPAD_EMAIL_HOST`, `SIPAD_EMAIL_PORT` (587 por defecto), `SIPAD_EMAIL_HOST_USER`, `SIPAD_EMAIL_HOST_PASSWORD` y `SIPAD_FROM_EMAIL` en el entorno. SMTP usa STARTTLS por defecto (`SIPAD_EMAIL_USE_TLS=1`).
 
-> **Correo en Render (pendiente, SIPAD-63):** el plan gratuito de Render bloquea los puertos SMTP, así que el correo de recuperación no sale por esa vía. Se validó el envío por la API HTTPS de Brevo (SIPAD-144) y sus variables ya están guardadas en Render, pero el código todavía usa SMTP. Hasta que se ajuste `src/config/settings.py` y se pruebe el flujo completo en Render, la recuperación de contraseña por correo solo se puede probar en local (consola).
+> **Correo en Render (pendiente, SIPAD-63):** el plan gratuito de Render bloquea los puertos SMTP, así que el correo de recuperación no sale por esa vía. Se validó el envío por la API HTTPS de Brevo (SIPAD-144) y sus variables ya están guardadas en Render, pero el código todavía usa SMTP. Hasta que se ajuste `src/config/settings.py` y se pruebe el flujo completo en Render, el flujo con correo en consola se puede probar en local; la entrega real desde Render sigue pendiente.
 
-Para usar PostgreSQL define las variables `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. El archivo [`db/schema.sql`](db/schema.sql) es la referencia en SQL del modelo; las tablas reales las crean las migraciones de Django.
+Para usar PostgreSQL define las variables `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. Las migraciones de Django definen y crean el esquema de la aplicación.
 
 Para cargar datos aislados de QA del motor de horarios, ejecutar `python manage.py cargar_datos_qa_sipad` desde `src` después de migrar. Véase [SIPAD-92 y sus escenarios](docs/sprint3/qa/datos_semilla_SIPAD-92.md).
 
@@ -76,19 +76,21 @@ SIPAD se publica en Render, desde la rama `develop`: https://sipad-r58s.onrender
 | Dato | Valor |
 | --- | --- |
 | Configuración | [`render.yaml`](render.yaml) (servicio web `sipad` y base PostgreSQL `sipad-db`) |
-| Despliegue | Automático en cada merge a `develop` |
+| Despliegue | Automático con cada commit en `develop` |
 | Construcción | [`src/build.sh`](src/build.sh): instala dependencias, ejecuta `collectstatic` y `migrate`, carga los datos de ejemplo (`cargar_datos_demo`, repetible) y asegura el administrador inicial (`asegurar_admin_render`) |
 | Plan | Gratuito. Para la entrega final se puede subir a `starter` (servicio) y `basic-256mb` (base), como indica `render.yaml` |
-| Base de datos (verificado en el panel de Render el 30/11/2026) | PostgreSQL 18, región Oregón, 1 GB (6,9 % en uso). Creada el 28/11/2026; **vence el 28/12/2026** y se elimina si no se pasa a un plan de pago. Solo acepta conexiones desde el servicio `sipad` (sin acceso externo) y no tiene copias de seguridad |
-| Servicio web (mismo día) | Se suspende tras 15 minutos sin visitas y tarda cerca de 1 minuto en volver (Render indica 50 segundos o más). Cada merge a `develop` se despliega solo en cerca de 1 minuto. Los puertos de correo 25, 465 y 587 están bloqueados |
+| Base de datos (verificado en el panel de Render el 30/11/2026) | PostgreSQL 18, región Oregón, 1 GB (6,9 % en uso). Creada el 28/11/2026 y **vence el 28/12/2026** según el panel. Al vencer queda inaccesible. Render da 14 días para ampliar el plan antes de eliminarla. El acceso externo está deshabilitado y el plan no incluye copias de seguridad |
+| Servicio web (mismo día) | Se suspende tras 15 minutos sin visitas y tarda cerca de 1 minuto en volver (Render indica 50 segundos o más). El tiempo de despliegue se consulta en el panel de Render y es independiente del tiempo de reactivación por inactividad. Los puertos de correo 25, 465 y 587 están bloqueados |
 | Credenciales | **No se publican aquí ni en el repositorio.** `SIPAD_SECRET_KEY` y las `SIPAD_DB_*` las genera o entrega Render; `DJANGO_SUPERUSER_*` y las claves de correo se configuran a mano en el panel de Render. Pídelas por interno al Scrum Master |
+
+Fuente para los límites del servicio y de PostgreSQL: [plan gratuito de Render](https://render.com/docs/free).
 
 Notas para el equipo:
 
 - Las migraciones se aplican solas en cada despliegue. Quien cambie el modelo de datos debe incluir su migración en el PR, y la revisión de QA (Alejandro) la valida antes del merge.
 - Antes de la demostración abre el sitio unos minutos antes, para que el servicio esté despierto.
-- Los datos de ejemplo y los de QA se vuelven a cargar con `cargar_datos_demo` y `cargar_datos_qa_sipad`; no dependas de datos creados a mano para la entrega, porque la base no tiene copias de seguridad.
-- Las pruebas de QA se ejecutaron en PostgreSQL 16 y el servicio de Render usa PostgreSQL 18: conviene verificar el arranque en Render después de cada cambio de modelo.
+- El build carga los datos de demostración. Para reproducir los escenarios del motor, ejecuta `cargar_datos_qa_sipad` en una base aislada.
+- La suite se revalidó en PostgreSQL 18.7 aislado. En Render se comprobó la respuesta HTTPS de la pantalla pública de inicio de sesión y su hoja de estilos.
 - Nunca subas contraseñas ni claves al repositorio. El archivo `.env` ya está ignorado por Git.
 - Para conectar tu computadora a una base PostgreSQL propia, define las variables `SIPAD_DB_*` indicadas arriba; para programar sigue usando SQLite.
 
@@ -118,11 +120,11 @@ El detalle de cada tarea está en el [tablero de Jira](https://sipad-uees.atlass
 | HU01 y HU02: inicio de sesión, usuarios, roles y permisos, y registro en bitácora | HU03: validación de códigos y eliminación (SIPAD-71) |
 | HU03 y HU04: estructura institucional, planes de estudio y cursos, con sus pantallas | HU05: jornadas y franjas (SIPAD-79) y pantallas de período y jornadas |
 | HU05: período académico; HU06: CRUD de docentes | HU06: campus y cursos habilitados, y pantallas de docentes |
-| HU07 y HU09: disponibilidad docente y carga de demanda, con sus pantallas | HU08: seguimiento de QA; la historia se cierra con la aceptación del Product Owner |
-| HU08: aulas y laboratorios, con menú de acciones en móvil | HU10 y HU11: reglas configurables en el motor (SIPAD-101, código en `develop` con QA pendiente), calendario y bloqueo de envío (SIPAD-33) y pantalla de choques |
+| HU07 y HU09: disponibilidad docente y registro manual de demanda y paralelos, con sus pantallas | HU07: entrega real del correo de confirmación en Render. HU09: importación parcial desde Excel. HU08: aceptación del Product Owner |
+| HU08: aulas y laboratorios, con menú de acciones en móvil | HU10 y HU11: QA de las reglas del motor (SIPAD-101). El generador ya lee reglas, pero el ajuste de búsqueda del PR #79 no quedó en el árbol integrado, calendario y bloqueo de envío (SIPAD-33) y pantalla de choques |
 | HU10 y HU11: primera versión del generador de horarios y detección de choques de docente, aula y paralelo | HU16: configuración de reglas de asignación (API, pantalla y reglas) |
 
-Pruebas automáticas: `python manage.py test` pasa 130 de 130 pruebas en SQLite y en PostgreSQL 16 sobre `develop` (30/11/2026). Los datos aislados de QA del motor se cargan como se indica arriba.
+La suite del [commit integrado f772ebb](https://github.com/PaulMoralesG/sipad-uees/commit/f772ebb0e126d1ea0b19d03f10ec02d7148bf2ef) pasó 131 de 131 pruebas en SQLite, PostgreSQL 16.15 y PostgreSQL 18.7 aislados (30/11/2026). Un caso exploratorio de SIPAD-101 identificó una franja viable que el generador actual omite. Los datos aislados de QA del motor se cargan como se indica arriba.
 
 ## Gestión del Esquema y Migraciones
 
@@ -137,7 +139,7 @@ Antes de ejecutar las migraciones, asegúrese de tener definidas en su entorno l
 - `SIPAD_DB_PORT`
 
 ### Ejecución
-Desde la carpeta `db/`, ejecute:
+Desde la carpeta `db/`, ejecuta [`ejecutar.bat`](db/ejecutar.bat).
 ```bat
 ejecutar.bat
 ```
