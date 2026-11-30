@@ -310,3 +310,58 @@ class DeteccionChoquesHU11Tests(TestCase):
         self.assertEqual(res_con_choques["total_choques"], 1)
         self.assertEqual(res_con_choques["choques"][0]["tipo"], "DOCENTE")
         self.assertEqual(res_con_choques["choques"][0]["origen"], "PUBLICADO")
+
+    def test_el_detector_y_el_ajuste_aplican_la_misma_vigencia_y_exclusion(self):
+        from .motor.choques import detectar_choques_asignacion
+        from .services import ajuste_horario_con_validacion
+
+        vigente = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Publicado"
+        )
+        obsoleto = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado"
+        )
+        ocupacion = self.AsignacionHorario.objects.create(
+            horario=vigente, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9), hora_fin=H(10),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=obsoleto, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(9),
+        )
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        bloque = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(8),
+        )
+
+        bloque.hora_inicio, bloque.hora_fin = H(8), H(9)
+        self.assertEqual(detectar_choques_asignacion(bloque), [])
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(8), nueva_hora_fin=H(9)
+        )
+        self.assertTrue(ajuste["guardado"])
+
+        bloque.hora_inicio, bloque.hora_fin = H(9), H(11)
+        choques = detectar_choques_asignacion(bloque)
+        self.assertEqual(
+            detectar_choques_asignacion(
+                bloque, asignaciones_vigentes=[ocupacion], incluir_vigentes_periodo=False
+            ),
+            [],
+        )
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(9), nueva_hora_fin=H(11)
+        )
+        self.assertFalse(ajuste["guardado"])
+        self.assertCountEqual(
+            [(c.tipo, c.origen, c.asignacion_b_id) for c in choques],
+            [(c["tipo"], c["origen"], c["asignacion_conflictiva_id"]) for c in ajuste["conflictos"]],
+        )
+        self.assertCountEqual([c.tipo for c in choques], ["DOCENTE", "AULA"])
+        for choque in choques:
+            self.assertEqual((choque.hora_inicio, choque.hora_fin), (H(9), H(10)))
+        bloque.refresh_from_db()
+        self.assertEqual((bloque.hora_inicio, bloque.hora_fin), (H(8), H(9)))

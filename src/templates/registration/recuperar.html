@@ -1,0 +1,25 @@
+{% extends "registration/layout.html" %}
+{% block title %}Recuperar contraseña – SIPAD{% endblock %}
+{% block content %}
+<section class="login-panel auth-panel" aria-labelledby="recovery-title">
+  <svg class="login-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <rect x="8" y="12" width="32" height="31" rx="3"></rect>
+    <path d="M16 5v14M32 5v14M8 22h32"></path>
+  </svg>
+  <h1 id="recovery-title">Recuperar contraseña</h1>
+  <p class="login-intro">Te enviaremos un enlace a tu correo institucional.</p>
+  <form class="auth-form" method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="login-alert" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="login-field">
+      <label for="id_email">Correo institucional <span aria-hidden="true">*</span></label>
+      {{ form.email }}
+      {% if form.email.errors %}<div class="field-error" id="{{ form.email.auto_id }}_error" role="alert">{{ form.email.errors|join:" " }}</div>{% endif %}
+    </div>
+    <div class="auth-actions">
+      <a class="auth-cancel" href="{% url 'login' %}">Cancelar</a>
+      <button class="login-submit" type="submit">Enviar enlace</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -2,6 +2,8 @@
 
 {% block title %}{{ accion }} Curso - SIPAD{% endblock %}
 
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / <a href="{% url 'academico:oferta_index' %}?tab=cursos">Planes y cursos</a> / {{ accion }} curso</div>{% endblock %}
+
 {% block content %}
 <div class="container py-4">
   <div class="row justify-content-center">
@@ -14,28 +16,39 @@
           <form method="post" novalidate>
             {% csrf_token %}
 
-            {% include "form_fields.html" %}
+            {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form.visible_fields %}
+              {% if field.name == "horas_teoria" %}<fieldset class="mb-3"><legend class="fs-6 fw-bold">Horas semanales *</legend><div class="row g-2">{% endif %}
+              <div class="{% if field.name|slice:':6' == 'horas_' %}col-12 col-sm-4{% else %}mb-3{% endif %}">
+                <label for="{{ field.id_for_label }}" class="form-label">{% if field.name == "horas_teoria" %}Teoría{% elif field.name == "horas_practica" %}Práctica{% elif field.name == "horas_laboratorio" %}Laboratorio{% else %}{{ field.label }}{% if field.field.required %} *{% endif %}{% endif %}</label>
+                {{ field }}
+                {% if field.errors %}<div class="invalid-feedback d-block" role="alert">{{ field.errors }}</div>{% endif %}
+              </div>
+              {% if field.name == "horas_laboratorio" %}</div></fieldset>{% endif %}
+            {% endfor %}
 
             <fieldset>
-              <legend>Planes de estudio del curso</legend>
+              <legend class="fs-6 fw-bold">Planes de estudio (puede estar en varios)</legend>
+              <div class="clearfix"></div>
               {{ vinculos.management_form }}
               {{ vinculos.non_form_errors }}
               <div id="vinculos-planes">
                 {% for vinculo in vinculos %}
-                  <fieldset>
+                  <fieldset class="border rounded p-2 mb-2">
                     {% include "form_fields.html" with form=vinculo only %}
                   </fieldset>
                 {% endfor %}
               </div>
               <template id="nuevo-vinculo">
-                <fieldset>
+                <fieldset class="border rounded p-2 mb-2">
                   {% include "form_fields.html" with form=vinculos.empty_form only %}
                 </fieldset>
               </template>
               <button id="agregar-vinculo" type="button" class="btn btn-outline-secondary mb-3">Agregar plan</button>
             </fieldset>
 
-            <div class="d-flex justify-content-end gap-2">
+            <div class="d-flex justify-content-between gap-2">
               <a href="{% url 'academico:oferta_index' %}?tab=cursos" class="btn btn-outline-secondary">Cancelar</a>
               <button type="submit" class="btn btn-primary">Guardar</button>
             </div>

@@ -1,6 +1,3 @@
-"""SIPAD: services.py - 
-    Servicios para la gestión de entidades académicas como Campus, Facultad, Carrera, Plan de Estudio y Curso.
-"""
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
 
@@ -11,7 +8,6 @@ from .models import Campus, Carrera, Curso, Facultad, PlanEstudio
 
 @transaction.atomic
 def eliminar_campus(campus: Campus, usuario) -> tuple[bool, str]:
-    """Elimina un campus y registra la operación de auditoría."""
     try:
         cid, nombre = campus.id, campus.nombre
         campus.delete()
@@ -26,7 +22,6 @@ def eliminar_campus(campus: Campus, usuario) -> tuple[bool, str]:
 
 @transaction.atomic
 def eliminar_facultad(facultad: Facultad, usuario) -> tuple[bool, str]:
-    """Elimina una facultad si no tiene carreras asociadas y registra la operación."""
     if facultad.carreras.exists():
         return (
             False,
@@ -46,10 +41,9 @@ def eliminar_facultad(facultad: Facultad, usuario) -> tuple[bool, str]:
 
 @transaction.atomic
 def eliminar_carrera(carrera: Carrera, usuario) -> tuple[bool, str]:
-    """Elimina una carrera sin planes asociados y registra la operación."""
     # Criterio de aceptación HU03: No se puede eliminar una carrera con planes de estudio asociados
-    total_planes = carrera.planes_estudio.count()
-    if total_planes:
+    if carrera.planes.exists():
+        total_planes = carrera.planes.count()
         return (
             False,
             f"No se puede eliminar la carrera '{carrera.nombre}' porque tiene {total_planes} plan(es) de estudio asociado(s).",
@@ -67,7 +61,6 @@ def eliminar_carrera(carrera: Carrera, usuario) -> tuple[bool, str]:
 
 @transaction.atomic
 def eliminar_plan_estudio(plan: PlanEstudio, usuario) -> tuple[bool, str]:
-    """Elimina un plan sin cursos asociados y registra la operación."""
     if plan.cursos.exists():
         total_cursos = plan.cursos.count()
         return (
@@ -88,7 +81,6 @@ def eliminar_plan_estudio(plan: PlanEstudio, usuario) -> tuple[bool, str]:
 
 @transaction.atomic
 def eliminar_curso(curso: Curso, usuario) -> tuple[bool, str]:
-    """Elimina un curso y registra la operación de auditoría."""
     try:
         cid, codigo, nombre = curso.id, curso.codigo, curso.nombre
         curso.delete()

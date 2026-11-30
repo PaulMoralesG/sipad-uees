@@ -129,11 +129,11 @@ class Command(BaseCommand):
                 codigo=f"QA92-{clave}", defaults={"facultad": facultad, "nombre": nombre},
             )
             plan, _ = academico.PlanEstudio.objects.get_or_create(
-                codigo=f"QA92-{clave}-PLAN", defaults={"carrera": carrera, "nombre": f"Plan QA {nombre}", "anio_vigencia": 2027},
+                codigo=f"QA92-{clave}-PLAN", defaults={"carrera": carrera, "anio_vigencia": 2027},
             )
             for numero in CURSOS_POR_CARRERA[clave]:
                 academico.PlanEstudioCurso.objects.get_or_create(
-                    plan_estudio=plan, curso=cursos[numero], defaults={"nivel": 1},
+                    plan=plan, curso=cursos[numero], defaults={"nivel": 1},
                 )
             carreras[clave] = carrera
         return carreras
