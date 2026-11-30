@@ -96,22 +96,42 @@ class EstructuraInstitucionalHU03Tests(TestCase):
                 self.assertContains(respuesta, "Ya existe un registro con el código")
                 self.assertEqual(modelo.objects.count(), 1)
 
+    def test_rechaza_codigos_duplicados_sin_distinguir_mayusculas_en_base(self):
+        for original in (self.campus, self.facultad, self.carrera):
+            modelo = type(original)
+            datos = {"codigo": original.codigo.lower(), "nombre": "Registro alternativo"}
+            if modelo is models.Carrera:
+                datos["facultad"] = self.facultad
+            else:
+                datos["institucion"] = self.institucion
+            with self.subTest(modelo=modelo.__name__), self.assertRaises(IntegrityError), transaction.atomic():
+                modelo.objects.create(**datos)
+
+    def test_rechaza_codigo_de_campus_repetido_en_formulario(self):
+        datos = {"institucion": self.institucion.pk, "codigo": self.campus.codigo.lower(), "nombre": "Otra sede"}
+        respuesta = self.client.post(reverse("academico:campus_crear"), datos)
+        self.assertContains(respuesta, "Ya existe un registro con el código")
+        self.assertFalse(models.Campus.objects.filter(nombre="Otra sede").exists())
+
     def test_registra_edita_y_audita_campus(self):
         respuesta = self.client.post(
             reverse("academico:campus_crear"),
-            {"institucion": self.institucion.pk, "nombre": "Campus Quito", "ciudad": "Quito"},
+            {"institucion": self.institucion.pk, "codigo": "uio", "nombre": "Campus Quito", "ciudad": "Quito"},
             follow=True,
         )
         self.assertContains(respuesta, "Campus Quito")
         campus = models.Campus.objects.get(nombre="Campus Quito")
         respuesta = self.client.post(
             reverse("academico:campus_editar", args=[campus.pk]),
-            {"institucion": self.institucion.pk, "nombre": "Campus Centro", "ciudad": "Quito"},
+            {"institucion": self.institucion.pk, "codigo": campus.codigo, "nombre": "Campus Centro", "ciudad": "Quito"},
             follow=True,
         )
         self.assertContains(respuesta, "Campus Centro")
         campus.refresh_from_db()
         self.assertEqual(campus.nombre, "Campus Centro")
+        self.assertEqual(campus.codigo, "UIO")
+        self.assertEqual(campus.ciudad, "Quito")
+        self.assertContains(self.client.get(reverse("academico:estructura_index"), {"tab": "campus", "q": "uio"}), "Campus Centro")
         self.assertCountEqual(
             Auditoria.objects.filter(usuario=self.user, entidad="campus").values_list("accion", flat=True),
             ["CREAR", "MODIFICAR"],

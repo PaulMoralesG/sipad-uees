@@ -16,7 +16,7 @@ class Command(BaseCommand):
         fac, _ = m.Facultad.objects.get_or_create(codigo="FSI", defaults={"institucion": uees, "nombre": "Facultad de Sistemas e Ingeniería"})
         dep, _ = m.Departamento.objects.get_or_create(facultad=fac, nombre="Departamento de Computación")
         car, _ = m.Carrera.objects.get_or_create(codigo="ISW", defaults={"facultad": fac, "nombre": "Ingeniería de Software"})
-        campus, _ = m.Campus.objects.get_or_create(institucion=uees, nombre="Campus Samborondón", defaults={"ciudad": "Samborondón"})
+        campus, _ = m.Campus.objects.get_or_create(institucion=uees, nombre="Campus Samborondón", defaults={"ciudad": "Samborondón", "codigo": "DEMO-SAMBORONDON"})
         plan, _ = m.PlanEstudio.objects.get_or_create(codigo="ISW-2024", defaults={"carrera": car, "anio_vigencia": 2024})
         for nombre, ini, fin in [("Matutina", 7, 13), ("Vespertina", 13, 18), ("Nocturna", 18, 22)]:
             m.Jornada.objects.get_or_create(nombre=nombre, defaults={"hora_inicio": dt.time(ini), "hora_fin": dt.time(fin)})

@@ -3,10 +3,13 @@
 Responsable del módulo: Cristian Mejía (pantallas HU03–HU06, HU08).
 Modelos de datos: Alejandro Salgado (Arquitectura y BD).
 """
+from uuid import uuid4
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 
 # ---------- Estructura institucional (HU03) ----------
@@ -31,6 +34,7 @@ class Facultad(models.Model):
     class Meta:
         verbose_name_plural = "facultades"
         ordering = ["nombre"]
+        constraints = [models.UniqueConstraint(Lower("codigo"), name="uq_facultad_codigo_ci")]
 
     def __str__(self):
         return self.nombre
@@ -53,18 +57,25 @@ class Carrera(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+        constraints = [models.UniqueConstraint(Lower("codigo"), name="uq_carrera_codigo_ci")]
 
     def __str__(self):
         return self.nombre
+
+
+def generar_codigo_campus():
+    return f"C-{uuid4().hex[:18].upper()}"
 
 
 class Campus(models.Model):
     institucion = models.ForeignKey(Institucion, on_delete=models.PROTECT, related_name="campus")
     nombre = models.CharField(max_length=100)
     ciudad = models.CharField(max_length=80, blank=True)
+    codigo = models.CharField(max_length=20, default=generar_codigo_campus)
 
     class Meta:
         verbose_name_plural = "campus"
+        constraints = [models.UniqueConstraint(Lower("codigo"), name="uq_campus_codigo_ci")]
 
     def __str__(self):
         return self.nombre

@@ -50,7 +50,8 @@ class CarreraAdmin(admin.ModelAdmin):
 
 @admin.register(models.Campus)
 class CampusAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "ciudad", "institucion")
+    list_display = ("codigo", "nombre", "ciudad", "institucion")
+    search_fields = ("codigo", "nombre", "ciudad")
 
 
 @admin.register(models.Curso)
