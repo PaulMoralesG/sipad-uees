@@ -3,7 +3,14 @@
 Responsable: Wilson Muñoz. Rama: feature/SIPAD-32-generar-horario y
 feature/SIPAD-33-choques-horario.
 """
-from .choques import se_solapan  # noqa: F401
+from .choques import (  # noqa: F401
+    ChoqueHorario,
+    ESTADOS_VIGENTES_SIPAD53,
+    detectar_choques_asignacion,
+    detectar_choques_horario,
+    obtener_horarios_vigentes_periodo,
+    se_solapan,
+)
 from .generador import (  # noqa: F401
     ParaleloNoAsignado,
     ResultadoGeneracionHorario,

@@ -1,0 +1,155 @@
+/* SIPAD · estilo de interfaz (guía de estilo SIPAD-48).
+   Se carga después de Bootstrap 5 y ajusta sus colores y componentes. */
+:root {
+  --vino: #791632;
+  --vino-oscuro: #5f1127;
+  --vino-claro: #e8d5db;
+  --blanco: #ffffff;
+  --menu: #f4f4f4;
+  --exito: #2e7d32;
+  --exito-fondo: #e6f2e7;
+  --error: #c62828;
+  --error-fondo: #fdecea;
+  --texto: #222222;
+  --bs-primary: #791632;
+  --bs-primary-rgb: 121, 22, 50;
+  --bs-link-color: #791632;
+  --bs-link-hover-color: #5f1127;
+  --bs-body-font-family: Arial, Helvetica, sans-serif;
+  --alto-cabecera: 56px;
+  --ancho-menu: 240px;
+}
+body { background: var(--blanco); color: var(--texto); }
+
+/* Cabecera y menú */
+.app-cabecera {
+  position: fixed; inset: 0 0 auto 0; height: var(--alto-cabecera); z-index: 1030;
+  background: var(--vino); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 16px;
+}
+.app-cabecera .marca { font-weight: 700; font-size: 1.25rem; letter-spacing: .5px; color: #fff; text-decoration: none; }
+.app-cabecera .usuario { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: .95rem; }
+.app-cabecera form { margin: 0; }
+.app-cabecera .salir { background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 4px; padding: 4px 10px; font-size: .85rem; }
+.app-cabecera .salir:hover { background: rgba(255,255,255,.15); }
+.boton-menu { display: none; background: none; border: 0; padding: 6px; cursor: pointer; font-size: 1.6rem; line-height: 1; color: #fff; }
+.boton-menu:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.app-menu {
+  position: fixed; top: var(--alto-cabecera); bottom: 0; left: 0; width: var(--ancho-menu);
+  background: var(--menu); border-right: 1px solid #ddd; overflow-y: auto; padding: 12px 0; z-index: 1020;
+}
+.app-menu a { display: block; padding: 10px 24px; color: var(--texto); text-decoration: none; }
+.app-menu a:hover { background: #e9e9e9; }
+.app-menu a.activo { background: var(--vino-claro); color: var(--vino); font-weight: 700; }
+
+.app-contenido { margin-left: var(--ancho-menu); padding: calc(var(--alto-cabecera) + 20px) 28px 40px; min-height: 100vh; }
+.app-contenido.sin-menu { margin-left: 0; }
+.migas { color: #666; font-size: .9rem; margin-bottom: 6px; }
+.migas a { color: #666; text-decoration: none; }
+.migas a:hover { text-decoration: underline; }
+
+/* Botones: Guardar (vino), Cancelar (borde), Eliminar (rojo) */
+.btn { border-radius: 6px; }
+.btn-primary { --bs-btn-bg: var(--vino); --bs-btn-border-color: var(--vino); --bs-btn-hover-bg: var(--vino-oscuro); --bs-btn-hover-border-color: var(--vino-oscuro); --bs-btn-active-bg: var(--vino-oscuro); --bs-btn-active-border-color: var(--vino-oscuro); --bs-btn-disabled-bg: var(--vino); --bs-btn-disabled-border-color: var(--vino); }
+.btn-outline-primary, .btn-outline-secondary { --bs-btn-color: var(--vino); --bs-btn-border-color: var(--vino); --bs-btn-hover-bg: var(--vino); --bs-btn-hover-border-color: var(--vino); --bs-btn-hover-color: #fff; --bs-btn-active-bg: var(--vino); --bs-btn-active-border-color: var(--vino); }
+.btn-outline-danger { --bs-btn-color: var(--error); --bs-btn-border-color: var(--error); --bs-btn-hover-bg: var(--error); --bs-btn-hover-border-color: var(--error); }
+.btn-danger { --bs-btn-bg: var(--error); --bs-btn-border-color: var(--error); --bs-btn-hover-bg: #a31f1f; --bs-btn-hover-border-color: #a31f1f; }
+/* Compatibilidad con las clases propias usadas en otras ramas (.boton, .panel, .caja) */
+.boton, a.boton { display: inline-block; background: var(--vino); color: #fff; border: 0; padding: 9px 18px; border-radius: 6px; cursor: pointer; text-decoration: none; }
+.boton:hover, a.boton:hover { background: var(--vino-oscuro); color: #fff; }
+.boton.secundario, a.boton.secundario { background: #fff; color: var(--vino); border: 1px solid var(--vino); }
+.caja { background: #fff; max-width: 380px; margin: 60px auto; padding: 28px; border: 1px solid #ddd; border-top: 4px solid var(--vino); border-radius: 6px; }
+.caja h1 { color: var(--vino); font-size: 1.4rem; margin-top: 0; }
+.caja input:not([type=checkbox]) { display: block; width: 100%; padding: 9px; margin: 4px 0 14px; }
+.caja .boton { width: 100%; }
+.panel { background: #fff; padding: 20px; border: 1px solid #ddd; border-top: 4px solid var(--vino); border-radius: 6px; }
+.fila-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+
+/* Formularios generados con form.as_p */
+.panel form p input:not([type=checkbox]):not([type=radio]), .panel form p select, .panel form p textarea { display: block; width: 100%; max-width: 460px; padding: 7px 9px; }
+.panel h1 { font-size: 1.6rem; font-weight: 700; margin: 0; }
+.panel .fila-acciones h1 { margin-right: auto; }
+
+/* Campos a todo el ancho dentro de las tarjetas de formulario */
+.card-body input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .card-body select, .card-body textarea { display: block; width: 100%; padding: 7px 10px; }
+
+/* Mensajes */
+.alert-success { background: var(--exito-fondo); border: 1.5px solid var(--exito); color: var(--exito); }
+.alert-danger { background: var(--error-fondo); border: 1.5px solid var(--error); color: var(--error); }
+.alert-warning { background: #fff7e0; border: 1.5px solid #b58105; color: #7a5600; }
+.alert-info { background: #e8f0fb; border: 1.5px solid #1f5fa8; color: #1f4f86; }
+.error, .errorlist, .invalid-feedback { color: var(--error); }
+.errorlist { list-style: none; padding: 0; margin: 4px 0 0; font-size: .9rem; }
+
+/* Formularios: error en rojo debajo del campo */
+.form-label, label { font-weight: 700; }
+.form-control, .form-select, input[type=text], input[type=number], input[type=email], input[type=password], input[type=date], input[type=time], select, textarea {
+  border: 1px solid #aaa; border-radius: 4px;
+}
+.form-control:focus, .form-select:focus, input:focus, select:focus, textarea:focus { border-color: var(--vino); box-shadow: 0 0 0 .2rem rgba(121, 22, 50, .2); outline: 0; }
+.is-invalid, .form-control.is-invalid { border-color: var(--error); }
+.card { border: 1px solid #ddd; border-radius: 8px; }
+.card-header { background: #fff; font-weight: 700; }
+
+/* Tablas */
+.tabla-desplazable { max-width: 100%; overflow-x: auto; }
+.tabla-desplazable:focus-visible { outline: 2px solid var(--vino); outline-offset: 2px; }
+.table thead th { background: #e9e9e9; color: var(--texto); font-weight: 700; border-bottom: 2px solid #bbb; }
+.table-hover > tbody > tr:hover > * { background: #f7eef1; }
+.badge.bg-info { background: var(--vino-claro) !important; color: var(--vino) !important; }
+.badge.bg-secondary { background: #6b6b6b !important; }
+
+/* Pestañas (control segmentado de la plantilla) */
+.nav-tabs { border: 1.5px solid var(--vino); border-radius: 6px; overflow: hidden; display: inline-flex; flex-wrap: nowrap; }
+.nav-tabs .nav-item { margin: 0; }
+.nav-tabs .nav-link { border: 0; border-radius: 0; color: var(--vino); padding: 8px 22px; border-right: 1.5px solid var(--vino); }
+.nav-tabs .nav-item:last-child .nav-link { border-right: 0; }
+.nav-tabs .nav-link.active { background: #cfe0fa; color: var(--vino); font-weight: 700; }
+
+/* Inicio */
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.tarjeta { background: #fff; border: 1px solid #ddd; border-top: 4px solid var(--vino); padding: 16px; border-radius: 6px; }
+.tarjeta h3 { margin: 0 0 6px; color: var(--vino); font-size: 1.05rem; }
+.tarjeta p { margin: 0 0 8px; font-size: .9rem; }
+.tarjeta small { color: #666; }
+
+/* Botón flotante + (móvil) */
+.boton-flotante { display: none; }
+
+/* Móvil: menú hamburguesa, tablas como tarjetas y botón + flotante */
+@media (max-width: 991.98px) {
+  .boton-menu { display: block; }
+  .app-menu { display: none; }
+  .app-menu.abierto { display: block; box-shadow: 2px 0 8px rgba(0,0,0,.2); }
+  .app-contenido { margin-left: 0; padding: calc(var(--alto-cabecera) + 16px) 14px 90px; }
+  .app-cabecera .usuario span.nombre { display: none; }
+  .nav-tabs { display: flex; width: 100%; }
+  .nav-tabs .nav-item { flex: 1; text-align: center; }
+  .nav-tabs .nav-link { padding: 8px 4px; }
+  table.tabla-tarjetas, table.tabla-tarjetas tbody, table.tabla-tarjetas tr, table.tabla-tarjetas td { display: block; width: 100%; }
+  table.tabla-tarjetas thead { display: none; }
+  table.tabla-tarjetas tr { background: #fff; border: 1px solid #d5d5d5; border-radius: 8px; margin-bottom: 12px; padding: 10px 12px; }
+  table.tabla-tarjetas td { border: 0; padding: 3px 0; text-align: left !important; overflow-wrap: anywhere; }
+  table.tabla-tarjetas td[data-label]:not([data-label=""])::before { content: attr(data-label) ": "; font-weight: 700; color: #555; }
+  table.tabla-tarjetas td:first-child { font-weight: 700; font-size: 1.05rem; }
+  table.tabla-tarjetas td:first-child::before { content: ""; }
+  table.tabla-tarjetas td.acciones, table.tabla-tarjetas td:last-child:has(form, a.btn) { padding-top: 8px; }
+  .boton-flotante:not([hidden]) { display: flex; position: fixed; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; background: var(--vino); color: #fff; align-items: center; justify-content: center; font-size: 2rem; text-decoration: none; box-shadow: 0 3px 8px rgba(0,0,0,.35); z-index: 1010; }
+  .boton-flotante:hover { color: #fff; background: var(--vino-oscuro); }
+
+  /* Menú de tres puntos en las tarjetas */
+  .tabla-desplazable.con-menu-acciones:has(.menu-listo) { overflow: visible; }
+  table.tabla-tarjetas tr.tarjeta-con-menu { position: relative; padding-right: 56px; }
+  table.tabla-tarjetas tr.tarjeta-con-menu:hover > * { background: transparent; box-shadow: none; }
+  table.tabla-tarjetas tr.tarjeta-con-menu td.acciones { display: flex; align-items: center; position: absolute; top: 0; bottom: 0; right: 6px; width: auto; padding: 0; }
+  .menu-listo { position: relative; }
+  .menu-listo .boton-acciones { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 6px; color: #555; font-size: 1.6rem; line-height: 1; }
+  .menu-listo .boton-acciones:focus-visible { outline: 2px solid var(--vino); }
+  .menu-listo .lista-acciones { display: none; position: absolute; top: 100%; right: 0; z-index: 1015; min-width: 160px; flex-direction: column; gap: 8px; padding: 10px; background: #fff; border: 1px solid #d5d5d5; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .menu-listo.menu-activo .lista-acciones { display: flex; }
+  .menu-listo .lista-acciones .btn { width: 100%; }
+}
+
+/* Acciones de fila: en escritorio los botones van en línea. */
+.boton-acciones { display: none; }
+.lista-acciones { display: inline-flex; gap: 4px; }

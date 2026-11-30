@@ -9,9 +9,8 @@ del mismo período (SIPAD-53 / SIPAD-54).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 import datetime as dt
-import math
 from typing import Optional
 
 from django.db import transaction
@@ -196,60 +195,24 @@ def _docente_tiene_disponibilidad(
     return False
 
 
-def _inicios_candidatos(
-    *,
-    inicio_ventana: int,
-    fin_ventana: int,
-    duracion: int,
-    paso_rejilla: int,
-    pausa_minima: int,
-    ocupadas_dia: list[tuple[int, int]],
-) -> list[int]:
-    """Devuelve, en orden ascendente, las horas de inicio (en minutos) a evaluar para un bloque.
-
-    Además de la rejilla regular desde el inicio de la ventana, incluye los puntos donde
-    una restricción deja de bloquear: el fin de cada clase ya ubicada ese día (clases
-    contiguas u otro docente/aula), ese fin más la pausa mínima, y sus simétricos antes
-    del inicio de cada clase, más el último inicio que cabe en la ventana. La hora factible
-    más temprana siempre pertenece a este conjunto, aunque no esté alineada con la rejilla
-    (p. ej. 07:57 con sesiones de 45 min y pausa de 12 a partir de las 07:00).
-    """
-    ultimo_inicio = fin_ventana - duracion
-    if ultimo_inicio < inicio_ventana:
-        return []
-    candidatos = set(range(inicio_ventana, ultimo_inicio + 1, max(1, paso_rejilla)))
-    candidatos.update((inicio_ventana, ultimo_inicio))
-    # Con pausa 0, cualquier hueco > 0 ya cuenta como pausa: el primer minuto válido es fin + 1.
-    separacion = max(1, pausa_minima)
-    for ini, fin in ocupadas_dia:
-        candidatos.update((
-            fin,
-            fin + pausa_minima,
-            fin + separacion,
-            ini - duracion,
-            ini - duracion - pausa_minima,
-            ini - duracion - separacion,
-        ))
-    return sorted(t for t in candidatos if inicio_ventana <= t <= ultimo_inicio)
-
-
 def _recursos_compatibles_para_bloque(
     recursos_campus: list[Recurso],
     cupo: int,
-    tipo_uso_requerido: str,
+    tipos_admitidos: tuple[str, ...],
+    tipo_preferido: str,
 ) -> list[Recurso]:
-    """Filtra recursos del campus por capacidad y tipo de uso, ordenados por ajuste óptimo."""
+    """Filtra por tipo y capacidad, con preferencia por el tipo habitual del bloque."""
     compatibles = []
-    tipo_objetivo = tipo_uso_requerido.strip().casefold()
+    permitidos = {tipo.strip().casefold() for tipo in (tipos_admitidos or (tipo_preferido,))}
+    preferido = tipo_preferido.strip().casefold()
     for recurso in recursos_campus:
         if recurso.capacidad < cupo:
             continue
         tipos = {t.nombre.strip().casefold() for t in recurso.tipos_uso.all()}
-        if tipo_objetivo in tipos:
-            compatibles.append(recurso)
-    # Best-fit: prioriza el aula con menor capacidad suficiente para no desperdiciar aulas grandes
-    compatibles.sort(key=lambda r: (r.capacidad, r.codigo))
-    return compatibles
+        if permitidos.intersection(tipos):
+            compatibles.append((preferido not in tipos, recurso))
+    compatibles.sort(key=lambda item: (item[0], item[1].capacidad, item[1].codigo))
+    return [recurso for _, recurso in compatibles]
 
 
 def _diagnostico_no_asignacion(
@@ -259,6 +222,7 @@ def _diagnostico_no_asignacion(
     docentes_habilitados: list[Docente],
     disponibilidades_por_docente: dict[int, list[DisponibilidadDocente]],
     recursos_campus: list[Recurso],
+    tipos_admitidos: tuple[str, ...],
     jornada,
     carga_actual_docente: dict[int, int],
     horas_requeridas: int,
@@ -273,23 +237,20 @@ def _diagnostico_no_asignacion(
 
     # 1. Verificar disponibilidad de aulas por capacidad y tipo de uso
     for bloque in bloques:
-        aulas_tipo = [
-            r for r in recursos_campus
-            if any(
-                t.nombre.strip().casefold() == bloque.tipo_uso_requerido.strip().casefold()
-                for t in r.tipos_uso.all()
-            )
-        ]
+        aulas_tipo = _recursos_compatibles_para_bloque(
+            recursos_campus, 0, tipos_admitidos, bloque.tipo_uso_requerido
+        )
+        tipos = ", ".join(tipos_admitidos or (bloque.tipo_uso_requerido,))
         if not aulas_tipo:
             return (
                 f"No existe aula en el campus {paralelo.demanda.campus.nombre} "
-                f"con tipo de uso '{bloque.tipo_uso_requerido}'."
+                f"con un tipo de uso admitido: {tipos}."
             )
         aulas_capacidad = [r for r in aulas_tipo if r.capacidad >= paralelo.cupo]
         if not aulas_capacidad:
             max_cap = max(r.capacidad for r in aulas_tipo)
             return (
-                f"Capacidad insuficiente de aula de tipo '{bloque.tipo_uso_requerido}': "
+                f"Capacidad insuficiente de aula compatible ({tipos}): "
                 f"el paralelo requiere {paralelo.cupo} cupos y la máxima capacidad disponible es {max_cap}."
             )
 
@@ -370,25 +331,15 @@ def generar_propuesta_horario(
     )
     nueva_version = ultima_version + 1
 
-    # Reglas configurables del motor (SIPAD-51) con precedencia Carrera+Período > Carrera > Período > General
-    duracion_hora_min = max(
-        1,
-        int(obtener_regla("DURACION_HORA_ACADEMICA", periodo=periodo, carrera=carrera, default=60)),
+    # Reglas configurables del motor (SIPAD-51)
+    duracion_hora_min = int(
+        obtener_regla("DURACION_HORA_ACADEMICA", periodo=periodo, carrera=carrera, default=60)
     )
-    max_horas_continuas = max(
-        1,
-        int(obtener_regla("MAX_HORAS_CONTINUAS", periodo=periodo, carrera=carrera, default=4)),
+    max_horas_continuas = int(
+        obtener_regla("MAX_HORAS_CONTINUAS", periodo=periodo, carrera=carrera, default=4)
     )
-    pausa_minima = max(
-        0,
-        int(obtener_regla("PAUSA_MINIMA", periodo=periodo, carrera=carrera, default=15)),
-    )
-
-    # Rejilla regular de exploración (se conserva la de versiones anteriores); los puntos
-    # no alineados (fin de clase + pausa, etc.) los agrega _inicios_candidatos.
-    paso_rejilla = max(
-        5,
-        math.gcd(duracion_hora_min, pausa_minima) if pausa_minima > 0 else duracion_hora_min,
+    pausa_minima = int(
+        obtener_regla("PAUSA_MINIMA", periodo=periodo, carrera=carrera, default=15)
     )
 
     # Cargar demanda y paralelos de la carrera en el período
@@ -399,6 +350,7 @@ def generar_propuesta_horario(
             "demanda__jornada",
             "demanda__campus",
         )
+        .prefetch_related("demanda__curso__tipos_uso_admitidos")
         .filter(demanda__periodo=periodo, demanda__carrera=carrera)
         .order_by("demanda__curso__codigo", "codigo")
     )
@@ -493,6 +445,7 @@ def generar_propuesta_horario(
         demanda = paralelo.demanda
         curso = demanda.curso
         jornada = demanda.jornada
+        tipos_admitidos = tuple(sorted(tipo.nombre for tipo in curso.tipos_uso_admitidos.all()))
         bloques = _construir_bloques_curso(curso, duracion_hora_min, max_horas_continuas)
         horas_requeridas = curso.total_horas
 
@@ -532,7 +485,7 @@ def generar_propuesta_horario(
 
                     bloque = bloques[indice_bloque]
                     aulas_compatibles = _recursos_compatibles_para_bloque(
-                        recursos_campus, paralelo.cupo, bloque.tipo_uso_requerido
+                        recursos_campus, paralelo.cupo, tipos_admitidos, bloque.tipo_uso_requerido
                     )
                     if not aulas_compatibles:
                         return False
@@ -557,24 +510,16 @@ def generar_propuesta_horario(
                             if fin_ventana - inicio_ventana < bloque.duracion_minutos:
                                 continue
 
-                            ocupadas_dia = [
-                                (_time_a_minutos(a.hora_inicio), _time_a_minutos(a.hora_fin))
-                                for a in pool_actual
-                                if a.dia_semana == dia
-                            ]
-                            for t_ini in _inicios_candidatos(
-                                inicio_ventana=inicio_ventana,
-                                fin_ventana=fin_ventana,
-                                duracion=bloque.duracion_minutos,
-                                paso_rejilla=paso_rejilla,
-                                pausa_minima=pausa_minima,
-                                ocupadas_dia=ocupadas_dia,
-                            ):
+                            # Avanzar en pasos de duración de hora académica (o 30 min si hay pausas)
+                            paso = duracion_hora_min if pausa_minima % duracion_hora_min == 0 else 30
+                            t_ini = inicio_ventana
+                            while t_ini + bloque.duracion_minutos <= fin_ventana:
                                 t_fin = t_ini + bloque.duracion_minutos
                                 h_ini = _minutos_a_time(t_ini)
                                 h_fin = _minutos_a_time(t_fin)
 
                                 if not _docente_tiene_disponibilidad(disps_docente, dia, t_ini, t_fin):
+                                    t_ini += paso
                                     continue
 
                                 if not _cumple_reglas_continuidad_docente(
@@ -587,6 +532,7 @@ def generar_propuesta_horario(
                                     pausa_minima=pausa_minima,
                                     duracion_hora_min=duracion_hora_min,
                                 ):
+                                    t_ini += paso
                                     continue
 
                                 for aula in aulas_compatibles:
@@ -615,6 +561,8 @@ def generar_propuesta_horario(
                                     if _ubicar_bloque(indice_bloque + 1):
                                         return True
                                     solucion_parcial.pop()
+
+                                t_ini += paso
                     return False
 
                 if _ubicar_bloque(0):
@@ -635,6 +583,7 @@ def generar_propuesta_horario(
                 docentes_habilitados=docentes_habilitados_lista,
                 disponibilidades_por_docente=disponibilidades_por_docente,
                 recursos_campus=recursos_campus,
+                tipos_admitidos=tipos_admitidos,
                 jornada=jornada,
                 carga_actual_docente=carga_docente,
                 horas_requeridas=horas_requeridas,
@@ -671,7 +620,14 @@ def generar_propuesta_horario(
         resumen_obs = f"{observacion.strip()} | {resumen_obs}"
 
     horario_borrador.observacion = resumen_obs
-    horario_borrador.save(update_fields=["observacion"])
+    horario_borrador.resultado_generacion = {
+        "total_paralelos": total_paralelos,
+        "paralelos_asignados": paralelos_asignados,
+        "porcentaje_asignacion": porcentaje,
+        "no_asignados": [asdict(item) for item in no_asignados],
+        "asignaciones_creadas": len(asignaciones_nuevas),
+    }
+    horario_borrador.save(update_fields=["observacion", "resultado_generacion"])
 
     if usuario is not None:
         registrar_auditoria(

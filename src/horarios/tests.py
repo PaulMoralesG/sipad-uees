@@ -114,3 +114,254 @@ class ReglaAsignacionTests(TestCase):
         )
         self.assertIsNone(obtener_regla("REGLA_EXPERIMENTAL"))
         self.assertEqual(obtener_regla("REGLA_EXPERIMENTAL", default=10), 10)
+
+class DeteccionChoquesHU11Tests(TestCase):
+    """Pruebas unitarias e integración para HU11 - Detectar choques de horario (SIPAD-33, SIPAD-53, SIPAD-54)."""
+
+    def setUp(self):
+        from academico.models import Campus, Curso, Departamento, Docente, Jornada, Recurso
+        from demanda.models import Demanda, Paralelo
+        from .models import AsignacionHorario, Horario
+
+        self.inst = Institucion.objects.create(nombre="UEES", ruc="0990000000001")
+        self.fac = Facultad.objects.create(institucion=self.inst, codigo="FSI", nombre="Sistemas")
+        self.dep = Departamento.objects.create(facultad=self.fac, nombre="Computación")
+        self.campus = Campus.objects.create(institucion=self.inst, nombre="Samborondón")
+
+        self.carrera_sw = Carrera.objects.create(facultad=self.fac, codigo="ISW", nombre="Software")
+        self.carrera_cd = Carrera.objects.create(facultad=self.fac, codigo="ICD", nombre="Ciencia de Datos")
+
+        self.periodo = PeriodoAcademico.objects.create(
+            codigo="2027-1",
+            fecha_inicio=dt.date(2027, 4, 1),
+            fecha_fin=dt.date(2027, 8, 31),
+        )
+        self.jornada = Jornada.objects.create(nombre="Matutina", hora_inicio=H(7, 0), hora_fin=H(13, 0))
+
+        self.aula_1 = Recurso.objects.create(campus=self.campus, codigo="A-101", capacidad=35)
+        self.aula_2 = Recurso.objects.create(campus=self.campus, codigo="A-102", capacidad=35)
+
+        self.doc_1 = Docente.objects.create(
+            departamento=self.dep, cedula="0910000011", nombres="Luis Pérez",
+            email="lperez@uees.edu.ec", tipo_contrato="Tiempo completo", carga_maxima=20,
+        )
+        self.doc_2 = Docente.objects.create(
+            departamento=self.dep, cedula="0910000012", nombres="Elena Gómez",
+            email="egomez@uees.edu.ec", tipo_contrato="Tiempo completo", carga_maxima=20,
+        )
+
+        self.curso_1 = Curso.objects.create(codigo="ISW101", nombre="Algoritmos", creditos=4, horas_teoria=4)
+        self.curso_2 = Curso.objects.create(codigo="ISW102", nombre="Bases de Datos", creditos=4, horas_teoria=4)
+        self.curso_cd = Curso.objects.create(codigo="ICD101", nombre="Estadística", creditos=4, horas_teoria=4)
+
+        dem_1 = Demanda.objects.create(
+            periodo=self.periodo, curso=self.curso_1, carrera=self.carrera_sw,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=30,
+        )
+        self.par_sw_1 = Paralelo.objects.create(demanda=dem_1, codigo="P01", cupo=30)
+
+        dem_2 = Demanda.objects.create(
+            periodo=self.periodo, curso=self.curso_2, carrera=self.carrera_sw,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=30,
+        )
+        self.par_sw_2 = Paralelo.objects.create(demanda=dem_2, codigo="P01", cupo=30)
+
+        dem_cd = Demanda.objects.create(
+            periodo=self.periodo, curso=self.curso_cd, carrera=self.carrera_cd,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=30,
+        )
+        self.par_cd_1 = Paralelo.objects.create(demanda=dem_cd, codigo="P01", cupo=30)
+
+        self.Horario = Horario
+        self.AsignacionHorario = AsignacionHorario
+
+    def test_detecta_choques_internos_de_docente_aula_y_paralelo_en_propuesta(self):
+        from .motor.choques import detectar_choques_horario
+
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        # Bloque base: Lunes 08:00-10:00, doc_1, aula_1, par_sw_1
+        a1 = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        # Bloque 2: Lunes 09:00-11:00 -> cruza DOCENTE (doc_1), AULA (aula_1) y PARALELO (par_sw_1)
+        a2 = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+
+        choques = detectar_choques_horario(borrador, incluir_vigentes_periodo=False)
+        tipos = {c.tipo for c in choques}
+        self.assertEqual(tipos, {"DOCENTE", "AULA", "PARALELO"})
+        self.assertTrue(all(c.origen == "BORRADOR" for c in choques))
+        self.assertTrue(all({c.asignacion_a_id, c.asignacion_b_id} == {a1.id, a2.id} for c in choques))
+
+    def test_detecta_choques_contra_vigentes_sipad_53_y_54_e_ignora_rechazados(self):
+        from .motor.choques import detectar_choques_horario
+
+        # Horario Aprobado vigente en Ciencia de Datos (Lunes 08:00-10:00, doc_1, aula_1)
+        aprobado_cd = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=aprobado_cd, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+
+        # Horario Rechazado en Ciencia de Datos (Martes 08:00-10:00, doc_2, aula_2) -> NO es vigente (SIPAD-53)
+        rechazado_cd = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Rechazado"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=rechazado_cd, paralelo=self.par_cd_1, docente=self.doc_2,
+            recurso=self.aula_2, dia_semana=2, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+
+        # Propuesta en Borrador de Software:
+        # - Lunes 09:00-11:00 choca con aprobado_cd (DOCENTE y AULA)
+        # - Martes 08:00-10:00 coincide con rechazado_cd pero NO debe marcar choque
+        borrador_sw = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=borrador_sw, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=borrador_sw, paralelo=self.par_sw_2, docente=self.doc_2,
+            recurso=self.aula_2, dia_semana=2, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+
+        choques = detectar_choques_horario(borrador_sw)
+        self.assertEqual(len(choques), 2)
+        self.assertEqual({c.tipo for c in choques}, {"DOCENTE", "AULA"})
+        self.assertTrue(all(c.origen == "APROBADO" for c in choques))
+
+    def test_excluye_bloque_que_se_esta_reemplazando_sipad_54(self):
+        from .motor.choques import detectar_choques_asignacion, detectar_choques_horario
+
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        bloque_original = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+
+        # Reemplazo del mismo bloque desplazado 1 hora (09:00-11:00): solapa con su versión anterior,
+        # pero al excluir bloque_original.id no reporta falso choque.
+        bloque_reemplazo = self.AsignacionHorario(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9, 0), hora_fin=H(11, 0),
+        )
+        choques_bloque = detectar_choques_asignacion(
+            bloque_reemplazo,
+            excluir_asignacion_id=bloque_original.id,
+        )
+        self.assertEqual(choques_bloque, [])
+
+        # También excluido al evaluar el horario completo
+        choques_horario = detectar_choques_horario(
+            borrador,
+            excluir_asignacion_id=bloque_original.id,
+        )
+        self.assertEqual(choques_horario, [])
+
+    def test_publicado_reemplaza_aprobado_anterior_sipad_53_y_servicio(self):
+        from .services import verificar_choques_horario_servicio
+
+        # v1 Aprobado (Lunes 08:00-10:00) queda reemplazado por v2 Publicado (Miércoles 08:00-10:00)
+        v1_aprobado = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=v1_aprobado, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+
+        v2_publicado = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Publicado"
+        )
+        self.AsignacionHorario.objects.create(
+            horario=v2_publicado, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=3, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+
+        borrador_sw = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        # Lunes 08:00-10:00 ya no debe chocar con v1_aprobado
+        self.AsignacionHorario.objects.create(
+            horario=borrador_sw, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        res_sin_choques = verificar_choques_horario_servicio(horario_id=borrador_sw.id)
+        self.assertFalse(res_sin_choques["tiene_choques"])
+
+        # Miércoles 08:00-10:00 sí debe chocar con v2_publicado
+        self.AsignacionHorario.objects.create(
+            horario=borrador_sw, paralelo=self.par_sw_2, docente=self.doc_1,
+            recurso=self.aula_2, dia_semana=3, hora_inicio=H(8, 0), hora_fin=H(10, 0),
+        )
+        res_con_choques = verificar_choques_horario_servicio(horario_id=borrador_sw.id)
+        self.assertTrue(res_con_choques["tiene_choques"])
+        self.assertEqual(res_con_choques["total_choques"], 1)
+        self.assertEqual(res_con_choques["choques"][0]["tipo"], "DOCENTE")
+        self.assertEqual(res_con_choques["choques"][0]["origen"], "PUBLICADO")
+
+    def test_el_detector_y_el_ajuste_aplican_la_misma_vigencia_y_exclusion(self):
+        from .motor.choques import detectar_choques_asignacion
+        from .services import ajuste_horario_con_validacion
+
+        vigente = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Publicado"
+        )
+        obsoleto = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado"
+        )
+        ocupacion = self.AsignacionHorario.objects.create(
+            horario=vigente, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(9), hora_fin=H(10),
+        )
+        self.AsignacionHorario.objects.create(
+            horario=obsoleto, paralelo=self.par_cd_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(9),
+        )
+        borrador = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Borrador"
+        )
+        bloque = self.AsignacionHorario.objects.create(
+            horario=borrador, paralelo=self.par_sw_1, docente=self.doc_1,
+            recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(8),
+        )
+
+        bloque.hora_inicio, bloque.hora_fin = H(8), H(9)
+        self.assertEqual(detectar_choques_asignacion(bloque), [])
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(8), nueva_hora_fin=H(9)
+        )
+        self.assertTrue(ajuste["guardado"])
+
+        bloque.hora_inicio, bloque.hora_fin = H(9), H(11)
+        choques = detectar_choques_asignacion(bloque)
+        self.assertEqual(
+            detectar_choques_asignacion(
+                bloque, asignaciones_vigentes=[ocupacion], incluir_vigentes_periodo=False
+            ),
+            [],
+        )
+        ajuste = ajuste_horario_con_validacion(
+            asignacion_id=bloque.pk, nuevo_dia_semana=1, nueva_hora_inicio=H(9), nueva_hora_fin=H(11)
+        )
+        self.assertFalse(ajuste["guardado"])
+        self.assertCountEqual(
+            [(c.tipo, c.origen, c.asignacion_b_id) for c in choques],
+            [(c["tipo"], c["origen"], c["asignacion_conflictiva_id"]) for c in ajuste["conflictos"]],
+        )
+        self.assertCountEqual([c.tipo for c in choques], ["DOCENTE", "AULA"])
+        for choque in choques:
+            self.assertEqual((choque.hora_inicio, choque.hora_fin), (H(9), H(10)))
+        bloque.refresh_from_db()
+        self.assertEqual((bloque.hora_inicio, bloque.hora_fin), (H(8), H(9)))

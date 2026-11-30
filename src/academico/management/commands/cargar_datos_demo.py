@@ -16,8 +16,8 @@ class Command(BaseCommand):
         fac, _ = m.Facultad.objects.get_or_create(codigo="FSI", defaults={"institucion": uees, "nombre": "Facultad de Sistemas e Ingeniería"})
         dep, _ = m.Departamento.objects.get_or_create(facultad=fac, nombre="Departamento de Computación")
         car, _ = m.Carrera.objects.get_or_create(codigo="ISW", defaults={"facultad": fac, "nombre": "Ingeniería de Software"})
-        campus, _ = m.Campus.objects.get_or_create(institucion=uees, nombre="Campus Samborondón", defaults={"ciudad": "Samborondón"})
-        plan, _ = m.PlanEstudio.objects.get_or_create(codigo="ISW-2024", defaults={"carrera": car, "nombre": "Malla Ingeniería de Software 2024", "anio_vigencia": 2024})
+        campus, _ = m.Campus.objects.get_or_create(institucion=uees, nombre="Campus Samborondón", defaults={"ciudad": "Samborondón", "codigo": "DEMO-SAMBORONDON"})
+        plan, _ = m.PlanEstudio.objects.get_or_create(codigo="ISW-2024", defaults={"carrera": car, "anio_vigencia": 2024})
         for nombre, ini, fin in [("Matutina", 7, 13), ("Vespertina", 13, 18), ("Nocturna", 18, 22)]:
             m.Jornada.objects.get_or_create(nombre=nombre, defaults={"hora_inicio": dt.time(ini), "hora_fin": dt.time(fin)})
         m.PeriodoAcademico.objects.get_or_create(codigo="2027-1", defaults={
@@ -27,7 +27,7 @@ class Command(BaseCommand):
                   ("PRG301", "Programación Web", 4, 2, 0, 2, 5), ("EST101", "Estadística", 3, 3, 0, 0, 3)]
         for cod, nom, cr, t, p, l, niv in cursos:
             c, _ = m.Curso.objects.get_or_create(codigo=cod, defaults={"nombre": nom, "creditos": cr, "horas_teoria": t, "horas_practica": p, "horas_laboratorio": l})
-            m.PlanEstudioCurso.objects.get_or_create(plan_estudio=plan, curso=c, defaults={"nivel": niv})
+            m.PlanEstudioCurso.objects.get_or_create(plan=plan, curso=c, defaults={"nivel": niv})
         teoria, _ = m.TipoUso.objects.get_or_create(nombre="Teoría")
         lab, _ = m.TipoUso.objects.get_or_create(nombre="Laboratorio de cómputo")
         for cod, cap, tipo in [("A-101", 40, teoria), ("A-102", 35, teoria), ("LAB-1", 30, lab)]:
