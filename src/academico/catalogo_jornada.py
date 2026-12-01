@@ -83,7 +83,8 @@ def franja_crear(request, jornada_pk=None):
 @exige_rol(*ROLES_CATALOGO)
 @transaction.atomic
 def franja_editar(request, pk):
-    franja = get_object_or_404(Franja, pk=pk)
+    franjas = Franja.objects.select_for_update() if request.method == "POST" else Franja.objects
+    franja = get_object_or_404(franjas, pk=pk)
     if request.method == "POST":
         _bloquear_jornadas(franja.jornada_id, request.POST.get("jornada", ""))
     form = FranjaForm(request.POST if request.method == "POST" else None, instance=franja)
@@ -94,7 +95,8 @@ def franja_editar(request, pk):
 @require_POST
 @transaction.atomic
 def franja_eliminar(request, pk):
-    franja = get_object_or_404(Franja, pk=pk)
+    franja = get_object_or_404(Franja.objects.select_for_update(), pk=pk)
+    _bloquear_jornadas(franja.jornada_id)
     franja.delete()
     messages.success(request, "Franja eliminada.")
     return redirect("academico:periodo_lista")
