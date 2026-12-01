@@ -28,4 +28,4 @@ El mismo contenido está integrado en el [Documento Visión del Sprint 3](../doc
 | 10 | Resultados de QA por historia, revisión del PO y retrospectiva | Cumple |
 | 11 | Mismas cifras en el Documento Visión, el Informe y los formatos (61 de 69 tareas, SPI 0,90) | Cumple |
 | 12 | Tablas y figuras con título y nota, y referencias en APA 7 | Cumple |
-| 13 | Acta de Constitución actualizada (calidad, riesgos y control de cambios estructurales como restricción) | Pendiente: confirmar con el Product Owner si se adjunta en esta entrega (SIPAD-88) o se programa para el Sprint 4. La docente indicó que el Sprint 3 puede subir lo que pide la actividad y que el Sprint 4 reúne el documento completo corregido |
+| 13 | Acta de Constitución actualizada (calidad, riesgos y control de cambios estructurales como restricción) | Pasa al Sprint 4 por decisión del Product Owner (01/12): el Sprint 3 entrega lo que pide la actividad y el Sprint 4 reúne el documento completo corregido |
