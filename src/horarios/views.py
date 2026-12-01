@@ -68,14 +68,12 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado):
 
 
 def _horarios_para_selector(horario):
-    """La última versión de cada carrera del período, más la que se está viendo."""
-    ultimas = {}
-    del_periodo = Horario.objects.filter(periodo_id=horario.periodo_id).select_related("carrera")
-    for h in del_periodo.order_by("carrera__nombre", "version"):
-        ultimas[h.carrera_id] = h
-    opciones = {h.pk: h for h in ultimas.values()}
-    opciones[horario.pk] = horario
-    return sorted(opciones.values(), key=lambda h: (h.carrera.nombre, h.version))
+    """Versiones consultables de las carreras del mismo período."""
+    return (
+        Horario.objects.filter(periodo_id=horario.periodo_id)
+        .select_related("carrera")
+        .order_by("carrera__nombre", "-version", "pk")
+    )
 
 
 @login_required

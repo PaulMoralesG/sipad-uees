@@ -103,6 +103,21 @@ class PantallaChoquesTests(EscenarioChoquesHU11, TestCase):
 
         self.assertRedirects(cambio, reverse("horarios:calendario", args=[otro.pk]))
 
+    def test_selector_permite_volver_a_versiones_anteriores(self):
+        otra = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=2, estado="En revisión",
+        )
+        nueva = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=3, estado="Borrador",
+        )
+        url_nueva = reverse("horarios:calendario", args=[nueva.pk])
+        respuesta = self.client.get(url_nueva)
+        self.assertEqual(
+            [h.pk for h in respuesta.context["horarios_periodo"]],
+            [nueva.pk, otra.pk, self.borrador.pk],
+        )
+        self.assertRedirects(self.client.get(url_nueva, {"horario": self.borrador.pk}), self.url)
+
     def test_la_propuesta_enlaza_al_calendario(self):
         self.crear_choque_de_docente()
         propuesta = reverse("horarios:index")
