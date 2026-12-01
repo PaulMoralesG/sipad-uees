@@ -10,4 +10,4 @@ El informe aparte del Sprint 3 y los formatos de la docente están en [`../entre
 
 ## Estado
 
-Versión de avance con corte al 29/11/2026. Quedan marcados en amarillo como **[Pendiente]** los resultados de QA por historia y la revisión y retrospectiva del Sprint, que se completan el 01/12/2026. La versión final se sube a Blackboard el 02/12/2026 (SIPAD-88).
+Versión final con corte al 01/12/2026, para la entrega en Blackboard del 02/12/2026 (SIPAD-88). Incluye los resultados de QA por historia, la aceptación del Product Owner del 01/12, la retrospectiva del 27/11 con los acuerdos de trabajo del 30/11, los límites conocidos y el paso al Sprint 4. La demo con la docente se presenta en la tutoría del 05/12/2026.
