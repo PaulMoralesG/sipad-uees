@@ -81,6 +81,14 @@ class PantallaDocentesTests(CatalogoBase, TestCase):
         self.assertEqual(list(docente.cursos.all()), [self.curso_a])
         self.assertRedirects(self.client.get(ruta), reverse("academico:docente_editar", args=[docente.pk]))
 
+        self.client.post(ruta, {"campus": [self.campus_a.pk], "cursos": [999999]})
+        self.assertEqual(docente.campus.count(), 2)
+        self.assertEqual(list(docente.cursos.all()), [self.curso_a])
+
+        self.client.post(ruta, {"campus": [self.campus_a.pk], "cursos": []})
+        self.assertEqual(list(docente.campus.all()), [self.campus_a])
+        self.assertFalse(docente.cursos.exists())
+
     def test_guardar_conserva_la_busqueda(self):
         docente = self.crear()
         editar = reverse("academico:docente_editar", args=[docente.pk]) + "?q=torres"

@@ -64,7 +64,8 @@ def docente_crear(request):
 @exige_rol(*ROLES_CATALOGO)
 @transaction.atomic
 def docente_editar(request, pk):
-    docente = get_object_or_404(Docente, pk=pk)
+    docentes = Docente.objects.select_for_update() if request.method == "POST" else Docente.objects
+    docente = get_object_or_404(docentes, pk=pk)
     titulo = f"Editar docente {docente.nombres}"
     form = DocenteForm(request.POST if request.method == "POST" else None, instance=docente)
     return _formulario(
