@@ -392,7 +392,7 @@ class DeteccionChoquesHU11Tests(EscenarioChoquesHU11, TestCase):
         resp = self.client.get(f"/horarios/{borrador.id}/calendario/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "bloque-choque")
-        self.assertContains(resp, "Alertas de choques detectados")
+        self.assertContains(resp, "Hay 1 choque. Corrígelo antes de enviar a aprobación.")
         self.assertContains(resp, "No se puede enviar a aprobación")
 
     def test_no_se_puede_enviar_a_aprobacion_un_horario_con_choques_criterio_2_hu11(self):
@@ -492,7 +492,7 @@ class PermisoEnvioRevisionSIPAD53Tests(EscenarioChoquesHU11, TestCase):
         respuesta = self.client.get(f"/horarios/{self.borrador.id}/calendario/")
 
         self.assertEqual(respuesta.status_code, 200)
-        self.assertNotContains(respuesta, "Enviar a aprobación (En revisión)")
+        self.assertNotContains(respuesta, ">Enviar a aprobación</button>")
         self.assertNotContains(respuesta, self.url_envio)
         self.assertContains(respuesta, "Pendiente de envío por Coordinación académica")
 
@@ -500,7 +500,7 @@ class PermisoEnvioRevisionSIPAD53Tests(EscenarioChoquesHU11, TestCase):
         from auditoria.models import Auditoria
 
         self.client.force_login(self.coordinador)
-        self.assertContains(self.client.get(f"/horarios/{self.borrador.id}/calendario/"), "Enviar a aprobación (En revisión)")
+        self.assertContains(self.client.get(f"/horarios/{self.borrador.id}/calendario/"), ">Enviar a aprobación</button>")
         respuesta = self.client.post(self.url_envio)
 
         self.assertEqual(respuesta.status_code, 302)

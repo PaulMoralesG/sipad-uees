@@ -10,8 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from disponibilidad.models import DIAS
-
+from .calendario import armar_semana, detallar_choques, niveles_por_curso
 from .forms import GenerarHorarioForm
 from .models import Horario
 from .motor.choques import detectar_choques_horario
@@ -31,11 +30,10 @@ def es_gestor_horarios(user):
 
 
 def _construir_contexto_calendario_y_choques(horario_seleccionado):
-    """Prepara las asignaciones, matriz semanal tipo calendario y alertas de choques (HU11)."""
+    """Asignaciones del horario marcadas con sus choques (HU11)."""
     asignaciones = []
     choques = []
     ids_en_choque = set()
-    calendario_dias = []
 
     if horario_seleccionado is not None:
         asignaciones = list(
@@ -60,27 +58,22 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado):
         for asig in asignaciones:
             asig.tiene_choque = asig.id in ids_en_choque
 
-        por_dia = {codigo: [] for codigo, _ in DIAS}
-        for asig in asignaciones:
-            por_dia.setdefault(asig.dia_semana, []).append(asig)
-
-        calendario_dias = [
-            {
-                "codigo": codigo,
-                "nombre": nombre,
-                "bloques": por_dia.get(codigo, []),
-            }
-            for codigo, nombre in DIAS
-        ]
-
     return {
         "asignaciones": asignaciones,
         "choques": choques,
         "total_choques": len(choques),
         "tiene_choques": bool(choques),
         "ids_en_choque": ids_en_choque,
-        "calendario_dias": calendario_dias,
     }
+
+
+def _horarios_para_selector(horario):
+    """Versiones consultables de las carreras del mismo período."""
+    return (
+        Horario.objects.filter(periodo_id=horario.periodo_id)
+        .select_related("carrera")
+        .order_by("carrera__nombre", "-version", "pk")
+    )
 
 
 @login_required
@@ -143,29 +136,42 @@ def generar_propuesta_view(request):
 @login_required
 @user_passes_test(es_gestor_horarios)
 def calendario_horario_view(request, horario_id: int):
-    """Vista calendario dedicada de un horario con resaltado en rojo de choques (HU11 / RF11)."""
-    horario_seleccionado = get_object_or_404(
+    """Calendario semanal de un horario con sus choques en rojo (HU11 / RF11, SIPAD-120)."""
+    horario = get_object_or_404(
         Horario.objects.select_related("periodo", "carrera"),
         pk=horario_id,
     )
-    form = GenerarHorarioForm(
-        initial={
-            "periodo": horario_seleccionado.periodo_id,
-            "carrera": horario_seleccionado.carrera_id,
-        }
-    )
-    contexto_cal = _construir_contexto_calendario_y_choques(horario_seleccionado)
-    versiones_recientes = Horario.objects.select_related("periodo", "carrera").order_by("-id")[:15]
+    elegido = request.GET.get("horario", "").strip()
+    if elegido.isdecimal() and int(elegido) != horario.pk:
+        otro = get_object_or_404(Horario, pk=int(elegido), periodo_id=horario.periodo_id)
+        return redirect("horarios:calendario", otro.pk)
+
+    contexto_cal = _construir_contexto_calendario_y_choques(horario)
+    filas_choques, mensajes = detallar_choques(horario, contexto_cal["choques"])
+    for asig in contexto_cal["asignaciones"]:
+        asig.mensajes_choque = mensajes.get(asig.pk, [])
+
+    por_curso = niveles_por_curso(horario.carrera)
+    niveles = sorted({n for grupo in por_curso.values() for n in grupo})
+    nivel = request.GET.get("nivel", "").strip()
+    nivel = int(nivel) if nivel.isdecimal() and int(nivel) in niveles else None
+    visibles = [
+        a for a in contexto_cal["asignaciones"]
+        if nivel is None or nivel in por_curso.get(a.paralelo.demanda.curso_id, ())
+    ]
 
     return render(
         request,
-        "horarios/generar.html",
+        "horarios/calendario.html",
         {
-            "form": form,
-            "resultado": horario_seleccionado.resultado_generacion,
-            "horario": horario_seleccionado,
-            "versiones_recientes": versiones_recientes,
+            "horario": horario,
+            "horarios_periodo": _horarios_para_selector(horario),
+            "niveles": niveles,
+            "nivel": nivel,
+            "filas_choques": filas_choques,
+            "choques_ocultos": any(a.tiene_choque for a in contexto_cal["asignaciones"] if a not in visibles),
             "puede_enviar_revision": puede_enviar_a_revision(request.user),
+            **armar_semana(visibles),
             **contexto_cal,
         },
     )
@@ -187,4 +193,6 @@ def enviar_revision_view(request, horario_id: int):
     else:
         messages.error(request, res["motivo"])
 
+    if request.POST.get("origen") == "calendario":
+        return redirect("horarios:calendario", horario_id)
     return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")
