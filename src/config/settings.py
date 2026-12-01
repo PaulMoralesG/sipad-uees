@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # Módulos de SIPAD
-    "seguridad",
+    "seguridad.apps.SeguridadConfig",
     "academico",
     "disponibilidad",
     "demanda",
@@ -107,6 +107,12 @@ else:
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+
+AUTHENTICATION_BACKENDS = [
+    "seguridad.backends.BackendBloqueoCuenta",
+    # Compatibilidad con las sesiones que Django creó antes del cambio.
+    "django.contrib.auth.backends.ModelBackend",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {
