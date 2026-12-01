@@ -299,6 +299,80 @@ class GeneradorHorarioUnitTests(TestCase):
         for asig in resultado.horario.asignaciones.all():
             self.assertEqual(asig.dia_semana, 3)
 
+    def test_ubica_clase_en_franja_libre_despues_de_ocupacion(self):
+        DisponibilidadDocente.objects.filter(docente=self.docente_1, dia_semana=3).delete()
+        DisponibilidadDocente.objects.filter(docente=self.docente_1, dia_semana=1).update(
+            hora_fin=time(8, 35)
+        )
+        ReglaAsignacion.objects.create(
+            codigo="DURACION_HORA_ACADEMICA", nombre="Hora de 45 minutos",
+            tipo="RESTRICCION", carrera=self.carrera_sw, tipo_valor="ENTERO", valor="45",
+        )
+        self.curso_prog.horas_teoria = 1
+        self.curso_prog.horas_laboratorio = 0
+        self.curso_prog.save(update_fields=["horas_teoria", "horas_laboratorio"])
+
+        docente_ocupacion = Docente.objects.create(
+            departamento=self.dep, cedula="0910000010", nombres="Docente QA",
+            email="ocupacion.qa@example.test", tipo_contrato="Tiempo completo", carga_maxima=16,
+        )
+        demanda_vigente = Demanda.objects.create(
+            periodo=self.periodo, curso=self.curso_prog, carrera=self.carrera_cd,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=20,
+        )
+        paralelo_vigente = Paralelo.objects.create(demanda=demanda_vigente, codigo="P01", cupo=20)
+        horario_vigente = Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Aprobado",
+        )
+        AsignacionHorario.objects.create(
+            horario=horario_vigente, paralelo=paralelo_vigente, docente=docente_ocupacion,
+            recurso=self.aula_teoria, dia_semana=1, hora_inicio=time(7), hora_fin=time(7, 50),
+        )
+        demanda = Demanda.objects.create(
+            periodo=self.periodo, curso=self.curso_prog, carrera=self.carrera_sw,
+            jornada=self.jornada, campus=self.campus, num_paralelos=1, cupo=20,
+        )
+        Paralelo.objects.create(demanda=demanda, codigo="P01", cupo=20)
+
+        resultado = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_sw)
+
+        self.assertEqual(resultado.paralelos_asignados, 1, resultado.no_asignados)
+        bloque = resultado.horario.asignaciones.get()
+        self.assertEqual(bloque.recurso, self.aula_teoria)
+        self.assertEqual((bloque.hora_inicio, bloque.hora_fin), (time(7, 50), time(8, 35)))
+
+    def test_ubica_segunda_clase_al_terminar_pausa_minima_configurada(self):
+        DisponibilidadDocente.objects.filter(docente=self.docente_1, dia_semana=3).delete()
+        DisponibilidadDocente.objects.filter(docente=self.docente_1, dia_semana=1).update(
+            hora_fin=time(8, 42)
+        )
+        for codigo, valor in (
+            ("DURACION_HORA_ACADEMICA", "45"),
+            ("MAX_HORAS_CONTINUAS", "1"),
+            ("PAUSA_MINIMA", "12"),
+        ):
+            ReglaAsignacion.objects.create(
+                codigo=codigo, nombre=codigo, tipo="RESTRICCION",
+                carrera=self.carrera_sw, tipo_valor="ENTERO", valor=valor,
+            )
+        self.curso_prog.horas_teoria = 1
+        self.curso_prog.horas_laboratorio = 0
+        self.curso_prog.save(update_fields=["horas_teoria", "horas_laboratorio"])
+        demanda = Demanda.objects.create(
+            periodo=self.periodo, curso=self.curso_prog, carrera=self.carrera_sw,
+            jornada=self.jornada, campus=self.campus, num_paralelos=2, cupo=20,
+        )
+        Paralelo.objects.create(demanda=demanda, codigo="P01", cupo=20)
+        Paralelo.objects.create(demanda=demanda, codigo="P02", cupo=20)
+
+        resultado = generar_propuesta_horario(periodo=self.periodo, carrera=self.carrera_sw)
+
+        self.assertEqual(resultado.paralelos_asignados, 2, resultado.no_asignados)
+        bloques = list(resultado.horario.asignaciones.order_by("hora_inicio").values_list(
+            "hora_inicio", "hora_fin",
+        ))
+        self.assertEqual(bloques, [(time(7), time(7, 45)), (time(7, 57), time(8, 42))])
+
     def test_ejecucion_con_datos_semilla_sprint_sipad_92(self):
         """Ejecuta el comando cargar_datos_qa_sipad y valida la generación sobre los datos semilla."""
         from .motor.choques import detectar_choques_horario
