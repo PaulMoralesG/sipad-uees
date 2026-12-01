@@ -1,6 +1,12 @@
+import logging
+
+from django.core.exceptions import ValidationError
 from django.db.models import Case, IntegerField, Q, Value, When
 
 from horarios.models import ReglaAsignacion
+
+
+logger = logging.getLogger(__name__)
 
 
 def obtener_regla(codigo: str, periodo=None, carrera=None, default=None):
@@ -23,7 +29,7 @@ def obtener_regla(codigo: str, periodo=None, carrera=None, default=None):
     if carrera is not None:
         filtro_carrera |= Q(carrera=carrera)
 
-    regla = (
+    reglas = (
         ReglaAsignacion.objects.filter(activa=True, codigo=codigo)
         .filter(filtro_periodo, filtro_carrera)
         .annotate(
@@ -36,7 +42,11 @@ def obtener_regla(codigo: str, periodo=None, carrera=None, default=None):
             )
         )
         .order_by("prioridad")
-        .first()
     )
 
-    return regla.valor_tipado if regla is not None else default
+    for regla in reglas:
+        try:
+            return regla.validar_valor()
+        except ValidationError:
+            logger.warning("Se omite la regla inválida %s (ID %s).", codigo, regla.pk)
+    return default
