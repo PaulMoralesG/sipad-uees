@@ -3,12 +3,16 @@ from datetime import time
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q, Subquery
+from django.db.models import Q
 
 from academico.models import PeriodoAcademico
 from disponibilidad.models import DIAS
 
 from .models import AsignacionHorario, Horario
+from .motor.choques import (
+    detectar_choques_horario,
+    obtener_horarios_vigentes_periodo,
+)
 from .motor.validador import validar_choques_bloque
 
 
@@ -20,20 +24,23 @@ def _rechazar_ajuste(motivo, conflictos=()):
     }
 
 
+ROLES_ENVIO_REVISION = ("Coordinador académico", "Administrador")
+
+
+def puede_enviar_a_revision(user) -> bool:
+    """SIPAD-53: solo Coordinación académica (o Administración) envía un Borrador a revisión.
+
+    El Director de carrera no envía: aprueba o rechaza con observación.
+    """
+    if user is None or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    return user.groups.filter(name__in=ROLES_ENVIO_REVISION).exists()
+
+
 def _horarios_vigentes(periodo_id):
-    horarios = Horario.objects.filter(periodo_id=periodo_id)
-    ultimas_versiones = horarios.filter(
-        carrera_id=OuterRef("carrera_id"), estado=OuterRef("estado"),
-    ).order_by("-version")
-    aprobaciones_reemplazadas = horarios.filter(
-        carrera_id=OuterRef("carrera_id"),
-        estado="Publicado",
-        version__gt=OuterRef("version"),
-    )
-    return horarios.filter(
-        estado__in=("Aprobado", "Publicado"),
-        pk=Subquery(ultimas_versiones.values("pk")[:1]),
-    ).exclude(Q(estado="Aprobado") & Exists(aprobaciones_reemplazadas))
+    return obtener_horarios_vigentes_periodo(periodo_id)
 
 
 @transaction.atomic
@@ -130,4 +137,201 @@ def ajuste_horario_con_validacion(
         "horario_id": horario.pk,
         "version": horario.version,
         "conflictos": [],
+    }
+
+
+@transaction.atomic
+def alternar_estado_regla_servicio(*, regla_id: int, usuario=None) -> dict:
+    """Activa o desactiva una regla del generador sin modificar código y registra auditoría (HU16 / RF17)."""
+    from auditoria.services import registrar_auditoria
+    from .models import ReglaAsignacion
+
+    try:
+        regla = ReglaAsignacion.objects.select_for_update().get(pk=regla_id)
+    except ReglaAsignacion.DoesNotExist:
+        return {
+            "actualizada": False,
+            "motivo": f"No existe la regla de asignación con ID {regla_id}.",
+        }
+
+    regla.activa = not regla.activa
+    if regla.activa:
+        try:
+            regla.full_clean()
+        except ValidationError as error:
+            return {"actualizada": False, "motivo": " ".join(error.messages)}
+    regla.save(update_fields=["activa"])
+    estado_txt = "activada" if regla.activa else "desactivada"
+
+    if usuario is not None:
+        registrar_auditoria(
+            usuario,
+            "regla_asignacion",
+            regla.pk,
+            "MODIFICAR" if regla.activa else "DESACTIVAR",
+            f"Regla {regla} {estado_txt} para las siguientes generaciones de horario.",
+        )
+
+    return {
+        "actualizada": True,
+        "regla_id": regla.pk,
+        "codigo": regla.codigo,
+        "activa": regla.activa,
+        "motivo": f"Regla '{regla.codigo}' {estado_txt}. Aplicará en la siguiente generación de horario.",
+    }
+
+
+def generar_propuesta_horario_servicio(
+    *,
+    periodo_id: int,
+    carrera_id: int,
+    usuario=None,
+    observacion: str = "",
+) -> dict:
+    """Punto de entrada de servicio para generar una propuesta de horario en Borrador (HU10)."""
+    from dataclasses import asdict
+    from academico.models import Carrera
+    from .motor.generador import generar_propuesta_horario
+
+    try:
+        periodo = PeriodoAcademico.objects.get(pk=periodo_id)
+        carrera = Carrera.objects.get(pk=carrera_id)
+    except (PeriodoAcademico.DoesNotExist, Carrera.DoesNotExist):
+        return {
+            "generado": False,
+            "motivo": "El período académico o la carrera especificados no existen.",
+        }
+
+    resultado = generar_propuesta_horario(
+        periodo=periodo,
+        carrera=carrera,
+        usuario=usuario,
+        observacion=observacion,
+    )
+    return {
+        "generado": True,
+        "horario_id": resultado.horario.pk,
+        "version": resultado.horario.version,
+        "estado": resultado.horario.estado,
+        "total_paralelos": resultado.total_paralelos,
+        "paralelos_asignados": resultado.paralelos_asignados,
+        "porcentaje_asignacion": resultado.porcentaje_asignacion,
+        "asignaciones_creadas": resultado.asignaciones_creadas,
+        "no_asignados": [asdict(item) for item in resultado.no_asignados],
+        "observacion": resultado.horario.observacion,
+    }
+
+
+def verificar_choques_horario_servicio(
+    *,
+    horario_id: int,
+    excluir_asignacion_id: int | None = None,
+) -> dict:
+    """Evalúa y retorna los choques de un horario contra la propuesta y los vigentes (HU11 / SIPAD-33)."""
+    try:
+        horario = Horario.objects.select_related("periodo", "carrera").get(pk=horario_id)
+    except Horario.DoesNotExist:
+        return {
+            "existe": False,
+            "motivo": f"No existe el horario con ID {horario_id}.",
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    choques = detectar_choques_horario(
+        horario,
+        incluir_vigentes_periodo=True,
+        excluir_asignacion_id=excluir_asignacion_id,
+    )
+    return {
+        "existe": True,
+        "horario_id": horario.pk,
+        "estado": horario.estado,
+        "version": horario.version,
+        "tiene_choques": bool(choques),
+        "total_choques": len(choques),
+        "choques": [asdict(c) for c in choques],
+    }
+
+
+@transaction.atomic
+def enviar_horario_a_revision_servicio(
+    *,
+    horario_id: int,
+    usuario=None,
+) -> dict:
+    """Envía un horario en Borrador a estado 'En revisión' (aprobación) bloqueando si existen choques (HU11)."""
+    from auditoria.services import registrar_auditoria
+
+    try:
+        periodo_id = Horario.objects.values_list("periodo_id", flat=True).get(pk=horario_id)
+        PeriodoAcademico.objects.select_for_update().get(pk=periodo_id)
+        horario = (
+            Horario.objects.select_for_update(of=("self",))
+            .select_related("periodo", "carrera")
+            .get(pk=horario_id, periodo_id=periodo_id)
+        )
+    except (Horario.DoesNotExist, PeriodoAcademico.DoesNotExist):
+        return {
+            "enviado": False,
+            "motivo": f"No existe el horario con ID {horario_id}.",
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    if usuario is not None and not puede_enviar_a_revision(usuario):
+        return {
+            "enviado": False,
+            "motivo": (
+                "Solo el Coordinador académico puede enviar un horario a revisión. "
+                "La Dirección de carrera aprueba o rechaza los horarios enviados."
+            ),
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    if horario.estado != "Borrador":
+        return {
+            "enviado": False,
+            "motivo": (
+                f"El horario v{horario.version} se encuentra en estado '{horario.estado}'. "
+                "Solo los horarios en 'Borrador' pueden enviarse a aprobación."
+            ),
+            "total_choques": 0,
+            "choques": [],
+        }
+
+    choques = detectar_choques_horario(horario, incluir_vigentes_periodo=True)
+    if choques:
+        return {
+            "enviado": False,
+            "motivo": (
+                f"No se puede enviar a aprobación el horario v{horario.version} porque presenta "
+                f"{len(choques)} choque(s) de horario activo(s). Corrija los conflictos antes de continuar."
+            ),
+            "total_choques": len(choques),
+            "choques": [asdict(c) for c in choques],
+        }
+
+    horario.estado = "En revisión"
+    horario.save(update_fields=["estado"])
+
+    if usuario is not None:
+        registrar_auditoria(
+            usuario,
+            "horario",
+            horario.pk,
+            "ENVIAR_REVISION",
+            f"Horario {horario.carrera.codigo} ({horario.periodo.codigo}) v{horario.version} "
+            "enviado a aprobación (En revisión) sin choques.",
+        )
+
+    return {
+        "enviado": True,
+        "horario_id": horario.pk,
+        "version": horario.version,
+        "estado": horario.estado,
+        "motivo": f"Horario v{horario.version} enviado a aprobación (estado 'En revisión').",
+        "total_choques": 0,
+        "choques": [],
     }

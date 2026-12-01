@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django import forms
 
+from .grilla import duracion
 from .models import DisponibilidadDocente
 from .services import existe_solapamiento_franja, periodo_abierto_para_disponibilidad
 
@@ -48,6 +51,17 @@ class DisponibilidadDocenteForm(forms.ModelForm):
                 self.add_error(
                     None,
                     f"La franja se solapa con un bloque ya registrado ({solape.hora_inicio:%H:%M} - {solape.hora_fin:%H:%M}).",
+                )
+
+        if not self.errors:
+            otras = DisponibilidadDocente.objects.filter(docente=self.docente, periodo=periodo).exclude(pk=self.instance.pk)
+            nueva = DisponibilidadDocente(hora_inicio=hora_inicio, hora_fin=hora_fin)
+            total = sum((duracion(f) for f in otras), duracion(nueva))
+            if total > timedelta(hours=self.docente.carga_maxima):
+                horas = total.total_seconds() / 3600
+                self.add_error(
+                    None,
+                    f"Superaste tu carga máxima semanal de {self.docente.carga_maxima} horas (quedarían {horas:g}).",
                 )
 
         return datos

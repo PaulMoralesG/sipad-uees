@@ -1,0 +1,21 @@
+{% extends "registration/layout.html" %}
+{% block title %}Nueva contraseña – SIPAD{% endblock %}
+{% block content %}
+<section class="login-panel auth-panel" aria-labelledby="new-password-title">
+  <svg class="login-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <rect x="9" y="20" width="30" height="23" rx="3"></rect>
+    <path d="M15 20v-7a9 9 0 0 1 18 0v7"></path>
+  </svg>
+  <h1 id="new-password-title">Elige una contraseña nueva</h1>
+  {% if validlink %}
+    <form class="auth-form" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="login-submit" type="submit">Guardar contraseña</button>
+    </form>
+  {% else %}
+    <p class="login-alert" role="alert">El enlace no es válido o ya venció. Solicita uno nuevo.</p>
+    <a class="login-recovery" href="{% url 'password_reset' %}">Pedir otro enlace</a>
+  {% endif %}
+</section>
+{% endblock %}

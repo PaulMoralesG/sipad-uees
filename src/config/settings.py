@@ -51,6 +51,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -71,6 +72,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "seguridad.context_processors.menu_lateral",
             ],
         },
     },
@@ -106,6 +108,12 @@ else:
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
+AUTHENTICATION_BACKENDS = [
+    "seguridad.backends.BackendBloqueoCuenta",
+    # Compatibilidad con las sesiones que Django creó antes del cambio.
+    "django.contrib.auth.backends.ModelBackend",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -139,10 +147,36 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
+# Producción (DEBUG=0): detrás del proxy HTTPS de la plataforma.
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.environ.get('SIPAD_CSRF_TRUSTED_ORIGINS', '').split(',') if o
+]
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "login"
+
+# Usar la consola solo en desarrollo. El despliegue envía por SMTP.
+EMAIL_BACKEND = os.environ.get(
+    "SIPAD_EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = os.environ.get("SIPAD_EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("SIPAD_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("SIPAD_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("SIPAD_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("SIPAD_EMAIL_USE_TLS", "1") == "1"
+DEFAULT_FROM_EMAIL = os.environ.get("SIPAD_FROM_EMAIL", "SIPAD <sipad@uees.edu.ec>")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

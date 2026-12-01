@@ -1,60 +1,65 @@
 {% extends "base.html" %}
 
-{% block title %}Planes de Estudio y Cursos - SIPAD{% endblock %}
+{% block title %}Planes y cursos - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Planes y cursos</div>{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
-    <div>
-      <h1 class="h4 mb-0">Planes de Estudio y Cursos</h1>
-      <small class="text-muted">Configuración de mallas curriculares y asignaturas (HU04)</small>
-    </div>
-
-    <form method="get" class="row g-2 align-items-center">
-      <input type="hidden" name="tab" value="{{ tab }}">
-      <div class="col-auto">
-        <select name="carrera" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">Todas las carreras</option>
-          {% for c in carreras %}
-            <option value="{{ c.id }}" {% if carrera_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      {% if tab == 'cursos' %}
-      <div class="col-auto">
-        <select name="plan" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">Todos los planes</option>
-          {% for p in planes_filtro %}
-            <option value="{{ p.id }}" {% if plan_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      {% endif %}
-      <div class="col-auto d-flex gap-1">
-        <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Buscar código o nombre...">
-        <button type="submit" class="btn btn-outline-secondary btn-sm">Filtrar</button>
-      </div>
-    </form>
+<div class="container-fluid p-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h2 fw-bold mb-0">{% if tab == 'cursos' %}Cursos del plan de estudio{% else %}Planes de estudio{% endif %}</h1>
+    {% if tab == 'cursos' %}
+      <a href="{% url 'academico:curso_crear' %}{% if plan_id %}?plan={{ plan_id }}{% endif %}" class="btn btn-primary">+ Nuevo curso</a>
+    {% else %}
+      <a href="{% url 'academico:plan_crear' %}" class="btn btn-primary">+ Nuevo plan</a>
+    {% endif %}
   </div>
 
   <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
       <a class="nav-link {% if tab == 'planes' %}active{% endif %}" href="?tab=planes{% if carrera_id %}&carrera={{ carrera_id }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">
-        Planes de Estudio <span class="badge bg-secondary">{{ planes_list|length }}</span>
+        Planes de estudio <span class="badge bg-secondary">{{ planes_list|length }}</span>
       </a>
     </li>
     <li class="nav-item">
       <a class="nav-link {% if tab == 'cursos' %}active{% endif %}" href="?tab=cursos{% if carrera_id %}&carrera={{ carrera_id }}{% endif %}{% if plan_id %}&plan={{ plan_id }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">
-        Cursos / Asignaturas <span class="badge bg-secondary">{{ cursos_list|length }}</span>
+        Cursos <span class="badge bg-secondary">{{ cursos_list|length }}</span>
       </a>
     </li>
   </ul>
 
-  {% if tab == 'planes' %}
-    <div class="d-flex justify-content-end mb-2">
-      <a href="{% url 'academico:plan_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Plan de Estudio</a>
+  <form method="get" class="row g-2 align-items-center mb-3">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <div class="col-12 col-md-auto d-flex align-items-center gap-2">
+      <label for="filtro-carrera" class="mb-0 text-nowrap">Carrera:</label>
+      <select id="filtro-carrera" name="carrera" class="form-select" onchange="if (this.form.plan) { this.form.plan.value = ''; } this.form.submit()">
+        <option value="">Todas las carreras</option>
+        {% for c in carreras %}
+          <option value="{{ c.id }}" {% if carrera_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
     </div>
-    <div class="table-responsive">
+    {% if tab == 'cursos' %}
+    <div class="col-12 col-md-auto d-flex align-items-center gap-2">
+      <label for="filtro-plan" class="mb-0 text-nowrap">Plan de estudio:</label>
+      <select id="filtro-plan" name="plan" class="form-select" onchange="this.form.submit()">
+        <option value="">Todos los planes</option>
+        {% for p in planes_filtro %}
+          <option value="{{ p.id }}" {% if plan_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-12 col-md-4">
+      <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar" placeholder="{% if tab == 'cursos' %}Buscar curso...{% else %}Buscar plan...{% endif %}">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-outline-secondary">Filtrar</button>
+    </div>
+  </form>
+
+  {% if tab == 'planes' %}
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de planes de estudio" tabindex="0">
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
@@ -69,7 +74,10 @@
         <tbody>
           {% for item in planes_list %}
           <tr>
-            <td><code>{{ item.codigo }}</code></td>
+            <td>
+              <a href="{% url 'academico:plan_detail' item.pk %}"><code>{{ item.codigo }}</code></a>
+              {% if item.nombre %}<div>{{ item.nombre }}</div>{% endif %}
+            </td>
             <td>{{ item.carrera.nombre }}</td>
             <td>{{ item.anio_vigencia }}</td>
             <td>
@@ -97,18 +105,17 @@
     </div>
 
   {% else %}
-    <div class="d-flex justify-content-end mb-2">
-      <a href="{% url 'academico:curso_crear' %}{% if plan_id %}?plan={{ plan_id }}{% endif %}" class="btn btn-primary btn-sm">+ Nuevo Curso</a>
-    </div>
-    <div class="table-responsive">
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de cursos" tabindex="0">
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
             <th>Código</th>
-            <th>Curso / Asignatura</th>
+            <th>Curso</th>
             <th>Planes y niveles</th>
-            <th>Créditos</th>
-            <th>Horas (T/P/L)</th>
+            <th>Teoría</th>
+            <th>Práctica</th>
+            <th>Laboratorio</th>
+            <th>Total h/sem</th>
             <th class="text-end">Acciones</th>
           </tr>
         </thead>
@@ -116,7 +123,10 @@
           {% for item in cursos_list %}
           <tr>
             <td><code>{{ item.codigo }}</code></td>
-            <td>{{ item.nombre }}</td>
+            <td>
+              {{ item.nombre }}
+              {% if not item.activo %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
+            </td>
             <td>
               {% for vinculo in item.planestudiocurso_set.all %}
                 <div>{{ vinculo.plan.codigo }} ({{ vinculo.plan.carrera.codigo }}) · Nivel {{ vinculo.nivel }}</div>
@@ -124,18 +134,31 @@
                 <span>Sin plan</span>
               {% endfor %}
             </td>
-            <td>{{ item.creditos }}</td>
-            <td>{{ item.horas_teoria }}T / {{ item.horas_practica }}P / {{ item.horas_laboratorio }}L</td>
+            <td>{{ item.horas_teoria }}</td>
+            <td>{{ item.horas_practica }}</td>
+            <td>{{ item.horas_laboratorio }}</td>
+            <td><strong>{{ item.horas_semanales }}</strong></td>
             <td class="text-end">
               <a href="{% url 'academico:curso_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:curso_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el curso?');">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
-              </form>
+              {% if plan_id %}
+                {% for vinculo in item.planestudiocurso_set.all %}
+                  {% if vinculo.plan_id|stringformat:"s" == plan_id %}
+                    <form method="post" action="{% url 'academico:plan_desvincular_curso' vinculo.plan_id vinculo.pk %}" class="d-inline" onsubmit="return confirm('¿Quitar el curso de este plan? El curso no se elimina.');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+                    </form>
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                <form method="post" action="{% url 'academico:curso_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el curso?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                </form>
+              {% endif %}
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="text-center text-muted py-4">No hay cursos registrados para los filtros seleccionados.</td></tr>
+          <tr><td colspan="8" class="text-center text-muted py-4">No hay cursos registrados para los filtros seleccionados.</td></tr>
           {% endfor %}
         </tbody>
       </table>
