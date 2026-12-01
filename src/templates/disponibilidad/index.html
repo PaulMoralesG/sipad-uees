@@ -1,89 +1,140 @@
 {% extends "base.html" %}
 
-{% block title %}Mi Disponibilidad - SIPAD{% endblock %}
+{% block title %}Mi disponibilidad - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Mi disponibilidad</div>{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
-    <div>
-      <h1 class="h4 mb-0">Mi Disponibilidad Horaria</h1>
-      <small class="text-muted">Docente: <strong>{{ docente }}</strong> (HU07)</small>
-    </div>
+<style>
+  .grilla th, .grilla td { text-align: center; }
+  .grilla th:first-child { text-align: left; white-space: nowrap; }
+  .grilla input { width: 1.2rem; height: 1.2rem; accent-color: var(--vino); }
+  .dias-movil { display: none; }
+  @media (max-width: 991.98px) {
+    .dias-movil { display: flex; }
+    .grilla [data-dia] { display: none; }
+    .grilla[data-activo="1"] [data-dia="1"], .grilla[data-activo="2"] [data-dia="2"], .grilla[data-activo="3"] [data-dia="3"],
+    .grilla[data-activo="4"] [data-dia="4"], .grilla[data-activo="5"] [data-dia="5"], .grilla[data-activo="6"] [data-dia="6"] { display: table-cell; }
+  }
+</style>
+<div class="container-fluid p-0">
+  <h1 class="h2 fw-bold">Mi disponibilidad</h1>
 
-    <form method="get" class="d-flex align-items-center gap-2">
-      <label for="periodoSelect" class="form-label mb-0 text-nowrap">Período:</label>
-      <select id="periodoSelect" name="periodo" class="form-select form-select-sm" onchange="this.form.submit()">
+  {% if periodo_actual %}
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <label for="periodoSelect" class="mb-0">Período:</label>
+      <select id="periodoSelect" name="periodo" class="form-select w-auto" onchange="this.form.submit()">
         {% for p in periodos %}
-          <option value="{{ p.id }}" {% if periodo_actual and p.id == periodo_actual.id %}selected{% endif %}>
-            {{ p }} ({{ p.get_estado_display }})
-          </option>
+          <option value="{{ p.id }}" {% if p.id == periodo_actual.id %}selected{% endif %}>{{ p }} ({{ p.get_estado_display }})</option>
         {% endfor %}
       </select>
     </form>
-  </div>
 
-  {% if periodo_actual %}
-    {% if not plazo_abierto %}
-      <div class="alert alert-warning d-flex align-items-center" role="alert">
-        <div>
-          <strong>Registro cerrado:</strong> {{ mensaje_plazo }}
-        </div>
-      </div>
+    {% if plazo_abierto %}
+      <p class="text-muted">Puedes registrar hasta el {{ fecha_limite|date:"d/m/Y" }}. Marca las franjas en las que puedes dictar clases.</p>
+      <p><a href="{% url 'disponibilidad:franja_crear' %}?periodo={{ periodo_actual.pk }}">Registrar franja individual</a></p>
     {% else %}
-      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center bg-light border rounded p-2 mb-3 gap-2">
-        <span class="small text-muted">
-          {% if fecha_limite %}
-            Fecha límite de registro/edición: <strong>{{ fecha_limite|date:"d/m/Y" }}</strong>
-          {% else %}
-            Período habilitado para registro de disponibilidad.
-          {% endif %}
-        </span>
-        <a href="{% url 'disponibilidad:franja_crear' %}?periodo={{ periodo_actual.id }}" class="btn btn-primary btn-sm">
-          + Agregar Franja
-        </a>
+      <div class="alert alert-warning" role="alert"><strong>Registro cerrado:</strong> {{ mensaje_plazo }}</div>
+    {% endif %}
+
+    {% if error_grilla %}<div class="alert alert-danger" role="alert">{{ error_grilla }}</div>{% endif %}
+
+    <div class="d-flex flex-wrap gap-4 mb-3">
+      <div><strong>Carga máxima semanal (horas)</strong> <span class="ms-2">{{ docente.carga_maxima }} horas</span></div>
+      <div id="contador" class="{% if excede %}text-danger fw-bold{% endif %}" aria-live="polite">Horas marcadas: <span id="horas-marcadas">{{ horas_marcadas }}</span></div>
+    </div>
+
+    <form method="post" action="{% url 'disponibilidad:index' %}">
+      {% csrf_token %}
+      <input type="hidden" name="periodo" value="{{ periodo_actual.id }}">
+
+      <div class="dias-movil btn-group w-100 mb-2" role="group" aria-label="Día que se muestra">
+        {% for numero, nombre in dias %}
+          <button type="button" class="btn btn-outline-primary btn-sm{% if forloop.first %} active{% endif %}" data-ver-dia="{{ numero }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ nombre|slice:":3" }}</button>
+        {% endfor %}
+      </div>
+
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Grilla semanal" tabindex="0">
+        <table class="table table-bordered table-hover align-middle tabla-fija grilla" data-activo="1">
+          <thead>
+            <tr>
+              <th scope="col">Hora</th>
+              {% for numero, nombre in dias %}<th scope="col" data-dia="{{ numero }}">{{ nombre }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in filas %}
+              <tr>
+                <th scope="row" class="fw-normal">{{ fila.etiqueta }}</th>
+                {% for celda in fila.celdas %}
+                  <td data-dia="{{ celda.dia }}">
+                    <input type="checkbox" name="celda" value="{{ celda.valor }}" aria-label="{{ celda.nombre }} {{ fila.etiqueta }}"{% if celda.marcada %} checked{% endif %}{% if not plazo_abierto or celda.bloqueada %} disabled{% endif %}{% if celda.bloqueada %} title="Ocupada por una franja con otro horario"{% endif %}>
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-between gap-2">
+        <a href="{% url 'disponibilidad:index' %}?periodo={{ periodo_actual.id }}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary"{% if not plazo_abierto %} disabled{% endif %}>Guardar disponibilidad</button>
+      </div>
+    </form>
+
+    {% if franjas_otras %}
+      <h2 class="h5 mt-4">Franjas con otro horario</h2>
+      <p class="text-muted">Cuentan en tus horas marcadas y bloquean las casillas que ocupan.</p>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Día</th><th>Hora inicio</th><th>Hora fin</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            {% for f in franjas_otras %}
+              <tr>
+                <td>{{ f.get_dia_semana_display }}</td>
+                <td>{{ f.hora_inicio|time:"H:i" }}</td>
+                <td>{{ f.hora_fin|time:"H:i" }}</td>
+                <td class="text-end">
+                  {% if plazo_abierto %}
+                    <a href="{% url 'disponibilidad:franja_editar' f.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+                    <form method="post" action="{% url 'disponibilidad:franja_eliminar' f.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la franja?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted small">Solo lectura</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     {% endif %}
 
-    <div class="table-responsive">
-      <table class="table table-hover align-middle">
-        <thead class="table-light">
-          <tr>
-            <th>Día</th>
-            <th>Hora Inicio</th>
-            <th>Hora Fin</th>
-            <th>Duración</th>
-            <th class="text-end">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for f in franjas %}
-          <tr>
-            <td><strong>{{ f.get_dia_semana_display }}</strong></td>
-            <td>{{ f.hora_inicio|time:"H:i" }}</td>
-            <td>{{ f.hora_fin|time:"H:i" }}</td>
-            <td><span class="badge bg-info text-dark">Bloque disponible</span></td>
-            <td class="text-end">
-              {% if plazo_abierto %}
-                <a href="{% url 'disponibilidad:franja_editar' f.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-                <form method="post" action="{% url 'disponibilidad:franja_eliminar' f.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la franja del {{ f.get_dia_semana_display }} ({{ f.hora_inicio|time:'H:i' }} - {{ f.hora_fin|time:'H:i' }})?');">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
-                </form>
-              {% else %}
-                <span class="text-muted small">Solo lectura</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="5" class="text-center text-muted py-4">
-              No tienes franjas de disponibilidad registradas para este período.
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    <script>
+      (function () {
+        var grilla = document.querySelector(".grilla");
+        var contador = document.getElementById("contador");
+        grilla.addEventListener("change", function () {
+          var horas = Number("{{ horas_otras }}") + grilla.querySelectorAll("input:checked:not(:disabled)").length * {{ horas_por_bloque }};
+          document.getElementById("horas-marcadas").textContent = horas;
+          var excede = horas > {{ docente.carga_maxima }};
+          contador.classList.toggle("text-danger", excede);
+          contador.classList.toggle("fw-bold", excede);
+        });
+        document.querySelectorAll("[data-ver-dia]").forEach(function (boton) {
+          boton.addEventListener("click", function () {
+            grilla.dataset.activo = boton.dataset.verDia;
+            document.querySelectorAll("[data-ver-dia]").forEach(function (otro) {
+              otro.classList.toggle("active", otro === boton);
+              otro.setAttribute("aria-pressed", otro === boton);
+            });
+          });
+        });
+      })();
+    </script>
   {% else %}
     <div class="alert alert-info">No existen períodos académicos configurados en el sistema.</div>
   {% endif %}

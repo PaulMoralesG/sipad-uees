@@ -99,6 +99,47 @@ class ApiReglasHU16Tests(TestCase):
         )
         self.assertEqual(respuesta.json()["regla"]["valor"], "2")
 
+    def test_reutiliza_rangos_del_motor_y_rechaza_estados_invalidos(self):
+        self.client.force_login(self.coordinador)
+        regla = ReglaAsignacion.objects.get(codigo="PAUSA_MINIMA")
+        url = reverse("regla_modificar", args=[regla.pk])
+        for datos in ({"valor": -5}, {"activa": "quizá"}, {"activa": []}, {"valor": None}):
+            with self.subTest(datos=datos):
+                respuesta = self.client.patch(url, datos, content_type="application/json")
+                self.assertEqual(respuesta.status_code, 400)
+                regla.refresh_from_db()
+                self.assertEqual(regla.valor, "15")
+                self.assertTrue(regla.activa)
+
+    def test_array_json_y_filtros_invalidos(self):
+        self.client.force_login(self.coordinador)
+        regla = ReglaAsignacion.objects.create(
+            codigo="DIAS", nombre="Días", tipo="RESTRICCION", tipo_valor="LISTA", valor="[]",
+        )
+        url = reverse("regla_modificar", args=[regla.pk])
+        respuesta = self.client.patch(url, {"valor": ["LUNES", "MIÉRCOLES"]}, content_type="application/json")
+        self.assertEqual(respuesta.status_code, 200)
+        regla.refresh_from_db()
+        self.assertEqual(json.loads(regla.valor), ["LUNES", "MIÉRCOLES"])
+
+        for ruta in ("regla_lista", "regla_vigente"):
+            for dato in ("abc", "-1", "9" * 45):
+                with self.subTest(ruta=ruta, dato=dato):
+                    respuesta = self.client.get(reverse(ruta), {"codigo": "DIAS", "periodo": dato})
+                    self.assertEqual(respuesta.status_code, 400)
+                    self.assertIn("periodo", respuesta.json()["error"])
+
+    def test_la_api_y_el_motor_omiten_la_misma_regla_invalida(self):
+        self.client.force_login(self.coordinador)
+        ReglaAsignacion.objects.create(
+            codigo="PAUSA_MINIMA", nombre="Dato histórico", tipo="RESTRICCION",
+            tipo_valor="ENTERO", valor="-5", periodo=self.periodo, carrera=self.carrera,
+        )
+        respuesta = self.client.get(reverse("regla_vigente"), {
+            "codigo": "PAUSA_MINIMA", "periodo": self.periodo.pk, "carrera": self.carrera.pk,
+        })
+        self.assertEqual(respuesta.json()["regla"]["valor_tipado"], 15)
+
     def test_permisos_por_rol(self):
         regla = ReglaAsignacion.objects.get(codigo="DURACION_HORA_ACADEMICA", periodo=None, carrera=None)
         self.client.force_login(self.director)

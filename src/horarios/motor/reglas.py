@@ -1,16 +1,24 @@
+import logging
+
+from django.core.exceptions import ValidationError
 from django.db.models import Case, IntegerField, Q, Value, When
 
 from horarios.models import ReglaAsignacion
 
 
+logger = logging.getLogger(__name__)
+
+
 def seleccionar_regla(codigo: str, periodo=None, carrera=None):
-    """Devuelve la regla activa más específica para el contexto, o ``None``.
+    """Devuelve la regla activa y válida más específica para el contexto.
 
     Orden de precedencia:
       1. carrera + periodo
       2. solo carrera
       3. solo periodo
       4. general (carrera=None, periodo=None)
+
+    Devuelve None si no hay una regla válida aplicable.
     """
     filtro_periodo = Q(periodo__isnull=True)
     if periodo is not None:
@@ -20,7 +28,7 @@ def seleccionar_regla(codigo: str, periodo=None, carrera=None):
     if carrera is not None:
         filtro_carrera |= Q(carrera=carrera)
 
-    return (
+    reglas = (
         ReglaAsignacion.objects.filter(activa=True, codigo=codigo)
         .filter(filtro_periodo, filtro_carrera)
         .annotate(
@@ -33,15 +41,18 @@ def seleccionar_regla(codigo: str, periodo=None, carrera=None):
             )
         )
         .order_by("prioridad")
-        .first()
     )
+
+    for regla in reglas:
+        try:
+            regla.validar_valor()
+        except ValidationError:
+            logger.warning("Se omite la regla inválida %s (ID %s).", codigo, regla.pk)
+        else:
+            return regla
+    return None
 
 
 def obtener_regla(codigo: str, periodo=None, carrera=None, default=None):
-    """Devuelve el ``valor_tipado`` de la regla activa más específica.
-
-    Si no existe ninguna regla activa con ese código aplicable al contexto,
-    retorna ``default``.
-    """
     regla = seleccionar_regla(codigo, periodo=periodo, carrera=carrera)
-    return regla.valor_tipado if regla is not None else default
+    return regla.valor_tipado if regla else default

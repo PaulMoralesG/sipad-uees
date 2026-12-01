@@ -2,6 +2,8 @@
 
 {% block title %}{{ accion }} Plan de Estudio - SIPAD{% endblock %}
 
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / <a href="{% url 'academico:oferta_index' %}?tab=planes">Planes y cursos</a> / {{ accion }} plan</div>{% endblock %}
+
 {% block content %}
 <div class="container py-4">
   <div class="row justify-content-center">
@@ -16,7 +18,7 @@
 
             {% include "form_fields.html" %}
 
-            <div class="d-flex justify-content-end gap-2">
+            <div class="d-flex justify-content-between gap-2">
               <a href="{% url 'academico:oferta_index' %}?tab=planes" class="btn btn-outline-secondary">Cancelar</a>
               <button type="submit" class="btn btn-primary">Guardar</button>
             </div>

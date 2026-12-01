@@ -13,6 +13,7 @@ from .forms import (
     CarreraForm,
     CursoForm,
     FacultadForm,
+    PlanEstudioCursoForm,
     PlanEstudioForm,
     PlanesDelCursoFormSet,
 )
@@ -55,7 +56,7 @@ def estructura_index(request):
     )
 
     if q:
-        campus_qs = campus_qs.filter(Q(nombre__icontains=q) | Q(ciudad__icontains=q))
+        campus_qs = campus_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(ciudad__icontains=q))
         facultades_qs = facultades_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q))
         carreras_qs = carreras_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q))
 
@@ -215,7 +216,7 @@ def oferta_index(request):
         filtros_cursos["planes__pk"] = plan_id
 
     if q:
-        planes_qs = planes_qs.filter(Q(codigo__icontains=q) | Q(carrera__nombre__icontains=q))
+        planes_qs = planes_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(carrera__nombre__icontains=q))
         cursos_qs = cursos_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(planes__codigo__icontains=q))
 
     cursos_qs = cursos_qs.filter(**filtros_cursos).distinct()
@@ -259,6 +260,53 @@ def plan_editar(request, pk):
         messages.success(request, f"Plan de estudio '{plan.codigo}' actualizado exitosamente.")
         return redirect("/academico/oferta/?tab=planes")
     return render(request, "academico/oferta/plan_form.html", {"form": form, "accion": "Editar", "objeto": plan})
+
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+@transaction.atomic
+def plan_detalle(request, pk):
+    plan = get_object_or_404(PlanEstudio.objects.select_related("carrera"), pk=pk)
+    form = PlanEstudioCursoForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST":
+        if form.is_valid():
+            curso = get_object_or_404(Curso.objects.select_for_update(), pk=form.cleaned_data["curso"].pk)
+            plan = get_object_or_404(PlanEstudio.objects.select_for_update(), pk=pk)
+            vinculo, creado = PlanEstudioCurso.objects.get_or_create(
+                plan=plan,
+                curso=curso,
+                defaults={"nivel": form.cleaned_data["nivel"], "obligatorio": form.cleaned_data["obligatorio"]},
+            )
+            if creado:
+                registrar_auditoria(
+                    request.user, "plan_estudio_curso", vinculo.pk, "CREAR",
+                    f"Asociado curso {curso.codigo} al plan {plan.codigo}",
+                )
+                messages.success(request, f"Curso '{curso.codigo}' asociado al plan.")
+                return redirect("academico:plan_detail", pk=plan.pk)
+            form.add_error("curso", "El curso ya pertenece a este plan de estudio.")
+
+    vinculos = plan.planestudiocurso_set.select_related("curso").order_by("nivel", "curso__codigo")
+    return render(request, "academico/oferta/plan_detail.html", {"plan": plan, "form": form, "vinculos": vinculos})
+
+
+@login_required
+@user_passes_test(es_coordinador_o_admin)
+@require_POST
+@transaction.atomic
+def plan_desvincular_curso(request, plan_pk, detalle_pk):
+    vinculo = get_object_or_404(
+        PlanEstudioCurso.objects.select_related("curso", "plan"), pk=detalle_pk, plan_id=plan_pk,
+    )
+    get_object_or_404(Curso.objects.select_for_update(), pk=vinculo.curso_id)
+    eliminados, _ = PlanEstudioCurso.objects.filter(pk=detalle_pk, plan_id=plan_pk).delete()
+    if eliminados:
+        registrar_auditoria(
+            request.user, "plan_estudio_curso", detalle_pk, "ELIMINAR",
+            f"Desvinculado curso {vinculo.curso.codigo} del plan {vinculo.plan.codigo}",
+        )
+    messages.success(request, "Curso desvinculado del plan de estudio.")
+    return redirect("academico:plan_detail", pk=plan_pk)
 
 
 @login_required
