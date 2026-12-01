@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Iterable, List, Optional
 
-from .choques import se_solapan
+from .choques import tipos_choque_bloque
 
 
 @dataclass
@@ -33,15 +33,21 @@ def validar_choques_bloque(
         if excluir_asignacion_id and asig.id == excluir_asignacion_id:
             continue
 
-        if not se_solapan(
-            dia_semana, hora_inicio, hora_fin,
-            asig.dia_semana, asig.hora_inicio, asig.hora_fin
-        ):
+        tipos = tipos_choque_bloque(
+            docente_id=docente_id,
+            recurso_id=recurso_id,
+            paralelo_id=paralelo_id,
+            dia_semana=dia_semana,
+            hora_inicio=hora_inicio,
+            hora_fin=hora_fin,
+            candidata=asig,
+        )
+        if not tipos:
             continue
 
         estado_origen = getattr(asig.horario, "estado", "DESCONOCIDO").upper()
 
-        if asig.docente_id == docente_id:
+        if "DOCENTE" in tipos:
             conflictos.append(
                 ConflictoHorario(
                     tipo="DOCENTE",
@@ -55,7 +61,7 @@ def validar_choques_bloque(
                 )
             )
 
-        if asig.recurso_id == recurso_id:
+        if "AULA" in tipos:
             conflictos.append(
                 ConflictoHorario(
                     tipo="AULA",
@@ -69,7 +75,7 @@ def validar_choques_bloque(
                 )
             )
 
-        if asig.paralelo_id == paralelo_id:
+        if "PARALELO" in tipos:
             conflictos.append(
                 ConflictoHorario(
                     tipo="PARALELO",

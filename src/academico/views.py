@@ -56,7 +56,7 @@ def estructura_index(request):
     )
 
     if q:
-        campus_qs = campus_qs.filter(Q(nombre__icontains=q) | Q(ciudad__icontains=q))
+        campus_qs = campus_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q) | Q(ciudad__icontains=q))
         facultades_qs = facultades_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q))
         carreras_qs = carreras_qs.filter(Q(codigo__icontains=q) | Q(nombre__icontains=q))
 

@@ -1,10 +1,12 @@
 """Grilla semanal de disponibilidad (SIPAD-94)."""
+import json
 from datetime import time, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -147,3 +149,21 @@ class GrillaDisponibilidadTests(TestCase):
             DisponibilidadDocente.objects.update(dia_semana=2)
         self.assertIn("Lunes 07:00 - 09:00", mail.outbox[0].body)
         self.assertNotIn("Martes", mail.outbox[0].body)
+
+    @override_settings(
+        EMAIL_BACKEND="config.email_backends.BrevoEmailBackend",
+        BREVO_API_KEY="api-key-ficticia",
+        BREVO_SENDER_EMAIL="remitente@example.invalid",
+    )
+    @patch("config.email_backends.HTTPSConnection")
+    def test_el_guardado_envia_la_confirmacion_por_el_backend_brevo(self, conexion):
+        conexion.return_value.getresponse.return_value.status = 201
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertContains(self.guardar("1-0"), "Disponibilidad guardada correctamente")
+            conexion.assert_not_called()
+        conexion.return_value.request.assert_called_once()
+        payload = json.loads(conexion.return_value.request.call_args.kwargs["body"])
+        self.assertEqual(payload["to"], [{"email": self.user.email}])
+        self.assertIn("disponibilidad guardada", payload["subject"])
+        self.assertIn("Lunes 07:00 - 09:00", payload["textContent"])
+        self.assertEqual(self.franjas(), [(1, time(7), time(9))])

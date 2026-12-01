@@ -19,6 +19,10 @@ services:
         value: "0"
       - key: SIPAD_SECRET_KEY
         generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
       - key: SIPAD_ALLOWED_HOSTS
         fromService:
           name: sipad

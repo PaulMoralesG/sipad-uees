@@ -1,0 +1,14 @@
+{% if horario.estado == "Borrador" and puede_enviar_revision %}
+  <form method="post" action="{% url 'horarios:enviar_revision' horario.pk %}" class="envio-revision">
+    {% csrf_token %}
+    <input type="hidden" name="origen" value="{{ origen }}">
+    {% if tiene_choques %}
+      <button type="submit" class="btn btn-secondary" disabled aria-describedby="motivo-envio-{{ posicion }}">Enviar a aprobación</button>
+      <span id="motivo-envio-{{ posicion }}" class="visually-hidden">No se puede enviar a aprobación mientras existan choques.</span>
+    {% else %}
+      <button type="submit" class="btn btn-primary">Enviar a aprobación</button>
+    {% endif %}
+  </form>
+{% elif horario.estado == "Borrador" %}
+  <span class="text-muted">Pendiente de envío por Coordinación académica</span>
+{% endif %}

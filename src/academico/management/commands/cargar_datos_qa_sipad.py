@@ -78,7 +78,7 @@ class Command(BaseCommand):
             facultad=facultad, nombre="Departamento de Computación QA",
         )
         campus, _ = academico.Campus.objects.get_or_create(
-            institucion=institucion, nombre="Campus QA SIPAD-92",
+            institucion=institucion, nombre="Campus QA SIPAD-92", defaults={"codigo": "QA92-CAMPUS"},
         )
         jornadas = self.cargar_jornadas()
         cursos = self.cargar_cursos()

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Reglas de asignación - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Reglas de asignación</div>{% endblock %}
+
+{% block content %}
+<style>
+  .formulario-regla { display: grid; gap: 0 1rem; grid-template-columns: minmax(0, 1fr); }
+  .formulario-regla .alert, .formulario-regla .acciones-regla { grid-column: 1 / -1; }
+  .formulario-regla input:not([type=checkbox]), .formulario-regla select, .formulario-regla textarea {
+    display: block; width: 100%; padding: .4rem .6rem; border: 1px solid #aaa; border-radius: 5px;
+  }
+  .tabla-reglas td { overflow-wrap: anywhere; }
+  @media (min-width: 768px) {
+    .formulario-regla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 992px) {
+    .tabla-reglas td:nth-child(3) { white-space: nowrap; }
+    .tabla-reglas td:nth-child(5) { min-width: 7rem; }
+  }
+</style>
+
+<header class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <h1 class="h2 fw-bold mb-0">Reglas de asignación</h1>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'horarios:index' %}">Volver a horarios</a>
+</header>
+
+{% if puede_editar %}
+<section class="card card-body mb-4" aria-labelledby="titulo-formulario-regla">
+  <h2 id="titulo-formulario-regla" class="h5 mb-3">
+    {% if regla_editando %}Editar regla: {{ regla_editando.codigo }}{% else %}Nueva regla{% endif %}
+  </h2>
+  <form method="post" class="formulario-regla">
+    {% csrf_token %}
+    {% include "form_fields.html" %}
+    <div class="acciones-regla d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary">
+        {% if regla_editando %}Guardar cambios en la regla{% else %}Crear regla de asignación{% endif %}
+      </button>
+      {% if regla_editando %}
+        <a class="btn btn-outline-secondary" href="{% url 'horarios:reglas_index' %}">Cancelar edición</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section aria-labelledby="reglas-configuradas">
+  <h2 id="reglas-configuradas" class="h5">Reglas configuradas</h2>
+  <p>La regla de carrera y período tiene prioridad sobre la de carrera, la de período y la general, en ese orden.</p>
+  <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Tabla de reglas de asignación">
+    <table class="table tabla-tarjetas tabla-reglas align-middle">
+      <thead><tr>
+        <th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Tipo</th>
+        <th scope="col">Alcance</th><th scope="col">Valor</th><th scope="col">Estado</th>
+        {% if puede_editar %}<th scope="col">Acciones</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for regla in reglas %}
+        <tr>
+          <td data-label="Código"><code>{{ regla.codigo }}</code></td>
+          <td data-label="Nombre"><strong>{{ regla.nombre }}</strong>{% if regla.descripcion %}<br><small>{{ regla.descripcion }}</small>{% endif %}</td>
+          <td data-label="Tipo">{{ regla.get_tipo_display }}</td>
+          <td data-label="Alcance">
+            {% if regla.periodo %}{{ regla.periodo.codigo }}{% else %}Todos los períodos{% endif %} /
+            {% if regla.carrera %}{{ regla.carrera.codigo }}{% else %}Todas las carreras{% endif %}
+          </td>
+          <td data-label="Valor">
+            {{ regla.valor }} {% if regla.unidad %}{{ regla.unidad }}{% endif %}
+            <br><small>{{ regla.get_tipo_valor_display }}</small>
+          </td>
+          <td data-label="Estado">
+            {% if regla.activa %}<span class="badge text-bg-success">Activa</span>{% else %}<span class="badge text-bg-secondary">Inactiva</span>{% endif %}
+          </td>
+          {% if puede_editar %}
+          <td><div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'horarios:regla_editar' regla.pk %}">Editar</a>
+            <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}">
+              {% csrf_token %}
+              {% if regla.activa %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
+              {% else %}
+                <button type="submit" class="btn btn-outline-primary btn-sm">Activar</button>
+              {% endif %}
+            </form>
+          </div></td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="{% if puede_editar %}7{% else %}6{% endif %}">No hay reglas configuradas.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

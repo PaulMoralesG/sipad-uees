@@ -13,4 +13,5 @@ urlpatterns = [
     path("disponibilidad/", include("disponibilidad.urls")),
     path("demanda/", include("demanda.urls")),
     path("horarios/", include("horarios.urls")),
+    path("api/", include("horarios.api_urls")),
 ]

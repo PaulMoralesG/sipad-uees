@@ -14,11 +14,11 @@ class CodigoUnicoForm(forms.ModelForm):
         return codigo
 
 
-class CampusForm(forms.ModelForm):
+class CampusForm(CodigoUnicoForm):
     class Meta:
         model = Campus
-        fields = ["institucion", "nombre", "ciudad"]
-        labels = {"institucion": "Institución"}
+        fields = ["institucion", "codigo", "nombre", "ciudad"]
+        labels = {"institucion": "Institución", "codigo": "Código"}
         widgets = {"institucion": forms.Select(attrs={"class": "form-select"})}
 
 

@@ -14,7 +14,7 @@
     {% if form.errors %}
       <div class="login-alert" role="alert">
         <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15"></path></svg>
-        <span>Usuario o contraseña incorrectos.</span>
+        <span>{{ form.mensaje_bloqueo|default:"Usuario o contraseña incorrectos." }}</span>
       </div>
     {% endif %}
 

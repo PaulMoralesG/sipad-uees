@@ -136,4 +136,20 @@ body { background: var(--blanco); color: var(--texto); }
   table.tabla-tarjetas td.acciones, table.tabla-tarjetas td:last-child:has(form, a.btn) { padding-top: 8px; }
   .boton-flotante:not([hidden]) { display: flex; position: fixed; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; background: var(--vino); color: #fff; align-items: center; justify-content: center; font-size: 2rem; text-decoration: none; box-shadow: 0 3px 8px rgba(0,0,0,.35); z-index: 1010; }
   .boton-flotante:hover { color: #fff; background: var(--vino-oscuro); }
+
+  /* Menú de tres puntos en las tarjetas */
+  .tabla-desplazable.con-menu-acciones:has(.menu-listo) { overflow: visible; }
+  table.tabla-tarjetas tr.tarjeta-con-menu { position: relative; padding-right: 56px; }
+  table.tabla-tarjetas tr.tarjeta-con-menu:hover > * { background: transparent; box-shadow: none; }
+  table.tabla-tarjetas tr.tarjeta-con-menu td.acciones { display: flex; align-items: center; position: absolute; top: 0; bottom: 0; right: 6px; width: auto; padding: 0; }
+  .menu-listo { position: relative; }
+  .menu-listo .boton-acciones { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 6px; color: #555; font-size: 1.6rem; line-height: 1; }
+  .menu-listo .boton-acciones:focus-visible { outline: 2px solid var(--vino); }
+  .menu-listo .lista-acciones { display: none; position: absolute; top: 100%; right: 0; z-index: 1015; min-width: 160px; flex-direction: column; gap: 8px; padding: 10px; background: #fff; border: 1px solid #d5d5d5; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .menu-listo.menu-activo .lista-acciones { display: flex; }
+  .menu-listo .lista-acciones .btn { width: 100%; }
 }
+
+/* Acciones de fila: en escritorio los botones van en línea. */
+.boton-acciones { display: none; }
+.lista-acciones { display: inline-flex; gap: 4px; }

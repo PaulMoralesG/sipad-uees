@@ -41,6 +41,7 @@
       <table class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
+            <th>Código</th>
             <th>Nombre</th>
             <th>Ciudad</th>
             <th>Institución</th>
@@ -50,6 +51,7 @@
         <tbody>
           {% for item in campus_list %}
           <tr>
+            <td>{{ item.codigo }}</td>
             <td>{{ item.nombre }}</td>
             <td>{{ item.ciudad }}</td>
             <td>{{ item.institucion.nombre }}</td>
@@ -62,7 +64,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="4" class="text-center text-muted py-4">No hay campus registrados.</td></tr>
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay campus registrados.</td></tr>
           {% endfor %}
         </tbody>
       </table>

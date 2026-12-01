@@ -50,7 +50,8 @@ class CarreraAdmin(admin.ModelAdmin):
 
 @admin.register(models.Campus)
 class CampusAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "ciudad", "institucion")
+    list_display = ("codigo", "nombre", "ciudad", "institucion")
+    search_fields = ("codigo", "nombre", "ciudad")
 
 
 @admin.register(models.Curso)
@@ -69,9 +70,15 @@ class PlanEstudioAdmin(admin.ModelAdmin):
     inlines = [PlanEstudioCursoInline]
 
 
+class FranjaInline(admin.TabularInline):
+    model = models.Franja
+    extra = 1
+
+
 @admin.register(models.Jornada)
 class JornadaAdmin(admin.ModelAdmin):
     list_display = ("nombre", "hora_inicio", "hora_fin")
+    inlines = [FranjaInline]
 
 
 @admin.register(models.PeriodoAcademico)

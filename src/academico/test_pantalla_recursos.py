@@ -53,6 +53,7 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
         self.assertContains(respuesta, '<dialog id="modal-recurso"')
         self.assertContains(respuesta, "Registrar recurso")
         self.assertContains(respuesta, "Selecciona...")
+        self.assertContains(respuesta, f'data-cerrar="{reverse("academico:recurso_lista")}#foco-nuevo-recurso"')
         self.assertContains(respuesta, "A-101")
         ventana = respuesta.content.decode().split("<dialog", 1)[1]
         self.assertLess(ventana.index('name="codigo"'), ventana.index('name="campus"'))
@@ -62,7 +63,16 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
         respuesta = self.client.get(reverse("academico:recurso_editar", args=[recurso.pk]))
         self.assertContains(respuesta, "Editar recurso A-101")
         self.assertContains(respuesta, 'value="A-101"')
-        self.assertContains(respuesta, f'data-cerrar="{reverse("academico:recurso_lista")}"')
+        self.assertContains(respuesta, f'data-cerrar="{reverse("academico:recurso_lista")}#foco-editar-recurso-{recurso.pk}"')
+
+    def test_cada_fila_tiene_menu_de_acciones(self):
+        recurso = self.crear(self.campus_a, "A-101")
+        respuesta = self.client.get(reverse("academico:recurso_lista"))
+        menu = f"acciones-recurso-{recurso.pk}"
+        self.assertContains(respuesta, f'aria-label="Acciones de A-101" aria-controls="{menu}" aria-expanded="false"')
+        contenido = respuesta.content.decode().split(f'id="{menu}"', 1)[1].split("</tr>", 1)[0]
+        self.assertIn(reverse("academico:recurso_editar", args=[recurso.pk]), contenido)
+        self.assertIn(reverse("academico:recurso_eliminar", args=[recurso.pk]), contenido)
 
     def test_la_lista_sola_no_abre_la_ventana(self):
         self.assertNotContains(self.client.get(reverse("academico:recurso_lista")), "<dialog")
@@ -79,7 +89,9 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
             self.assertContains(lista, (ruta + sufijo).replace("&", "&amp;"))
 
         ventana = self.client.get(editar + sufijo)
-        self.assertContains(ventana, f'data-cerrar="{base}{sufijo.replace("&", "&amp;")}"')
+        cierre = f'{base}{sufijo.replace("&", "&amp;")}#foco-editar-recurso-{recurso.pk}'
+        self.assertContains(ventana, f'data-cerrar="{cierre}"')
+        self.assertContains(ventana, f'href="{cierre}"', count=2)
         self.assertNotContains(ventana, "L-201")
 
         datos = {"codigo": recurso.codigo, "campus": self.campus_a.pk, "capacidad": 24,

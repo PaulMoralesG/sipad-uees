@@ -26,6 +26,48 @@ document.addEventListener("DOMContentLoaded", function () {
     flotante.hidden = false;
     nuevo.classList.add("d-none", "d-lg-inline-block");
   }
+  // Menú de tres puntos en las tarjetas de móvil: agrupa las acciones de la fila.
+  var menusFila = Array.from(document.querySelectorAll("[data-menu-acciones]"));
+
+  function mostrarAcciones(menuFila, abierto) {
+    menuFila.classList.toggle("menu-activo", abierto);
+    menuFila.querySelector(".boton-acciones").setAttribute("aria-expanded", String(abierto));
+  }
+
+  menusFila.forEach(function (menuFila) {
+    var boton = menuFila.querySelector(".boton-acciones");
+    menuFila.classList.add("menu-listo");
+    menuFila.closest("tr").classList.add("tarjeta-con-menu");
+    boton.addEventListener("click", function () {
+      mostrarAcciones(menuFila, boton.getAttribute("aria-expanded") !== "true");
+    });
+    menuFila.addEventListener("keydown", function (evento) {
+      if (evento.key === "Escape" && menuFila.classList.contains("menu-activo")) {
+        mostrarAcciones(menuFila, false);
+        boton.focus();
+      }
+    });
+    menuFila.addEventListener("focusout", function (evento) {
+      if (evento.relatedTarget && !menuFila.contains(evento.relatedTarget)) { mostrarAcciones(menuFila, false); }
+    });
+  });
+  document.addEventListener("pointerdown", function (evento) {
+    menusFila.forEach(function (menuFila) {
+      if (!menuFila.contains(evento.target)) { mostrarAcciones(menuFila, false); }
+    });
+  });
+  var fragmento = window.location.hash;
+  var retorno = fragmento.startsWith("#foco-") ? document.getElementById(fragmento.slice(6)) : null;
+  if (retorno && retorno.hasAttribute("data-retorno-recurso")) {
+    var control = retorno;
+    if (!retorno.getClientRects().length) {
+      // En móvil el control está oculto: el foco va al botón que lo abre.
+      var contenedor = retorno.closest("[data-menu-acciones]");
+      if (contenedor) { control = contenedor.querySelector(".boton-acciones"); }
+      else if (retorno === nuevo) { control = flotante; }
+    }
+    if (control) { control.focus(); }
+  }
   var botonMenu = document.getElementById("menu-toggle");
   var menu = document.getElementById("menu-principal");
   if (!botonMenu || !menu) { return; }
