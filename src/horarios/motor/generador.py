@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 import datetime as dt
+from itertools import chain
 from typing import Optional
 
 from django.db import transaction
@@ -178,23 +179,6 @@ def _cumple_reglas_continuidad_docente(
     return True
 
 
-def _docente_tiene_disponibilidad(
-    disponibilidades: list[DisponibilidadDocente],
-    dia_semana: int,
-    inicio_min: int,
-    fin_min: int,
-) -> bool:
-    """Comprueba que el intervalo completo [inicio_min, fin_min] esté cubierto."""
-    for disp in disponibilidades:
-        if disp.dia_semana != dia_semana:
-            continue
-        d_ini = _time_a_minutos(disp.hora_inicio)
-        d_fin = _time_a_minutos(disp.hora_fin)
-        if d_ini <= inicio_min and fin_min <= d_fin:
-            return True
-    return False
-
-
 def _recursos_compatibles_para_bloque(
     recursos_campus: list[Recurso],
     cupo: int,
@@ -341,6 +325,7 @@ def generar_propuesta_horario(
     pausa_minima = int(
         obtener_regla("PAUSA_MINIMA", periodo=periodo, carrera=carrera, default=15)
     )
+    paso_preferido = duracion_hora_min if pausa_minima % duracion_hora_min == 0 else 30
 
     # Cargar demanda y paralelos de la carrera en el período
     paralelos = list(
@@ -507,20 +492,17 @@ def generar_propuesta_horario(
                         for disp in disps_dia:
                             inicio_ventana = max(_time_a_minutos(disp.hora_inicio), j_ini_min)
                             fin_ventana = min(_time_a_minutos(disp.hora_fin), j_fin_min)
-                            if fin_ventana - inicio_ventana < bloque.duracion_minutos:
-                                continue
-
-                            # Avanzar en pasos de duración de hora académica (o 30 min si hay pausas)
-                            paso = duracion_hora_min if pausa_minima % duracion_hora_min == 0 else 30
-                            t_ini = inicio_ventana
-                            while t_ini + bloque.duracion_minutos <= fin_ventana:
+                            limite_inicio = fin_ventana - bloque.duracion_minutos + 1
+                            # Priorizar los inicios habituales y completar la búsqueda minuto a minuto.
+                            inicios = chain(
+                                range(inicio_ventana, limite_inicio, paso_preferido),
+                                (
+                                    minuto for minuto in range(inicio_ventana, limite_inicio)
+                                    if (minuto - inicio_ventana) % paso_preferido != 0
+                                ),
+                            )
+                            for t_ini in inicios:
                                 t_fin = t_ini + bloque.duracion_minutos
-                                h_ini = _minutos_a_time(t_ini)
-                                h_fin = _minutos_a_time(t_fin)
-
-                                if not _docente_tiene_disponibilidad(disps_docente, dia, t_ini, t_fin):
-                                    t_ini += paso
-                                    continue
 
                                 if not _cumple_reglas_continuidad_docente(
                                     docente_id=docente.id,
@@ -532,9 +514,10 @@ def generar_propuesta_horario(
                                     pausa_minima=pausa_minima,
                                     duracion_hora_min=duracion_hora_min,
                                 ):
-                                    t_ini += paso
                                     continue
 
+                                h_ini = _minutos_a_time(t_ini)
+                                h_fin = _minutos_a_time(t_fin)
                                 for aula in aulas_compatibles:
                                     conflictos = validar_choques_bloque(
                                         docente_id=docente.id,
@@ -561,8 +544,6 @@ def generar_propuesta_horario(
                                     if _ubicar_bloque(indice_bloque + 1):
                                         return True
                                     solucion_parcial.pop()
-
-                                t_ini += paso
                     return False
 
                 if _ubicar_bloque(0):
