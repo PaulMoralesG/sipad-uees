@@ -45,6 +45,32 @@ El motor reportó el paralelo `QA92-C10 / P01` de Ciencia de Datos como no asign
 
 Evidencia previa del [primer recorrido del MVP](https://sipad-uees.atlassian.net/browse/SIPAD-110?focusedCommentId=10561), el [cierre de QA del motor](https://sipad-uees.atlassian.net/browse/SIPAD-106?focusedCommentId=10608) y la [regresión de generación](https://sipad-uees.atlassian.net/browse/SIPAD-32?focusedCommentId=10622).
 
+## Capturas del recorrido
+
+Las capturas se tomaron en el navegador con el período sintético `QA-2027-1` y el mismo código de aplicación del corte `48d25bd`.
+
+### Demanda del período
+
+El filtro de período muestra 11 registros de demanda y 12 paralelos.
+
+![Demanda académica de QA-2027-1 con 12 paralelos generados](evidencia/sipad-110/01-demanda.jpg)
+
+### Propuestas generadas
+
+Software asignó sus 6 paralelos y quedó en Borrador (v1).
+
+![Propuesta de Software en Borrador con 6 de 6 paralelos asignados](evidencia/sipad-110/02-propuesta-software.jpg)
+
+Ciencia de Datos asignó 5 de 6. La tabla explica por qué quedó pendiente el paralelo de 46 cupos cuando la capacidad máxima compatible era de 45.
+
+![Propuesta de Ciencia de Datos con 5 de 6 paralelos y el motivo del faltante](evidencia/sipad-110/03-propuesta-ciencia-datos.jpg)
+
+### Envío a revisión
+
+El calendario de Software muestra la versión 1 **En revisión** y cero choques de docente, aula o paralelo.
+
+![Calendario semanal de Software en revisión y sin choques](evidencia/sipad-110/04-calendario-en-revision.jpg)
+
 ## Pruebas pendientes para el cierre
 
 Los pasos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
