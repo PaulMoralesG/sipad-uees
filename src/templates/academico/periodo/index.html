@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Período y jornadas - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Período y jornadas</div>{% endblock %}
+
+{% block content %}
+<style>
+  .campos-periodo input, .campos-periodo select { width: 100%; padding: 7px 10px; }
+  .card-body select.form-select { padding-right: 36px; }
+  .jornada-movil { border: 1px solid #d5d5d5; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .jornada-movil summary { cursor: pointer; }
+</style>
+
+<div class="container-fluid p-0">
+  <h1 class="h2 fw-bold mb-3">Período y jornadas</h1>
+
+  {% if periodo and not editando %}
+    <div class="d-lg-none card card-body mb-3">
+      <h2 class="h5 fw-bold mb-1">Período {{ periodo.codigo }}</h2>
+      <p class="mb-2 text-muted">{{ periodo.fecha_inicio|date:"d/m/Y" }} – {{ periodo.fecha_fin|date:"d/m/Y" }} · {{ periodo.estado }}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'academico:periodo_editar' periodo.pk %}">Editar período</a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'academico:periodo_crear' %}">Nuevo período</a>
+      </div>
+    </div>
+  {% endif %}
+
+  <section class="card card-body mb-4{% if periodo and not editando %} d-none d-lg-block{% endif %}" aria-labelledby="titulo-periodo">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 id="titulo-periodo" class="h5 fw-bold mb-0">{% if periodo %}Período académico{% else %}Nuevo período académico{% endif %}</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if periodos %}
+          <form method="get" action="{% url 'academico:periodo_lista' %}" class="d-flex gap-2">
+            <select name="periodo" class="form-select" aria-label="Ver otro período" onchange="if (this.value) { this.form.submit(); }">
+              {% if not periodo %}<option value="">Ver un período...</option>{% endif %}
+              {% for p in periodos %}
+                <option value="{{ p.pk }}" {% if p.pk == periodo.pk %}selected{% endif %}>{{ p.codigo }} ({{ p.estado }})</option>
+              {% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-outline-secondary">Ver</button></noscript>
+          </form>
+        {% endif %}
+        {% if periodo %}<a class="btn btn-outline-secondary" href="{% url 'academico:periodo_crear' %}">Nuevo período</a>{% endif %}
+      </div>
+    </div>
+
+    <form method="post" action="{{ periodo_action }}" class="row g-3 align-items-end campos-periodo" novalidate>
+      {% csrf_token %}
+      {% for field in periodo_form %}
+        <div class="col-12 col-md-6 col-xl">
+          <label for="{{ field.id_for_label }}" class="form-label mb-1">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+          {{ field }}
+          {% if field.errors %}<div class="invalid-feedback d-block" role="alert">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="col-12 col-xl-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        {% if editando %}<a class="btn btn-outline-secondary" href="{% url 'academico:periodo_lista' %}">Cancelar</a>{% endif %}
+      </div>
+      {% if periodo_form.non_field_errors %}
+        <div class="col-12 error" role="alert">{% for error in periodo_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+      {% endif %}
+    </form>
+  </section>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 fw-bold mb-0"><span class="d-none d-lg-inline">Jornadas y franjas horarias</span><span class="d-lg-none">Jornadas</span></h2>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'academico:jornada_crear' %}">Nueva jornada</a>
+      {% if jornadas %}<a class="btn btn-primary" href="{% url 'academico:franja_nueva' %}">+ Nueva franja</a>{% endif %}
+    </div>
+  </div>
+
+  {% if not jornadas %}
+    <p class="text-center text-muted py-4">Todavía no hay jornadas. Crea una para registrar sus franjas.</p>
+  {% else %}
+    <div class="d-none d-lg-block">
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de jornadas y franjas" tabindex="0">
+        <table class="table tabla-fija table-hover align-middle">
+          <thead><tr><th>Jornada</th><th>Franja</th><th>Hora inicio</th><th>Hora fin</th><th>Acciones</th></tr></thead>
+          <tbody>
+            {% for jornada in jornadas %}
+              {% for franja in jornada.franjas.all %}
+                <tr>
+                  <td><a href="{% url 'academico:jornada_editar' jornada.pk %}" aria-label="Editar jornada {{ jornada.nombre }}">{{ jornada.nombre }}</a></td>
+                  <td>{{ forloop.counter }}</td>
+                  <td>{{ franja.hora_inicio|time:"H:i" }}</td>
+                  <td>{{ franja.hora_fin|time:"H:i" }}</td>
+                  <td class="text-nowrap">
+                    <a class="btn btn-outline-primary btn-sm" href="{% url 'academico:franja_editar' franja.pk %}">Editar</a>
+                    <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la franja?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                    </form>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td><a href="{% url 'academico:jornada_editar' jornada.pk %}" aria-label="Editar jornada {{ jornada.nombre }}">{{ jornada.nombre }}</a></td>
+                  <td colspan="3" class="text-muted">Sin franjas ({{ jornada.hora_inicio|time:"H:i" }}–{{ jornada.hora_fin|time:"H:i" }})</td>
+                  <td><a class="btn btn-outline-primary btn-sm" href="{% url 'academico:franja_crear' jornada.pk %}">Agregar franja</a></td>
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-lg-none">
+      {% for jornada in jornadas %}
+        <details class="jornada-movil">
+          <summary>
+            <strong>{{ jornada.nombre }}</strong>
+            <div class="small text-muted">{% for franja in jornada.franjas.all %}{{ franja.hora_inicio|time:"H:i" }}–{{ franja.hora_fin|time:"H:i" }}{% if not forloop.last %} · {% endif %}{% empty %}Sin franjas{% endfor %}</div>
+          </summary>
+          <div class="mt-3">
+            {% for franja in jornada.franjas.all %}
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">
+                <span>Franja {{ forloop.counter }}: {{ franja.hora_inicio|time:"H:i" }}–{{ franja.hora_fin|time:"H:i" }}</span>
+                <span class="d-flex gap-2">
+                  <a class="btn btn-outline-primary btn-sm" href="{% url 'academico:franja_editar' franja.pk %}">Editar</a>
+                  <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}" onsubmit="return confirm('¿Eliminar la franja?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                  </form>
+                </span>
+              </div>
+            {% endfor %}
+            <div class="d-flex flex-wrap gap-2 border-top pt-2">
+              <a class="btn btn-outline-primary btn-sm" href="{% url 'academico:franja_crear' jornada.pk %}">Agregar franja</a>
+              <a class="btn btn-outline-secondary btn-sm" href="{% url 'academico:jornada_editar' jornada.pk %}">Editar jornada</a>
+            </div>
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+{% if ventana %}{% include "academico/_ventana.html" %}{% endif %}
+{% endblock %}

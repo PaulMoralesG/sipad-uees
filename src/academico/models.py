@@ -11,6 +11,8 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
+from .validacion import franja_solapa_otra
+
 
 # ---------- Estructura institucional (HU03) ----------
 class Institucion(models.Model):
@@ -155,9 +157,52 @@ class Jornada(models.Model):
     def clean(self):
         if self.hora_inicio and self.hora_fin and self.hora_inicio >= self.hora_fin:
             raise ValidationError("La hora de inicio debe ser menor que la hora de fin.")
+        if self.pk and self.hora_inicio and self.hora_fin:
+            fuera = self.franjas.filter(
+                models.Q(hora_inicio__lt=self.hora_inicio) | models.Q(hora_fin__gt=self.hora_fin)
+            )
+            if fuera:
+                tramos = ", ".join(f"{f.hora_inicio:%H:%M}–{f.hora_fin:%H:%M}" for f in fuera)
+                raise ValidationError(f"Hay franjas fuera de ese horario: {tramos}.")
 
     def __str__(self):
         return f"{self.nombre} ({self.hora_inicio:%H:%M}–{self.hora_fin:%H:%M})"
+
+
+class Franja(models.Model):
+    """Tramo horario dentro de una jornada. Los tramos de la misma jornada no se cruzan."""
+
+    jornada = models.ForeignKey(Jornada, on_delete=models.CASCADE, related_name="franjas")
+    hora_inicio = models.TimeField()
+    hora_fin = models.TimeField()
+
+    class Meta:
+        ordering = ["hora_inicio", "hora_fin"]
+        verbose_name = "franja"
+        verbose_name_plural = "franjas"
+
+    def clean(self):
+        if self.hora_inicio and self.hora_fin and self.hora_inicio >= self.hora_fin:
+            raise ValidationError("La hora de inicio de la franja debe ser menor que la hora de fin.")
+        if not self.jornada_id or not self.hora_inicio or not self.hora_fin:
+            return
+        jornada = self.jornada
+        if self.hora_inicio < jornada.hora_inicio or self.hora_fin > jornada.hora_fin:
+            raise ValidationError(
+                f"La franja debe estar dentro de la jornada {jornada.nombre} "
+                f"({jornada.hora_inicio:%H:%M}–{jornada.hora_fin:%H:%M})."
+            )
+        for numero, otra in enumerate(Franja.objects.filter(jornada_id=self.jornada_id), start=1):
+            if otra.pk == self.pk:
+                continue
+            if franja_solapa_otra(self.hora_inicio, self.hora_fin, otra.hora_inicio, otra.hora_fin):
+                raise ValidationError(
+                    f"La franja se solapa con {jornada.nombre} {numero} "
+                    f"({otra.hora_inicio:%H:%M}–{otra.hora_fin:%H:%M})."
+                )
+
+    def __str__(self):
+        return f"{self.jornada.nombre} {self.hora_inicio:%H:%M}–{self.hora_fin:%H:%M}"
 
 
 class PeriodoAcademico(models.Model):
