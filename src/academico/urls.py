@@ -1,4 +1,5 @@
 from django.urls import path
+from . import catalogo_campus
 from . import catalogo_docente
 from . import catalogo_jornada
 from . import catalogo_periodo, views
@@ -41,6 +42,7 @@ urlpatterns = [
     path("docentes/", catalogo_docente.docente_lista, name="docente_lista"),
     path("docentes/nuevo/", catalogo_docente.docente_crear, name="docente_crear"),
     path("docentes/<int:pk>/editar/", catalogo_docente.docente_editar, name="docente_editar"),
+    path("docentes/<int:pk>/campus/", catalogo_campus.docente_campus, name="docente_campus"),
     path("docentes/<int:pk>/eliminar/", catalogo_docente.docente_eliminar, name="docente_eliminar"),
     path("jornadas/", catalogo_jornada.jornada_lista, name="jornada_lista"),
     path("jornadas/nueva/", catalogo_jornada.jornada_crear, name="jornada_crear"),
