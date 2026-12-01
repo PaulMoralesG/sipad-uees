@@ -84,10 +84,15 @@ class ReglaAsignacion(models.Model):
 
     TIPOS = [("PRIORIDAD", "Prioridad"), ("RESTRICCION", "Restricción")]
     TIPOS_VALOR = [("ENTERO", "Entero"), ("BOOLEANO", "Booleano"), ("TEXTO", "Texto"), ("LISTA", "Lista")]
+    PRIORIDADES = [("Alta", "Alta"), ("Media", "Media"), ("Baja", "Baja")]
 
     codigo = models.CharField(max_length=60)
     nombre = models.CharField(max_length=150)
     tipo = models.CharField(max_length=20, choices=TIPOS)
+    prioridad = models.CharField(
+        max_length=10, choices=PRIORIDADES, default="Media", blank=True,
+        help_text="Peso de la regla en el generador: Alta, Media o Baja.",
+    )
     periodo = models.ForeignKey(
         PeriodoAcademico, on_delete=models.CASCADE, null=True, blank=True, related_name="reglas_asignacion"
     )

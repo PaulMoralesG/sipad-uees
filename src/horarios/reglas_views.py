@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -58,6 +59,58 @@ def reglas_asignacion_view(request, regla_id: int | None = None):
             "puede_editar": puede_editar,
         },
     )
+
+
+@exige_rol(*ROLES_REGLAS_ESCRITURA)
+@require_POST
+def guardar_reglas_view(request):
+    """Guarda en bloque el valor, la prioridad y el estado de todas las reglas (HU16 / RF17).
+
+    Un único botón 'Guardar' aplica los cambios de toda la tabla. Cada regla se valida
+    según su tipo de valor; si alguna es inválida se informa y no se guarda esa fila.
+    """
+    from auditoria.services import registrar_auditoria
+
+    prioridades_validas = {clave for clave, _ in ReglaAsignacion.PRIORIDADES}
+    reglas = list(ReglaAsignacion.objects.all())
+    guardadas = 0
+    errores = []
+
+    with transaction.atomic():
+        for regla in reglas:
+            prefijo = f"regla_{regla.pk}"
+            valor = request.POST.get(f"{prefijo}_valor", regla.valor)
+            prioridad = request.POST.get(f"{prefijo}_prioridad", regla.prioridad)
+            activa = f"{prefijo}_activa" in request.POST
+
+            regla.valor = valor.strip() if isinstance(valor, str) else valor
+            regla.prioridad = prioridad if prioridad in prioridades_validas else regla.prioridad
+            regla.activa = activa
+
+            try:
+                regla.full_clean()
+            except ValidationError as error:
+                errores.append(f"'{regla.nombre}': {' '.join(error.messages)}")
+                continue
+
+            regla.save(update_fields=["valor", "prioridad", "activa"])
+            registrar_auditoria(
+                request.user,
+                "regla_asignacion",
+                regla.pk,
+                "MODIFICAR",
+                f"Guardado masivo: {regla} (prioridad={regla.prioridad}, activa={regla.activa}).",
+            )
+            guardadas += 1
+
+    if errores:
+        messages.error(request, "No se guardaron algunas reglas: " + " | ".join(errores))
+    if guardadas:
+        messages.success(
+            request,
+            f"Reglas guardadas. Se aplicarán en la próxima generación de horario.",
+        )
+    return redirect("horarios:reglas_index")
 
 
 @exige_rol(*ROLES_REGLAS_ESCRITURA)

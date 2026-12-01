@@ -33,7 +33,7 @@ def obtener_regla(codigo: str, periodo=None, carrera=None, default=None):
         ReglaAsignacion.objects.filter(activa=True, codigo=codigo)
         .filter(filtro_periodo, filtro_carrera)
         .annotate(
-            prioridad=Case(
+            precedencia=Case(
                 When(carrera__isnull=False, periodo__isnull=False, then=Value(1)),
                 When(carrera__isnull=False, periodo__isnull=True, then=Value(2)),
                 When(carrera__isnull=True, periodo__isnull=False, then=Value(3)),
@@ -41,7 +41,7 @@ def obtener_regla(codigo: str, periodo=None, carrera=None, default=None):
                 output_field=IntegerField(),
             )
         )
-        .order_by("prioridad")
+        .order_by("precedencia")
     )
 
     for regla in reglas:
