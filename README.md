@@ -61,9 +61,11 @@ python manage.py runserver               # abre http://127.0.0.1:8000
 - `http://127.0.0.1:8000/admin/` → mantenimiento de datos base (carreras, cursos, docentes, aulas, períodos, etc.).
 - Pruebas: `python manage.py test`.
 
-En desarrollo, el correo de recuperación se muestra en la consola. Para enviarlo en el despliegue con `SIPAD_DEBUG=0`, configura `SIPAD_EMAIL_HOST`, `SIPAD_EMAIL_PORT` (587 por defecto), `SIPAD_EMAIL_HOST_USER`, `SIPAD_EMAIL_HOST_PASSWORD` y `SIPAD_FROM_EMAIL` en el entorno. SMTP usa STARTTLS por defecto (`SIPAD_EMAIL_USE_TLS=1`).
+En desarrollo, el correo se muestra en la consola por defecto. En Render, SIPAD usa la [API transaccional de Brevo](https://developers.brevo.com/reference/send-transac-email) por HTTPS para recuperación de contraseña y confirmación de disponibilidad.
 
-> **Correo en Render (pendiente, SIPAD-63):** el plan gratuito de Render bloquea los puertos SMTP, así que el correo de recuperación no sale por esa vía. Se validó el envío por la API HTTPS de Brevo (SIPAD-144) y sus variables ya están guardadas en Render, pero el código todavía usa SMTP. Hasta que se ajuste `src/config/settings.py` y se pruebe el flujo completo en Render, el flujo con correo en consola se puede probar en local; la entrega real desde Render sigue pendiente.
+En las variables del servicio de Render, configura `BREVO_API_KEY` y `BREVO_SENDER_EMAIL` con un remitente verificado en Brevo. `BREVO_SENDER_NAME` es opcional. Para reutilizar la configuración existente, también se leen `SIPAD_BREVO_API_KEY` y, para el remitente, `BREVO_FROM_EMAIL` o `SIPAD_FROM_EMAIL`. Si `SIPAD_EMAIL_BACKEND` está definida, prevalece esa selección. Para usar Brevo, déjala sin valor o selecciona `config.email_backends.BrevoEmailBackend`.
+
+En otros despliegues, SIPAD puede usar SMTP con `SIPAD_EMAIL_HOST`, `SIPAD_EMAIL_PORT` (587 por defecto), `SIPAD_EMAIL_HOST_USER`, `SIPAD_EMAIL_HOST_PASSWORD` y `SIPAD_FROM_EMAIL`. SMTP usa STARTTLS por defecto (`SIPAD_EMAIL_USE_TLS=1`).
 
 Para usar PostgreSQL define las variables `SIPAD_DB_NAME`, `SIPAD_DB_USER`, `SIPAD_DB_PASSWORD`, `SIPAD_DB_HOST` y `SIPAD_DB_PORT`. Las migraciones de Django definen y crean el esquema de la aplicación.
 

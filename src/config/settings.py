@@ -166,11 +166,22 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "login"
 
-# Usar la consola solo en desarrollo. El despliegue envía por SMTP.
-EMAIL_BACKEND = os.environ.get(
-    "SIPAD_EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
-)
+# Render usa correo transaccional por HTTPS. Otros entornos pueden conservar SMTP o la consola.
+BREVO_API_KEY = (os.environ.get("BREVO_API_KEY") or os.environ.get("SIPAD_BREVO_API_KEY", "")).strip()
+BREVO_SENDER_EMAIL = (
+    os.environ.get("BREVO_SENDER_EMAIL")
+    or os.environ.get("BREVO_FROM_EMAIL")
+    or os.environ.get("SIPAD_FROM_EMAIL", "")
+).strip()
+BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "").strip()
+
+if BREVO_API_KEY or os.environ.get("RENDER") == "true":
+    correo_predeterminado = "config.email_backends.BrevoEmailBackend"
+elif DEBUG:
+    correo_predeterminado = "django.core.mail.backends.console.EmailBackend"
+else:
+    correo_predeterminado = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = os.environ.get("SIPAD_EMAIL_BACKEND") or correo_predeterminado
 EMAIL_HOST = os.environ.get("SIPAD_EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.environ.get("SIPAD_EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("SIPAD_EMAIL_HOST_USER", "")
