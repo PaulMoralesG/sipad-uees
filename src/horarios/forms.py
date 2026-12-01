@@ -28,6 +28,12 @@ class ReglaAsignacionForm(forms.ModelForm):
 
     class Meta:
         model = ReglaAsignacion
+        labels = {
+            "codigo": "Código",
+            "periodo": "Período",
+            "tipo_valor": "Tipo de valor",
+            "descripcion": "Descripción",
+        }
         fields = [
             "codigo",
             "nombre",
