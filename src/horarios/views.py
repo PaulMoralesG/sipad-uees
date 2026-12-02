@@ -1,7 +1,7 @@
 """Vistas del módulo de horarios (HU10 / SIPAD-32 y HU11 / SIPAD-33)."""
 from urllib.parse import urlencode
 
-from seguridad.permisos import ROLES_REGLAS_LECTURA, tiene_rol
+from seguridad.permisos import ROLES_REGLAS_LECTURA, exige_rol, tiene_rol
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from . import aprobacion
 from .calendario import armar_semana, detallar_choques, niveles_por_curso
 from .forms import GenerarHorarioForm
 from .models import Horario
@@ -196,3 +197,57 @@ def enviar_revision_view(request, horario_id: int):
     if request.POST.get("origen") == "calendario":
         return redirect("horarios:calendario", horario_id)
     return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")
+
+
+@login_required
+@exige_rol(*aprobacion.ROLES_CONSULTA)
+def aprobacion_lista_view(request):
+    """Horarios En revisión o Aprobados que esperan una decisión (HU13 / SIPAD-127)."""
+    horarios = aprobacion.horarios_por_atender()
+    for horario in horarios:
+        horario.envio = aprobacion.quien_envio(horario)
+    return render(request, "horarios/aprobacion_lista.html", {"horarios": horarios})
+
+
+@login_required
+@exige_rol(*aprobacion.ROLES_CONSULTA)
+def aprobacion_detalle_view(request, horario_id: int):
+    """Detalle de un horario con sus choques y los botones que su rol puede usar."""
+    horario = get_object_or_404(Horario.objects.select_related("periodo", "carrera"), pk=horario_id)
+    contexto_cal = _construir_contexto_calendario_y_choques(horario)
+    filas_choques, mensajes = detallar_choques(horario, contexto_cal["choques"])
+    for asig in contexto_cal["asignaciones"]:
+        asig.mensajes_choque = mensajes.get(asig.pk, [])
+    acciones = aprobacion.acciones_disponibles(request.user, horario)
+    return render(
+        request,
+        "horarios/aprobacion_detalle.html",
+        {
+            "horario": horario,
+            "acciones": acciones,
+            "sin_acciones": aprobacion.explicar_sin_acciones(request.user, horario),
+            "envio": aprobacion.quien_envio(horario),
+            "versiones": aprobacion.versiones(horario),
+            "filas_choques": filas_choques,
+            "total_paralelos": len({a.paralelo_id for a in contexto_cal["asignaciones"]}),
+            "error_observacion": request.session.pop("error_observacion", ""),
+            **armar_semana(contexto_cal["asignaciones"]),
+            **contexto_cal,
+        },
+    )
+
+
+@login_required
+@exige_rol(*aprobacion.ROLES_CONSULTA)
+@require_POST
+def aprobacion_accion_view(request, horario_id: int, accion: str):
+    """Aprobar, rechazar, publicar, enviar o crear una versión nueva del horario."""
+    horario = get_object_or_404(Horario, pk=horario_id)
+    ok, mensaje = aprobacion.ejecutar(accion, horario, request.user, request.POST.get("observacion", ""))
+    if ok:
+        messages.success(request, mensaje)
+    elif accion == "rechazar" and "observación es obligatoria" in mensaje:
+        request.session["error_observacion"] = mensaje
+    else:
+        messages.error(request, mensaje)
+    return redirect("horarios:aprobacion_detalle", horario.pk)
