@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from .consulta import consultar
 from .calendario import armar_semana, detallar_choques, niveles_por_curso
 from .forms import GenerarHorarioForm
 from .models import Horario
@@ -196,3 +197,22 @@ def enviar_revision_view(request, horario_id: int):
     if request.POST.get("origen") == "calendario":
         return redirect("horarios:calendario", horario_id)
     return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")
+
+
+@login_required
+def mi_horario_view(request):
+    """Consulta del horario publicado, con filtros y descarga en PDF (HU14 / RF14, SIPAD-130).
+
+    Lo puede abrir cualquier usuario con sesión: solo muestra horarios Publicados.
+    """
+    contexto = consultar(request.user, request.GET)
+    imprimir = request.GET.get("imprimir") == "1" and contexto["horario"] is not None
+    plantilla = "horarios/mi_horario_pdf.html" if imprimir else "horarios/mi_horario.html"
+    parametros = {
+        "carrera": contexto["horario"].carrera_id if contexto["horario"] else "",
+        "nivel": contexto.get("nivel") or "",
+        "paralelo": contexto.get("paralelo") or "",
+        "docente": contexto.get("docente_id") or "",
+    }
+    contexto["enlace_pdf"] = f"{reverse('horarios:mi_horario')}?{urlencode({**parametros, 'imprimir': 1})}"
+    return render(request, plantilla, contexto)
