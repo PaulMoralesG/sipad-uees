@@ -2,7 +2,7 @@
 
 Actualización del modelo de `docs/sprint2/proceso_negocio/bpmn_planificacion.drawio` según las reglas del PO y el material de BPMN de la semana 5. Tarea Jira: SIPAD-121.
 
-- Archivos: `bpmn_planificacion_v2.drawio` y `bpmn_planificacion_v2.png`
+- Archivos: `bpmn_planificacion_v2.svg` (vectorial) y `bpmn_planificacion_v2.png` (imagen para el documento). El modelo se dibujó directamente como SVG; no se genera un archivo `.drawio` editable en esta versión.
 
 ## Cambios respecto a la versión 1
 
