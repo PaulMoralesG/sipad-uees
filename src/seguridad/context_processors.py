@@ -19,6 +19,7 @@ OPCIONES = [
     ("Demanda", ["demanda:index"]),
     ("Horarios", ["horarios:index", "horarios:generar"]),
     ("Reglas de asignación", ["horarios:reglas_index"]),
+    ("Por aprobar", ["horarios:aprobacion_lista"]),
     ("Reportes", ["reportes:index"]),
     ("Usuarios y roles", ["usuarios"]),
 ]
@@ -34,6 +35,7 @@ ROLES_POR_OPCION = {
     "Usuarios y roles": (ROL_ADMIN,),
     "Horarios": (*ROLES_CATALOGO, "Director de carrera"),
     "Reglas de asignación": ROLES_REGLAS_LECTURA,
+    "Por aprobar": ROLES_REGLAS_LECTURA,
 }
 
 

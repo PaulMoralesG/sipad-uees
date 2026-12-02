@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Aprobar horario - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / <a href="{% url 'horarios:aprobacion_lista' %}">Horarios por aprobar</a> / Detalle</div>{% endblock %}
+
+{% block content %}
+<style>
+  .calendario-semana { min-width: 760px; }
+  .calendario-semana td { border-right: 1px solid #ddd; }
+  .calendario-semana .bloque + .bloque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ccc; }
+  .bloque-choque, .calendario-semana .bloque-choque strong { color: var(--error); }
+  .tarjeta-bloque { border: 1px solid #d5d5d5; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .tarjeta-bloque.bloque-choque { background: var(--error-fondo); border-color: var(--error); }
+  .dias-movil button { flex: 1; background: #fff; color: var(--vino); border: 0; border-right: 1.5px solid var(--vino); padding: 8px 2px; }
+  .dias-movil button:last-child { border-right: 0; }
+  .dias-movil button[aria-pressed="true"] { background: #cfe0fa; font-weight: 700; }
+  .dias-movil { border: 1.5px solid var(--vino); border-radius: 6px; overflow: hidden; }
+  .error-observacion { color: var(--error); font-weight: 700; }
+  textarea.invalido { border-color: var(--error); }
+  dialog.confirmar { border: 1px solid #999; border-radius: 10px; max-width: 440px; width: calc(100% - 32px); padding: 20px; }
+  dialog.confirmar::backdrop { background: rgba(0, 0, 0, .4); }
+  @media (max-width: 991.98px) { .acciones-movil .btn { width: 100%; margin-bottom: 8px; } }
+</style>
+
+<div class="container-fluid p-0">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <h1 class="h2 fw-bold mb-0">Aprobar horario</h1>
+    <span class="badge {% if horario.estado == 'Publicado' or horario.estado == 'Aprobado' %}bg-success{% elif horario.estado == 'Rechazado' %}bg-danger{% else %}bg-warning text-dark{% endif %} fs-6" role="status">Estado: {{ horario.estado }}</span>
+  </div>
+  <p class="text-muted mb-3">{{ horario.carrera.nombre }} · {{ horario.periodo.codigo }} · Versión {{ horario.version }} · {{ total_paralelos }} paralelo{{ total_paralelos|pluralize }}</p>
+
+  {% if envio %}
+    <p class="mb-2">Enviado a revisión por <strong>{{ envio.usuario|default:"un usuario eliminado" }}</strong> el {{ envio.fecha_hora|date:"d/m/Y H:i" }}.</p>
+  {% endif %}
+  {% if horario.estado == "Rechazado" and horario.observacion %}
+    <div class="alert alert-danger" role="alert"><strong>Observación del rechazo:</strong> {{ horario.observacion }}</div>
+  {% endif %}
+  {% if tiene_choques %}
+    <div class="alert alert-danger" role="alert">&#10005; {% if total_choques == 1 %}Hay 1 choque{% else %}Hay {{ total_choques }} choques{% endif %} en este horario.</div>
+  {% else %}
+    <div class="alert alert-success" role="status">Sin choques de docente, aula ni paralelo.</div>
+  {% endif %}
+
+  <div class="acciones-movil mb-3">
+    {% if acciones %}
+      {% for accion in acciones %}
+        {% if accion.observacion %}
+          <button type="button" class="btn btn-outline-danger" data-abrir-rechazo>{{ accion.etiqueta }}</button>
+        {% else %}
+          <button type="button" class="btn btn-{{ accion.estilo }}" data-confirmar="{{ accion.clave }}" data-titulo="{{ accion.etiqueta }}" data-texto="{{ accion.confirma }}">{{ accion.etiqueta }}</button>
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <span class="text-muted">{{ sin_acciones }}</span>
+    {% endif %}
+  </div>
+
+  {% for accion in acciones %}{% if accion.observacion %}
+    <form method="post" action="{% url 'horarios:aprobacion_accion' horario.pk accion.clave %}" class="mb-4" id="form-rechazo" novalidate {% if not error_observacion %}hidden{% endif %}>
+      {% csrf_token %}
+      <label for="observacion" class="form-label fw-bold">Observación del rechazo (obligatoria)</label>
+      <textarea id="observacion" name="observacion" rows="3" class="form-control {% if error_observacion %}invalido{% endif %}" {% if error_observacion %}aria-invalid="true" aria-describedby="error-observacion"{% endif %}></textarea>
+      {% if error_observacion %}<p id="error-observacion" class="error-observacion mt-1" role="alert">&#10005; {{ error_observacion }}</p>{% endif %}
+      <div class="mt-2 d-flex gap-2"><button type="submit" class="btn btn-danger">Confirmar rechazo</button></div>
+    </form>
+  {% endif %}{% endfor %}
+
+  {% if not filas_semana %}
+    <p class="text-center text-muted py-4">Este horario no tiene bloques asignados.</p>
+  {% else %}
+    <div class="d-none d-lg-block">
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Calendario semanal" tabindex="0">
+        <table class="table tabla-fija calendario-semana align-middle">
+          <thead><tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for fila in filas_semana %}
+              <tr>
+                <th scope="row" class="fw-normal text-nowrap">{{ fila.inicio|time:"H:i" }} - {{ fila.fin|time:"H:i" }}</th>
+                {% for celda in fila.celdas %}
+                  <td>
+                    {% for asig in celda %}
+                      <div class="bloque{% if asig.tiene_choque %} bloque-choque{% endif %}">
+                        <strong class="{% if not asig.tiene_choque %}fw-normal{% endif %}">{% if asig.tiene_choque %}¡Choque! {% endif %}{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</strong>
+                        <div class="small text-muted">{{ asig.docente.nombres }}</div>
+                      </div>
+                    {% empty %}—{% endfor %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="d-lg-none">
+      <div class="dias-movil d-none mb-3" role="group" aria-label="Día de la semana">
+        {% for dia in dias_semana %}<button type="button" data-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}" aria-pressed="{% if dia.codigo == dia_activo %}true{% else %}false{% endif %}">{{ dia.corto }}</button>{% endfor %}
+      </div>
+      {% for dia in dias_semana %}
+        <section data-panel-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}">
+          <h2 class="h6 fw-bold titulo-dia">{{ dia.nombre }}</h2>
+          {% for asig in dia.bloques %}
+            <div class="tarjeta-bloque{% if asig.tiene_choque %} bloque-choque{% endif %}">
+              <div class="small fw-bold">{{ asig.hora_inicio|time:"H:i" }} - {{ asig.hora_fin|time:"H:i" }}</div>
+              <div class="fw-bold">{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</div>
+              <div class="small">{{ asig.docente.nombres }}</div>
+              {% for mensaje in asig.mensajes_choque %}<div class="small mt-1">{{ mensaje }}</div>{% endfor %}
+            </div>
+          {% empty %}<p class="text-muted">Sin clases este día.</p>{% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if filas_choques %}
+    <div class="d-none d-lg-block">
+      <h2 class="h5 mt-4">Detalle de choques</h2>
+      <div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Tipo</th><th>Dónde</th><th>Detalle</th></tr></thead>
+        <tbody>{% for fila in filas_choques %}<tr><td>{{ fila.tipo }}</td><td class="text-nowrap">{{ fila.donde }}</td><td>{{ fila.detalle }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  {% endif %}
+
+  <h2 class="h5 mt-4">Versiones</h2>
+  <ul class="list-unstyled">
+    {% for v in versiones %}
+      <li class="mb-1">{% if v.pk == horario.pk %}<strong>Versión {{ v.version }} · {{ v.estado }} (esta)</strong>{% else %}<a href="{% url 'horarios:aprobacion_detalle' v.pk %}">Versión {{ v.version }} · {{ v.estado }}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<dialog id="confirmar" class="confirmar" aria-labelledby="confirmar-titulo">
+  <form method="post" id="form-confirmar">
+    {% csrf_token %}
+    <h2 id="confirmar-titulo" class="h5"></h2>
+    <p id="confirmar-texto"></p>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-outline-secondary" data-cancelar>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  (function () {
+    var base = "{% url 'horarios:aprobacion_accion' horario.pk 'x' %}".replace(/x\/$/, "");
+    var ventana = document.getElementById("confirmar");
+    document.querySelectorAll("[data-confirmar]").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        document.getElementById("form-confirmar").action = base + boton.dataset.confirmar + "/";
+        document.getElementById("confirmar-titulo").textContent = boton.dataset.titulo + " horario";
+        document.getElementById("confirmar-texto").textContent = boton.dataset.texto;
+        ventana.showModal();
+      });
+    });
+    ventana.querySelector("[data-cancelar]").addEventListener("click", function () { ventana.close(); });
+    var abrir = document.querySelector("[data-abrir-rechazo]");
+    var rechazo = document.getElementById("form-rechazo");
+    if (abrir && rechazo) {
+      abrir.addEventListener("click", function () { rechazo.hidden = false; document.getElementById("observacion").focus(); });
+    }
+    var selector = document.querySelector(".dias-movil");
+    if (!selector) { return; }
+    var botones = Array.from(selector.querySelectorAll("button"));
+    function mostrar(dia) {
+      botones.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dia === dia)); });
+      document.querySelectorAll("[data-panel-dia]").forEach(function (panel) {
+        panel.hidden = panel.dataset.panelDia !== dia;
+        panel.querySelector(".titulo-dia").classList.add("visually-hidden");
+      });
+    }
+    botones.forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.dia); }); });
+    selector.classList.remove("d-none");
+    selector.classList.add("d-flex");
+    mostrar("{{ dia_activo }}");
+  })();
+</script>
+{% endblock %}
