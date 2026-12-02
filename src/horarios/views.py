@@ -1,21 +1,26 @@
 """Vistas del módulo de horarios (HU10 / SIPAD-32 y HU11 / SIPAD-33)."""
 from urllib.parse import urlencode
 
-from seguridad.permisos import ROLES_REGLAS_LECTURA, tiene_rol
+from seguridad.permisos import ROLES_CATALOGO, ROLES_REGLAS_LECTURA, tiene_rol
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
+from . import ajuste
 from .calendario import armar_semana, detallar_choques, niveles_por_curso
 from .forms import GenerarHorarioForm
 from .models import Horario
 from .motor.choques import detectar_choques_horario
 from .motor.generador import generar_propuesta_horario
 from .services import enviar_horario_a_revision_servicio, puede_enviar_a_revision
+
+
+ROLES_AJUSTE = ROLES_CATALOGO  # Coordinador académico y Administrador, como el envío a revisión.
 
 
 def es_gestor_horarios(user):
@@ -124,6 +129,7 @@ def generar_propuesta_view(request):
         {
             "form": form,
             "puede_consultar_reglas": tiene_rol(request.user, ROLES_REGLAS_LECTURA),
+            "puede_ajustar": tiene_rol(request.user, ROLES_AJUSTE),
             "resultado": horario_seleccionado.resultado_generacion if horario_seleccionado else None,
             "horario": horario_seleccionado,
             "versiones_recientes": versiones_recientes,
@@ -171,6 +177,7 @@ def calendario_horario_view(request, horario_id: int):
             "filas_choques": filas_choques,
             "choques_ocultos": any(a.tiene_choque for a in contexto_cal["asignaciones"] if a not in visibles),
             "puede_enviar_revision": puede_enviar_a_revision(request.user),
+            "puede_ajustar": tiene_rol(request.user, ROLES_AJUSTE),
             **armar_semana(visibles),
             **contexto_cal,
         },
@@ -196,3 +203,115 @@ def enviar_revision_view(request, horario_id: int):
     if request.POST.get("origen") == "calendario":
         return redirect("horarios:calendario", horario_id)
     return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")
+
+
+def _horario_ajustable(request, horario_id):
+    """Horario en Borrador y usuario con permiso para ajustarlo (SIPAD-53)."""
+    horario = get_object_or_404(Horario.objects.select_related("periodo", "carrera"), pk=horario_id)
+    if not tiene_rol(request.user, ROLES_AJUSTE):
+        raise PermissionDenied("Solo Coordinación académica puede ajustar horarios.")
+    return horario
+
+
+def _volver_al_ajuste(horario):
+    return redirect("horarios:ajuste", horario.pk)
+
+
+@login_required
+@user_passes_test(es_gestor_horarios)
+def ajuste_horario_view(request, horario_id: int):
+    """Ajuste manual del horario: movimientos pendientes con revalidación de choques (HU12 / SIPAD-124)."""
+    horario = get_object_or_404(Horario.objects.select_related("periodo", "carrera"), pk=horario_id)
+    editable = horario.estado == "Borrador" and tiene_rol(request.user, ROLES_AJUSTE)
+    pendientes = ajuste.leer_pendientes(request, horario)
+    bloques, vigentes = ajuste.cargar_vista(horario, pendientes)
+    total_choques = ajuste.marcar_choques(bloques, vigentes)
+    semana = armar_semana(bloques, ajuste.franjas_de_la_jornada(horario) if editable else ())
+    return render(request, "horarios/ajuste.html", {
+        "horario": horario,
+        "editable": editable,
+        "pendientes": pendientes,
+        "total_choques": total_choques,
+        "horas_destino": sorted({f"{fila['inicio']:%H:%M}" for fila in semana["filas_semana"]}),
+        **semana,
+    })
+
+
+@login_required
+@require_GET
+def ajuste_probar_view(request, horario_id: int):
+    """Revisa un movimiento sin guardarlo; responde el estado y el mensaje."""
+    horario = _horario_ajustable(request, horario_id)
+    if horario.estado != "Borrador":
+        return JsonResponse({"estado": "error", "mensaje": "Solo se pueden ajustar horarios en Borrador."})
+    try:
+        bloque_id, dia, inicio = int(request.GET["asignacion"]), int(request.GET["dia"]), ajuste.hora(request.GET["hora"])
+    except (KeyError, ValueError):
+        return JsonResponse({"estado": "error", "mensaje": "Datos del movimiento no válidos."})
+    bloques, vigentes = ajuste.cargar_vista(horario, ajuste.leer_pendientes(request, horario))
+    estado, mensaje, _ = ajuste.probar_movimiento(bloques, vigentes, bloque_id, dia, inicio)
+    return JsonResponse({"estado": estado, "mensaje": mensaje})
+
+
+@login_required
+@require_POST
+def ajuste_mover_view(request, horario_id: int):
+    """Deja un movimiento pendiente si no genera choques; si genera, el bloque no se mueve."""
+    horario = _horario_ajustable(request, horario_id)
+    if horario.estado != "Borrador":
+        messages.error(request, f"El horario está {horario.estado}. Solo se pueden ajustar horarios en Borrador.")
+        return _volver_al_ajuste(horario)
+    try:
+        bloque_id, dia, inicio = int(request.POST["asignacion"]), int(request.POST["dia"]), ajuste.hora(request.POST["hora"])
+    except (KeyError, ValueError):
+        messages.error(request, "Datos del movimiento no válidos.")
+        return _volver_al_ajuste(horario)
+    pendientes = ajuste.leer_pendientes(request, horario)
+    bloques, vigentes = ajuste.cargar_vista(horario, pendientes)
+    estado, mensaje, fin = ajuste.probar_movimiento(bloques, vigentes, bloque_id, dia, inicio)
+    if estado == "valido":
+        bloque = next(b for b in bloques if b.pk == bloque_id)
+        ajuste.escribir_pendientes(request, horario, ajuste.registrar_movimiento(pendientes, bloque, dia, inicio, fin))
+        messages.success(request, mensaje)
+    elif estado == "igual":
+        messages.info(request, "El bloque ya está en esa franja.")
+    else:
+        messages.error(request, mensaje)
+    return _volver_al_ajuste(horario)
+
+
+@login_required
+@require_POST
+def ajuste_deshacer_view(request, horario_id: int):
+    """Revierte el último movimiento pendiente."""
+    horario = _horario_ajustable(request, horario_id)
+    pendientes = ajuste.leer_pendientes(request, horario)
+    if not pendientes:
+        messages.info(request, "No hay cambios para deshacer.")
+        return _volver_al_ajuste(horario)
+    ultimo = pendientes[-1]
+    ajuste.escribir_pendientes(request, horario, pendientes[:-1])
+    messages.success(
+        request,
+        f"Se deshizo el último cambio: {ultimo['nombre']} volvió al {ajuste.NOMBRES_DIAS[ultimo['de_dia']]} {ultimo['de_inicio']}.",
+    )
+    return _volver_al_ajuste(horario)
+
+
+@login_required
+@require_POST
+def ajuste_guardar_view(request, horario_id: int):
+    """Guarda todos los cambios pendientes, o ninguno si alguno ya no es válido."""
+    horario = _horario_ajustable(request, horario_id)
+    pendientes = ajuste.leer_pendientes(request, horario)
+    if not pendientes:
+        messages.info(request, "No hay cambios para guardar.")
+        return _volver_al_ajuste(horario)
+    try:
+        ajuste.guardar_pendientes(horario, pendientes, request.user)
+    except ajuste.AjusteRechazado as error:
+        messages.error(request, f"No se guardó ningún cambio. {error}")
+        return _volver_al_ajuste(horario)
+    ajuste.escribir_pendientes(request, horario, [])
+    messages.success(request, f"Horario guardado: {len(pendientes)} cambio(s) aplicados a la versión {horario.version} en Borrador.")
+    return _volver_al_ajuste(horario)

@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Ajustar horario - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / <a href="{% url 'horarios:index' %}?horario_id={{ horario.pk }}">Horarios</a> / Ajuste manual</div>{% endblock %}
+
+{% block content %}
+<style>
+  .calendario-semana { min-width: 760px; }
+  .calendario-semana td { border-right: 1px solid #ddd; vertical-align: top; }
+  .calendario-semana .bloque + .bloque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ccc; }
+  .bloque-choque { color: var(--error); }
+  .calendario-semana .bloque-choque strong { color: var(--error); font-weight: 700; }
+  .bloque-movido strong { color: var(--exito); font-weight: 700; }
+  .bloque[draggable="true"] { cursor: grab; }
+  .bloque.arrastrando { opacity: .45; }
+  td.destino { background: #f7eef1; outline: 2px dashed var(--vino); outline-offset: -3px; }
+  .boton-mover { padding: 0; border: 0; background: none; color: var(--vino); font-size: .85rem; text-decoration: underline; }
+  .tarjeta-bloque { border: 1px solid #d5d5d5; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .tarjeta-bloque.bloque-choque { background: var(--error-fondo); border-color: var(--error); }
+  .tarjeta-bloque.bloque-movido { background: var(--exito-fondo); border-color: var(--exito); }
+  .dias-movil button { flex: 1; background: #fff; color: var(--vino); border: 0; border-right: 1.5px solid var(--vino); padding: 8px 2px; }
+  .dias-movil button:last-child { border-right: 0; }
+  .dias-movil button[aria-pressed="true"] { background: #cfe0fa; font-weight: 700; }
+  .dias-movil { border: 1.5px solid var(--vino); border-radius: 6px; overflow: hidden; }
+  #ventana-mover { border: 0; border-radius: 8px; padding: 0; width: min(460px, calc(100% - 32px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+  #ventana-mover[open]:not(:modal) { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100% - 32px); overflow: auto; z-index: 1040; }
+  #ventana-mover::backdrop { background: rgba(0,0,0,.45); }
+  #ventana-mover .card { border: 0; }
+  #ventana-mover select { padding-right: 36px; }
+  @media (max-width: 991.98px) { .acciones-movil .btn { width: 100%; } .acciones-movil form { flex: 1 1 100%; } }
+</style>
+
+<div class="container-fluid p-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="h2 fw-bold mb-0">Ajustar horario</h1>
+      <span class="badge bg-warning text-dark fs-6" role="status">Estado: {{ horario.estado }}</span>
+    </div>
+    {% if editable %}<div class="d-none d-lg-block">{% include "horarios/_ajuste_acciones.html" %}</div>{% endif %}
+  </div>
+  <p class="text-muted mb-2">{{ horario.carrera.nombre }} · {{ horario.periodo.codigo }} · Versión {{ horario.version }} · <a href="{% url 'horarios:calendario' horario.pk %}">Ver calendario</a></p>
+
+  {% if editable %}
+    <p class="d-none d-lg-block">Arrastra un bloque de clase a otra franja. Cada movimiento revisa los choques al instante.</p>
+    <p class="d-lg-none">Pulsa Mover, elige día y hora. El cambio queda pendiente hasta que pulses Guardar horario.</p>
+    {% if pendientes %}
+      <div class="alert alert-info" role="status">{{ pendientes|length }} cambio{{ pendientes|length|pluralize }} pendiente{{ pendientes|length|pluralize }}. Guárdalos con «Guardar horario» o deshaz el último.</div>
+    {% endif %}
+  {% else %}
+    <div class="alert alert-warning" role="status">Solo se pueden ajustar horarios en Borrador{% if horario.estado != "Borrador" %}; este está {{ horario.estado }}{% else %} y con el rol de Coordinación académica{% endif %}.</div>
+  {% endif %}
+  {% if total_choques %}
+    <p class="text-danger fw-bold">&#10005; {% if total_choques == 1 %}Hay 1 choque{% else %}Hay {{ total_choques }} choques{% endif %} en el horario (bloques en rojo).</p>
+  {% endif %}
+
+  {% if not filas_semana %}
+    <p class="text-center text-muted py-4">Este horario no tiene bloques asignados.</p>
+  {% else %}
+    <div class="d-none d-lg-block">
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Calendario semanal" tabindex="0">
+        <table class="table tabla-fija calendario-semana align-middle">
+          <thead>
+            <tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for fila in filas_semana %}
+              <tr>
+                <th scope="row" class="fw-normal text-nowrap">{{ fila.inicio|time:"H:i" }} - {{ fila.fin|time:"H:i" }}</th>
+                {% for codigo_dia, celda in fila.por_dia %}
+                  <td data-dia="{{ codigo_dia }}" data-inicio="{{ fila.inicio|time:'H:i' }}">
+                    {% for asig in celda %}
+                      <div class="bloque{% if asig.tiene_choque %} bloque-choque{% endif %}{% if asig.movido %} bloque-movido{% endif %}" {% if editable %}draggable="true" data-id="{{ asig.pk }}"{% endif %}>
+                        <strong class="{% if not asig.tiene_choque and not asig.movido %}fw-normal{% endif %}">{% if asig.tiene_choque %}¡Choque! {% endif %}{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}{% if asig.movido %} (movido){% endif %}</strong>
+                        <div class="small text-muted">{{ asig.docente.nombres }}</div>
+                        {% if editable %}<button type="button" class="boton-mover" data-id="{{ asig.pk }}" data-nombre="{{ asig.paralelo.demanda.curso.nombre }} · {{ asig.recurso.codigo }}" data-minutos="{{ asig.minutos }}" data-dia="{{ asig.dia_semana }}" data-inicio="{{ asig.hora_inicio|time:'H:i' }}" aria-label="Mover {{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }})">Mover</button>{% endif %}
+                      </div>
+                    {% empty %}—{% endfor %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-lg-none">
+      <div class="dias-movil d-none mb-3" role="group" aria-label="Día de la semana">
+        {% for dia in dias_semana %}
+          <button type="button" data-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}" aria-pressed="{% if dia.codigo == dia_activo %}true{% else %}false{% endif %}">{{ dia.corto }}</button>
+        {% endfor %}
+      </div>
+      {% for dia in dias_semana %}
+        <section data-panel-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}">
+          <h2 class="h6 fw-bold titulo-dia">{{ dia.nombre }}</h2>
+          {% for asig in dia.bloques %}
+            <div class="tarjeta-bloque{% if asig.tiene_choque %} bloque-choque{% endif %}{% if asig.movido %} bloque-movido{% endif %}">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="small fw-bold">{{ asig.hora_inicio|time:"H:i" }} - {{ asig.hora_fin|time:"H:i" }}{% if asig.movido %} · movido{% endif %}</div>
+                  <div class="fw-bold">{% if asig.tiene_choque %}¡Choque! {% endif %}{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</div>
+                  <div class="small">{{ asig.docente.nombres }}</div>
+                </div>
+                {% if editable %}<button type="button" class="btn btn-outline-primary btn-sm boton-mover-movil boton-mover" data-id="{{ asig.pk }}" data-nombre="{{ asig.paralelo.demanda.curso.nombre }} · {{ asig.recurso.codigo }}" data-minutos="{{ asig.minutos }}" data-dia="{{ asig.dia_semana }}" data-inicio="{{ asig.hora_inicio|time:'H:i' }}" aria-label="Mover {{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }})">Mover</button>{% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <p class="text-muted">Sin clases este día.</p>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if editable %}<div class="d-lg-none acciones-movil mt-2">{% include "horarios/_ajuste_acciones.html" %}</div>{% endif %}
+</div>
+
+{% if editable %}
+  <form id="form-mover" method="post" action="{% url 'horarios:ajuste_mover' horario.pk %}" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="asignacion"><input type="hidden" name="dia"><input type="hidden" name="hora">
+  </form>
+
+  <dialog id="ventana-mover" aria-labelledby="mover-titulo">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 id="mover-titulo" class="h5 mb-0">Mover</h2>
+        <button type="button" class="btn-close" aria-label="Cerrar" data-cerrar-mover></button>
+      </div>
+      <div class="card-body">
+        <form id="form-dialogo" method="post" action="{% url 'horarios:ajuste_mover' horario.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="asignacion">
+          <div class="mb-3">
+            <label for="mover-dia" class="form-label">Día *</label>
+            <select id="mover-dia" name="dia" class="form-select">
+              {% for dia in dias_semana %}<option value="{{ dia.codigo }}">{{ dia.nombre }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="mover-hora" class="form-label">Hora *</label>
+            <select id="mover-hora" name="hora" class="form-select"></select>
+          </div>
+          <div id="mover-mensaje" class="alert alert-danger" role="alert" hidden></div>
+          <div class="d-flex justify-content-between gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-cerrar-mover>Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="mover-confirmar" disabled>Mover</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  {{ horas_destino|json_script:"horas-destino" }}
+  <script>
+    (function () {
+      var horas = JSON.parse(document.getElementById("horas-destino").textContent);
+      var urlProbar = "{% url 'horarios:ajuste_probar' horario.pk %}";
+      var ventana = document.getElementById("ventana-mover");
+      var formulario = document.getElementById("form-dialogo");
+      var selDia = document.getElementById("mover-dia");
+      var selHora = document.getElementById("mover-hora");
+      var mensaje = document.getElementById("mover-mensaje");
+      var confirmar = document.getElementById("mover-confirmar");
+      var minutos = 0;
+      var consulta = 0;
+
+      function etiqueta(inicio) {
+        var p = inicio.split(":");
+        var total = Number(p[0]) * 60 + Number(p[1]) + minutos;
+        var dos = function (n) { return (n < 10 ? "0" : "") + n; };
+        return inicio + " - " + dos(Math.floor(total / 60) % 24) + ":" + dos(total % 60);
+      }
+
+      function revisar() {
+        var numero = ++consulta;
+        var datos = new URLSearchParams({ asignacion: formulario.asignacion.value, dia: selDia.value, hora: selHora.value });
+        confirmar.disabled = true;
+        fetch(urlProbar + "?" + datos, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+          .then(function (respuesta) { return respuesta.json(); })
+          .then(function (resultado) {
+            if (numero !== consulta) { return; }
+            confirmar.disabled = resultado.estado !== "valido";
+            mensaje.hidden = !resultado.mensaje;
+            mensaje.textContent = resultado.mensaje;
+            mensaje.className = "alert " + (resultado.estado === "valido" ? "alert-success" : "alert-danger");
+          })
+          .catch(function () {
+            mensaje.hidden = false;
+            mensaje.className = "alert alert-danger";
+            mensaje.textContent = "No se pudo revisar el movimiento. Inténtalo de nuevo.";
+          });
+      }
+
+      document.querySelectorAll(".boton-mover").forEach(function (boton) {
+        boton.addEventListener("click", function () {
+          minutos = Number(boton.dataset.minutos);
+          document.getElementById("mover-titulo").textContent = "Mover: " + boton.dataset.nombre;
+          formulario.asignacion.value = boton.dataset.id;
+          selDia.value = boton.dataset.dia;
+          selHora.replaceChildren.apply(selHora, horas.map(function (hora) { return new Option(etiqueta(hora), hora); }));
+          selHora.value = boton.dataset.inicio;
+          mensaje.hidden = true;
+          confirmar.disabled = true;
+          ventana.showModal();
+        });
+      });
+      selDia.addEventListener("change", revisar);
+      selHora.addEventListener("change", revisar);
+      ventana.querySelectorAll("[data-cerrar-mover]").forEach(function (b) { b.addEventListener("click", function () { ventana.close(); }); });
+
+      // Escritorio: arrastrar un bloque a otra celda.
+      var envio = document.getElementById("form-mover");
+      document.querySelectorAll('.bloque[draggable="true"]').forEach(function (bloque) {
+        bloque.addEventListener("dragstart", function (evento) {
+          evento.dataTransfer.setData("text/plain", bloque.dataset.id);
+          evento.dataTransfer.effectAllowed = "move";
+          bloque.classList.add("arrastrando");
+        });
+        bloque.addEventListener("dragend", function () { bloque.classList.remove("arrastrando"); });
+      });
+      document.querySelectorAll("td[data-dia]").forEach(function (celda) {
+        celda.addEventListener("dragover", function (evento) { evento.preventDefault(); celda.classList.add("destino"); });
+        celda.addEventListener("dragleave", function () { celda.classList.remove("destino"); });
+        celda.addEventListener("drop", function (evento) {
+          evento.preventDefault();
+          celda.classList.remove("destino");
+          var id = evento.dataTransfer.getData("text/plain");
+          if (!id) { return; }
+          envio.asignacion.value = id;
+          envio.dia.value = celda.dataset.dia;
+          envio.hora.value = celda.dataset.inicio;
+          envio.submit();
+        });
+      });
+    })();
+  </script>
+{% endif %}
+
+<script>
+  (function () {
+    var selector = document.querySelector(".dias-movil");
+    if (!selector) { return; }
+    var botones = Array.from(selector.querySelectorAll("button"));
+    function mostrar(dia) {
+      botones.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dia === dia)); });
+      document.querySelectorAll("[data-panel-dia]").forEach(function (panel) {
+        panel.hidden = panel.dataset.panelDia !== dia;
+        panel.querySelector(".titulo-dia").classList.add("visually-hidden");
+      });
+    }
+    botones.forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.dia); }); });
+    selector.classList.remove("d-none");
+    selector.classList.add("d-flex");
+    mostrar("{{ dia_activo }}");
+  })();
+</script>
+{% endblock %}
