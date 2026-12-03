@@ -25,6 +25,7 @@
     {% if nivel %}· Nivel {{ nivel }}{% endif %}
     {% if paralelo %}· Paralelo {{ paralelo }}{% endif %}
     {% for id, nombre in docentes %}{% if id == docente_id %}· Docente {{ nombre }}{% endif %}{% endfor %}
+    {% for id, codigo in aulas %}{% if id == aula_id %}· Aula {{ codigo }}{% endif %}{% endfor %}
   </p>
   {% if not total_bloques %}
     <p>No hay clases con los filtros elegidos.</p>

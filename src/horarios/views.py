@@ -213,6 +213,7 @@ def mi_horario_view(request):
         "nivel": contexto.get("nivel") or "",
         "paralelo": contexto.get("paralelo") or "",
         "docente": contexto.get("docente_id") or "",
+        "aula": contexto.get("aula_id") or "",
     }
     contexto["enlace_pdf"] = f"{reverse('horarios:mi_horario')}?{urlencode({**parametros, 'imprimir': 1})}"
     return render(request, plantilla, contexto)

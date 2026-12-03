@@ -72,6 +72,8 @@ def consultar(usuario, parametros):
     paralelos = sorted({b.paralelo.codigo for b in bloques})
     docentes = sorted({(b.docente_id, b.docente.nombres) for b in bloques}, key=lambda d: d[1])
 
+    aulas = sorted({(b.recurso_id, b.recurso.codigo) for b in bloques}, key=lambda a: a[1])
+
     nivel = _entero(parametros.get("nivel"))
     nivel = nivel if nivel in niveles else None
     paralelo = parametros.get("paralelo", "")
@@ -84,11 +86,16 @@ def consultar(usuario, parametros):
     if docente_id not in {d[0] for d in docentes}:
         docente_id = None
 
+    aula_id = _entero(parametros.get("aula"))
+    if aula_id not in {a[0] for a in aulas}:
+        aula_id = None
+
     visibles = [
         b for b in bloques
         if (nivel is None or nivel in por_curso.get(b.paralelo.demanda.curso_id, ()))
         and (not paralelo or b.paralelo.codigo == paralelo)
         and (docente_id is None or b.docente_id == docente_id)
+        and (aula_id is None or b.recurso_id == aula_id)
     ]
     for bloque in visibles:
         bloque.tiene_choque = False
@@ -103,6 +110,8 @@ def consultar(usuario, parametros):
         "paralelo": paralelo,
         "docentes": docentes,
         "docente_id": docente_id,
+        "aulas": aulas,
+        "aula_id": aula_id,
         "total_bloques": len(visibles),
         **armar_semana(visibles),
     }

@@ -123,6 +123,19 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
         self.assertIn("nivel=3", respuesta.context["enlace_pdf"])
         self.assertIn("imprimir=1", respuesta.context["enlace_pdf"])
 
+    def test_filtra_por_aula_en_pantalla_enlace_y_pdf(self):
+        filtros = {"aula": self.aula_2.pk, "docente": ""}
+
+        pantalla = self.client.get(self.url, filtros)
+        pdf = self.client.get(self.url, {**filtros, "imprimir": 1})
+
+        self.assertContains(pantalla, "Aula: A-102")
+        self.assertContains(pantalla, "Bases de Datos (P01) · A-102")
+        self.assertNotContains(pantalla, "Algoritmos (P01) · A-101")
+        self.assertIn(f"aula={self.aula_2.pk}", pantalla.context["enlace_pdf"])
+        self.assertContains(pdf, "· Aula A-102")
+        self.assertNotContains(pdf, "Algoritmos (P01) · A-101")
+
     def test_valores_invalidos_se_ignoran(self):
         respuesta = self.client.get(self.url, {"carrera": "x", "nivel": "99", "paralelo": "Z", "docente": "abc"})
         self.assertEqual(respuesta.status_code, 200)
