@@ -9,7 +9,7 @@ from datetime import date, datetime, time
 
 from django.db import transaction
 
-from academico.models import Franja
+from academico.models import Franja, PeriodoAcademico
 from auditoria.services import registrar_auditoria
 from demanda.models import Demanda
 
@@ -24,6 +24,14 @@ FORMATO_HORA = "%H:%M"
 
 class AjusteRechazado(Exception):
     """Un cambio pendiente ya no se puede guardar."""
+
+
+class AjusteDesactualizado(AjusteRechazado):
+    """Otra sesión movió el bloque después de que se preparó el cambio."""
+
+    def __init__(self, mensaje, bloque_id):
+        super().__init__(mensaje)
+        self.bloque_id = bloque_id
 
 
 def _clave(horario_id):
@@ -162,7 +170,16 @@ def registrar_movimiento(pendientes, bloque, dia, inicio, fin):
 def guardar_pendientes(horario, pendientes, usuario):
     """Aplica todos los cambios pendientes o ninguno."""
     with transaction.atomic():
+        # Mismo bloqueo que toma el servicio: la comprobación y la escritura no se cruzan.
+        PeriodoAcademico.objects.select_for_update().get(pk=horario.periodo_id)
         for p in pendientes:
+            actual = AsignacionHorario.objects.select_for_update().filter(pk=p["id"], horario=horario).first()
+            if actual is None or (actual.dia_semana, actual.hora_inicio) != (p["de_dia"], hora(p["de_inicio"])):
+                raise AjusteDesactualizado(
+                    f"{p['nombre']} cambió en otra sesión. Se descartó tu cambio pendiente de esa clase; "
+                    "revisa el horario actualizado y vuelve a guardar.",
+                    p["id"],
+                )
             resultado = ajuste_horario_con_validacion(
                 asignacion_id=p["id"], nuevo_dia_semana=p["dia"],
                 nueva_hora_inicio=hora(p["inicio"]), nueva_hora_fin=hora(p["fin"]),

@@ -144,6 +144,30 @@ class PantallaAjusteTests(EscenarioChoquesHU11, TestCase):
         self.assertEqual(registro.accion, "MODIFICAR")
         self.assertIn("2 cambio(s)", registro.detalle)
 
+    def test_guardar_no_sobrescribe_el_cambio_de_otra_sesion(self):
+        self.mover(self.b1, 3, "09:00")
+        self.mover(self.b2, 5, "07:00")
+        # Otra sesión guarda b1 mientras el movimiento sigue pendiente.
+        self.AsignacionHorario.objects.filter(pk=self.b1.pk).update(dia_semana=4)
+
+        respuesta = self.accion("guardar")
+
+        self.assertContains(respuesta, "Algoritmos (P01) cambió en otra sesión.")
+        self.b1.refresh_from_db()
+        self.b2.refresh_from_db()
+        self.assertEqual((self.b1.dia_semana, self.b2.dia_semana), (4, 2))
+        self.assertEqual([p["id"] for p in self.pendientes()], [self.b2.pk])
+        self.assertFalse(Auditoria.objects.filter(entidad="horario").exists())
+
+    def test_guardar_dos_movimientos_seguidos_del_mismo_bloque(self):
+        self.mover(self.b1, 3, "09:00")
+        self.mover(self.b1, 4, "09:00")
+
+        self.accion("guardar")
+
+        self.b1.refresh_from_db()
+        self.assertEqual((self.b1.dia_semana, self.b1.hora_inicio), (4, H(9)))
+
     def test_guardar_aplica_todo_o_nada(self):
         self.mover(self.b1, 3, "09:00")
         self.mover(self.b2, 4, "09:00")

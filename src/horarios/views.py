@@ -310,6 +310,8 @@ def ajuste_guardar_view(request, horario_id: int):
     try:
         ajuste.guardar_pendientes(horario, pendientes, request.user)
     except ajuste.AjusteRechazado as error:
+        if isinstance(error, ajuste.AjusteDesactualizado):
+            ajuste.escribir_pendientes(request, horario, [p for p in pendientes if p["id"] != error.bloque_id])
         messages.error(request, f"No se guardó ningún cambio. {error}")
         return _volver_al_ajuste(horario)
     ajuste.escribir_pendientes(request, horario, [])
