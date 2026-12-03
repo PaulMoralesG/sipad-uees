@@ -66,7 +66,7 @@ class PlantillaBaseTests(TestCase):
         self.client.force_login(docente)
 
         respuesta = self.client.get(reverse("inicio"))
-        self.assertEqual([opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]], ["Inicio"])
+        self.assertEqual([opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]], ["Inicio", "Mi horario"])
 
         Docente.objects.create(
             departamento=departamento, cedula="0911111111", nombres="Docente de prueba",
@@ -74,7 +74,7 @@ class PlantillaBaseTests(TestCase):
         )
         respuesta = self.client.get(reverse("inicio"))
         etiquetas = [opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"]]
-        self.assertEqual(etiquetas, ["Inicio", "Disponibilidad"])
+        self.assertEqual(etiquetas, ["Inicio", "Disponibilidad", "Mi horario"])
 
     def test_tabla_de_facultades_tiene_las_mismas_columnas_que_celdas(self):
         institucion = Institucion.objects.create(nombre="UEES")
