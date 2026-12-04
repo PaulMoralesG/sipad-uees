@@ -6,17 +6,37 @@ Pendiente para HU01: bloqueo tras 5 intentos fallidos y recuperación de contras
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
+from seguridad.context_processors import opcion_habilitada, url_de_opcion
+
+# (nombre, descripción, ruta, responsable, opción del menú lateral cuyo criterio de visibilidad aplica)
+# La opción None usa el acceso al sitio de administración de Django.
 MODULOS = [
-    ("Datos académicos", "Carreras, planes, cursos, períodos, docentes y aulas", "/academico/estructura/", "Cristian Mejía"),
-    ("Disponibilidad docente", "Franjas disponibles por período", "/disponibilidad/", "Edwin Baque"),
-    ("Demanda académica", "Paralelos a abrir por curso", "/demanda/", "Edwin Baque"),
-    ("Horarios", "Generación, choques, aprobación y publicación", "/horarios/", "Wilson Muñoz / Steven Montenegro"),
-    ("Reportes", "Carga horaria, costos e indicadores", "#", "Steven Montenegro"),
-    ("Auditoría", "Bitácora de cambios", "/admin/auditoria/", "Christian Cela"),
+    ("Datos académicos", "Carreras, planes, cursos, períodos, docentes y aulas", "/academico/estructura/", "Cristian Mejía", "Estructura institucional"),
+    ("Disponibilidad docente", "Franjas disponibles por período", "/disponibilidad/", "Edwin Baque", "Disponibilidad"),
+    ("Demanda académica", "Paralelos a abrir por curso", "/demanda/", "Edwin Baque", "Demanda"),
+    ("Horarios", "Generación, choques, aprobación y publicación", "/horarios/", "Wilson Muñoz / Steven Montenegro", "Horarios"),
+    ("Reportes", "Carga horaria, costos e indicadores", "#", "Steven Montenegro", "Reportes"),
+    ("Auditoría", "Bitácora de cambios", "/admin/auditoria/", "Christian Cela", None),
 ]
+
+
+def modulos_visibles(user):
+    """Tarjetas de Inicio con el mismo criterio que el menú lateral: solo lo que la cuenta puede abrir.
+
+    Con varios roles se muestra la unión de lo habilitado por cada uno.
+    """
+    visibles = []
+    for nombre, descripcion, url, responsable, opcion in MODULOS:
+        if opcion is None:
+            habilitado = user.is_active and user.is_staff
+        else:
+            habilitado = opcion_habilitada(user, opcion) and url_de_opcion(opcion) is not None
+        if habilitado:
+            visibles.append((nombre, descripcion, url, responsable))
+    return visibles
 
 
 @login_required
 def inicio(request):
     roles = list(request.user.groups.values_list("name", flat=True))
-    return render(request, "inicio.html", {"modulos": MODULOS, "roles": roles})
+    return render(request, "inicio.html", {"modulos": modulos_visibles(request.user), "roles": roles})
