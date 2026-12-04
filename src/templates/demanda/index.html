@@ -94,7 +94,7 @@
           </td>
           <td class="text-end text-nowrap">
             <a href="{% url 'demanda:demanda_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-            <form method="post" action="{% url 'demanda:demanda_eliminar' item.pk %}" class="d-inline" data-curso="{{ item.curso.codigo }}" onsubmit="return confirm('¿Eliminar la demanda de ' + this.dataset.curso + ' y todos sus paralelos?');">
+            <form method="post" action="{% url 'demanda:demanda_eliminar' item.pk %}" class="d-inline" data-confirmar="¿Eliminar la demanda de {{ item.curso.codigo }} y todos sus paralelos?" data-confirmar-boton="Eliminar">
               {% csrf_token %}
               <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
             </form>

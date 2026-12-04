@@ -63,6 +63,15 @@ class UsuarioForm(Form):
                 raise ValidationError("Las contraseñas no coinciden.")
             if clave:
                 validate_password(clave, self.usuario or User(username=datos.get("username", "")))
+        correo = datos.get("email")
+        if correo and datos.get("is_active"):
+            # Una cuenta activa no puede compartir correo con otra activa: la ficha docente
+            # se enlaza por correo y un duplicado le quita el acceso al docente original.
+            en_uso = User.objects.filter(email__iexact=correo, is_active=True)
+            if self.usuario is not None:
+                en_uso = en_uso.exclude(pk=self.usuario.pk)
+            if en_uso.exists():
+                self.add_error("email", "Ya existe otra cuenta activa con ese correo institucional.")
         return datos
 
     def guardar(self):
