@@ -66,15 +66,23 @@ def detallar_choques(horario, choques):
     return filas, mensajes
 
 
-def armar_semana(asignaciones):
-    """Organiza los bloques por franja (escritorio) y por día (móvil)."""
+def armar_semana(asignaciones, franjas_extra=()):
+    """Organiza los bloques por franja (escritorio) y por día (móvil).
+
+    ``franjas_extra`` agrega filas sin bloques, como destinos de un movimiento.
+    """
     codigos = sorted(set(DIAS_LABORABLES) | {a.dia_semana for a in asignaciones})
-    franjas = sorted({(a.hora_inicio, a.hora_fin) for a in asignaciones})
+    franjas = sorted({(a.hora_inicio, a.hora_fin) for a in asignaciones} | set(franjas_extra))
     celdas = {}
     for a in asignaciones:
         celdas.setdefault((a.hora_inicio, a.hora_fin, a.dia_semana), []).append(a)
     filas = [
-        {"inicio": inicio, "fin": fin, "celdas": [celdas.get((inicio, fin, dia), []) for dia in codigos]}
+        {
+            "inicio": inicio,
+            "fin": fin,
+            "celdas": [celdas.get((inicio, fin, dia), []) for dia in codigos],
+            "por_dia": [(dia, celdas.get((inicio, fin, dia), [])) for dia in codigos],
+        }
         for inicio, fin in franjas
     ]
     dias = [
