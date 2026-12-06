@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Docentes - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Docentes</div>{% endblock %}
+
+{% block content %}
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chip { background: var(--vino-claro); color: var(--vino); border: 0; border-radius: 16px; padding: 4px 12px; text-align: left; }
+  #id_cursos label, #id_campus label { font-weight: 400; }
+  #id_cursos input, #id_campus input { margin-right: 6px; }
+  #id_campus { display: flex; flex-wrap: wrap; column-gap: 20px; }
+  @media (max-width: 991.98px) {
+    #id_campus { display: block; }
+    table.tabla-docentes td.celda-nombre { font-weight: 700; font-size: 1.05rem; }
+  }
+</style>
+
+<div class="container-fluid p-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h2 fw-bold mb-0">Docentes</h1>
+    <a href="{% url 'academico:docente_crear' %}{{ sufijo_filtros }}" class="btn btn-primary">+ Nuevo docente</a>
+  </div>
+
+  <form method="get" action="{% url 'academico:docente_lista' %}" class="row g-2 align-items-center mb-3">
+    <div class="col col-md-6 col-xl-5">
+      <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar por cédula o nombre" placeholder="Buscar por cédula o nombre...">
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Buscar</button></div>
+  </form>
+
+  <div class="table-responsive tabla-desplazable con-menu-acciones" role="region" aria-label="Tabla de docentes" tabindex="0">
+    <table class="table table-hover align-middle tabla-docentes">
+      <thead>
+        <tr><th>Cédula</th><th>Nombre</th><th>Departamento</th><th>Campus</th><th>Cursos</th><th>Valor hora</th><th class="text-end">Acciones</th></tr>
+      </thead>
+      <tbody>
+        {% for docente in docentes %}
+          <tr>
+            <td data-label="" class="d-none d-lg-table-cell">{{ docente.cedula }}</td>
+            <td data-label="" class="celda-nombre">{{ docente.nombres }}</td>
+            <td data-label="">{{ docente.departamento.nombre }}<span class="d-lg-none">{% for c in docente.campus.all %}{% if forloop.first %} · {% endif %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></td>
+            <td data-label="" class="d-none d-lg-table-cell">{% for c in docente.campus.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+            <td data-label="" class="d-none d-lg-table-cell">{{ docente.cursos.all|length }}</td>
+            <td data-label="" class="d-none d-lg-table-cell">{% with valor=docente.valores_hora.all.0 %}{% if valor %}${{ valor.valor_hora|stringformat:"s" }} <span class="small text-muted">({{ valor.periodo.codigo }})</span>{% else %}—{% endif %}{% endwith %}</td>
+            <td class="text-end">
+              <div class="acciones-fila" data-menu-acciones>
+                <button type="button" class="boton-acciones" aria-label="Acciones de {{ docente.nombres }}" aria-controls="acciones-docente-{{ docente.pk }}" aria-expanded="false">&#8942;</button>
+                <div id="acciones-docente-{{ docente.pk }}" class="lista-acciones">
+                  <a href="{% url 'academico:docente_editar' docente.pk %}{{ sufijo_filtros }}" class="btn btn-outline-primary btn-sm">Editar</a>
+                  <form method="post" action="{% url 'academico:docente_eliminar' docente.pk %}" class="d-inline" data-confirmar="¿Eliminar al docente {{ docente.cedula }}? Se quitarán sus campus y cursos asociados. Esta acción no se puede deshacer." onsubmit="return confirm(this.dataset.confirmar);">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+                  </form>
+                </div>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">{% if q %}No se encontraron docentes.{% else %}Todavía no hay docentes.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if ventana %}
+  {% include "academico/_ventana.html" %}
+  <script>
+    // Cursos como etiquetas que se quitan y un selector para agregar otro. Sin script quedan las casillas.
+    (function () {
+      var casillas = document.getElementById("id_cursos");
+      if (!casillas) { return; }
+      var opciones = Array.from(casillas.querySelectorAll("input[type=checkbox]"));
+      if (!opciones.length) { return; }
+      var nombre = function (casilla) { return casilla.closest("label").textContent.trim(); };
+      var chips = document.createElement("div");
+      chips.className = "chips";
+      var selector = document.createElement("select");
+      selector.className = "form-select";
+      selector.setAttribute("aria-label", "Agregar otro curso");
+      function pintar() {
+        chips.replaceChildren();
+        selector.replaceChildren(new Option("+ Agregar otro curso", ""));
+        opciones.forEach(function (casilla) {
+          if (!casilla.checked) { selector.add(new Option(nombre(casilla), casilla.value)); return; }
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = nombre(casilla) + " ×";
+          chip.setAttribute("aria-label", "Quitar " + nombre(casilla));
+          chip.addEventListener("click", function () { casilla.checked = false; pintar(); selector.focus(); });
+          chips.append(chip);
+        });
+      }
+      selector.addEventListener("change", function () {
+        opciones.forEach(function (casilla) { if (casilla.value === selector.value) { casilla.checked = true; } });
+        pintar();
+        selector.focus();
+      });
+      casillas.hidden = true;
+      casillas.before(chips, selector);
+      pintar();
+    })();
+  </script>
+{% endif %}
+{% endblock %}

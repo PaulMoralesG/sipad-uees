@@ -1,0 +1,286 @@
+[
+  {
+    "kind": "clases",
+    "id": "00_general",
+    "title": "UML · Vista general · todas las clases y relaciones",
+    "file": "diagramas/clases_00_general",
+    "classes": [
+      "Institucion",
+      "Facultad",
+      "Departamento",
+      "Carrera",
+      "Campus",
+      "PlanEstudio",
+      "Curso",
+      "PlanEstudioCurso",
+      "Docente",
+      "DocenteCurso",
+      "DocenteValorHora",
+      "PeriodoAcademico",
+      "Recurso",
+      "TipoUso",
+      "DisponibilidadDocente",
+      "Demanda",
+      "Paralelo",
+      "Jornada",
+      "Horario",
+      "AsignacionHorario",
+      "User",
+      "Group",
+      "Auditoria",
+      "UsuarioBase",
+      "Administrador",
+      "Coordinador",
+      "Director",
+      "DocenteRol",
+      "Estudiante",
+      "TalentoHumano",
+      "MotorGeneracion"
+    ],
+    "relations": 41
+  },
+  {
+    "kind": "clases",
+    "id": "01_estructura",
+    "title": "UML · Académico · estructura institucional",
+    "file": "diagramas/clases_01_estructura",
+    "classes": [
+      "Institucion",
+      "Facultad",
+      "Departamento",
+      "Carrera",
+      "Campus"
+    ],
+    "relations": 4
+  },
+  {
+    "kind": "clases",
+    "id": "02_oferta",
+    "title": "UML · Académico · planes y cursos",
+    "file": "diagramas/clases_02_oferta",
+    "classes": [
+      "PlanEstudio",
+      "Curso",
+      "PlanEstudioCurso",
+      "Carrera"
+    ],
+    "relations": 4
+  },
+  {
+    "kind": "clases",
+    "id": "03_docentes",
+    "title": "UML · Académico · docentes y carga",
+    "file": "diagramas/clases_03_docentes",
+    "classes": [
+      "Docente",
+      "DocenteCurso",
+      "DocenteValorHora",
+      "Departamento",
+      "Curso",
+      "Campus",
+      "PeriodoAcademico"
+    ],
+    "relations": 7
+  },
+  {
+    "kind": "clases",
+    "id": "04_recursos",
+    "title": "UML · Académico · recursos físicos",
+    "file": "diagramas/clases_04_recursos",
+    "classes": [
+      "Recurso",
+      "TipoUso",
+      "Campus"
+    ],
+    "relations": 2
+  },
+  {
+    "kind": "clases",
+    "id": "05_disponibilidad",
+    "title": "UML · Disponibilidad · franjas docentes",
+    "file": "diagramas/clases_05_disponibilidad",
+    "classes": [
+      "DisponibilidadDocente",
+      "Docente",
+      "PeriodoAcademico"
+    ],
+    "relations": 2
+  },
+  {
+    "kind": "clases",
+    "id": "06_demanda",
+    "title": "UML · Demanda · apertura de paralelos",
+    "file": "diagramas/clases_06_demanda",
+    "classes": [
+      "Demanda",
+      "Paralelo",
+      "Jornada",
+      "PeriodoAcademico",
+      "Curso",
+      "Carrera",
+      "Campus"
+    ],
+    "relations": 6
+  },
+  {
+    "kind": "clases",
+    "id": "07_horarios",
+    "title": "UML · Horarios · versiones y asignaciones",
+    "file": "diagramas/clases_07_horarios",
+    "classes": [
+      "Horario",
+      "AsignacionHorario",
+      "PeriodoAcademico",
+      "Carrera",
+      "Paralelo",
+      "Docente",
+      "Recurso"
+    ],
+    "relations": 6
+  },
+  {
+    "kind": "clases",
+    "id": "08_seguridad",
+    "title": "UML · Seguridad y auditoría · implementación actual",
+    "file": "diagramas/clases_08_seguridad",
+    "classes": [
+      "User",
+      "Group",
+      "Auditoria"
+    ],
+    "relations": 2
+  },
+  {
+    "kind": "clases",
+    "id": "09_diseno",
+    "title": "UML · Diseño propuesto · roles y motor (sin implementar)",
+    "file": "diagramas/clases_09_diseno",
+    "classes": [
+      "UsuarioBase",
+      "Administrador",
+      "Coordinador",
+      "Director",
+      "DocenteRol",
+      "Estudiante",
+      "TalentoHumano",
+      "MotorGeneracion",
+      "DisponibilidadDocente",
+      "Horario"
+    ],
+    "relations": 8
+  },
+  {
+    "kind": "er",
+    "id": "01_estructura",
+    "title": "E-R Django · Académico · estructura institucional",
+    "file": "diagramas/er_01_estructura",
+    "classes": [
+      "Institucion",
+      "Facultad",
+      "Departamento",
+      "Carrera",
+      "Campus"
+    ],
+    "relations": 4
+  },
+  {
+    "kind": "er",
+    "id": "02_oferta",
+    "title": "E-R Django · Académico · planes y cursos",
+    "file": "diagramas/er_02_oferta",
+    "classes": [
+      "PlanEstudio",
+      "Curso",
+      "PlanEstudioCurso",
+      "Carrera"
+    ],
+    "relations": 3
+  },
+  {
+    "kind": "er",
+    "id": "03_docentes",
+    "title": "E-R Django · Académico · docentes y carga",
+    "file": "diagramas/er_03_docentes",
+    "classes": [
+      "Docente",
+      "DocenteCurso",
+      "DocenteValorHora",
+      "Docente_campus",
+      "Departamento",
+      "Curso",
+      "Campus",
+      "PeriodoAcademico"
+    ],
+    "relations": 7
+  },
+  {
+    "kind": "er",
+    "id": "04_recursos",
+    "title": "E-R Django · Académico · recursos físicos",
+    "file": "diagramas/er_04_recursos",
+    "classes": [
+      "Recurso",
+      "TipoUso",
+      "Recurso_tipos_uso",
+      "Campus"
+    ],
+    "relations": 3
+  },
+  {
+    "kind": "er",
+    "id": "05_disponibilidad",
+    "title": "E-R Django · Disponibilidad · franjas docentes",
+    "file": "diagramas/er_05_disponibilidad",
+    "classes": [
+      "DisponibilidadDocente",
+      "Docente",
+      "PeriodoAcademico"
+    ],
+    "relations": 2
+  },
+  {
+    "kind": "er",
+    "id": "06_demanda",
+    "title": "E-R Django · Demanda · apertura de paralelos",
+    "file": "diagramas/er_06_demanda",
+    "classes": [
+      "Demanda",
+      "Paralelo",
+      "Jornada",
+      "PeriodoAcademico",
+      "Curso",
+      "Carrera",
+      "Campus"
+    ],
+    "relations": 6
+  },
+  {
+    "kind": "er",
+    "id": "07_horarios",
+    "title": "E-R Django · Horarios · versiones y asignaciones",
+    "file": "diagramas/er_07_horarios",
+    "classes": [
+      "Horario",
+      "AsignacionHorario",
+      "PeriodoAcademico",
+      "Carrera",
+      "Paralelo",
+      "Docente",
+      "Recurso"
+    ],
+    "relations": 6
+  },
+  {
+    "kind": "er",
+    "id": "08_seguridad",
+    "title": "E-R Django · Seguridad y auditoría · implementación actual",
+    "file": "diagramas/er_08_seguridad",
+    "classes": [
+      "User",
+      "Group",
+      "Auditoria",
+      "User_groups"
+    ],
+    "relations": 3
+  }
+]

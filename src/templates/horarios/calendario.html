@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Calendario de horario - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / <a href="{% url 'horarios:index' %}?horario_id={{ horario.pk }}">Horarios</a> / Calendario</div>{% endblock %}
+
+{% block content %}
+<style>
+  .filtros-calendario select { width: auto; max-width: 100%; padding: 7px 36px 7px 10px; }
+  .marca-choque { display: inline-block; width: 14px; height: 14px; background: var(--error); }
+  .calendario-semana { min-width: 760px; }
+  .calendario-semana td { border-right: 1px solid #ddd; }
+  .calendario-semana .bloque + .bloque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ccc; }
+  .bloque-choque { color: var(--error); }
+  .calendario-semana .bloque-choque strong, .detalle-choques td:first-child { color: var(--error); font-weight: 700; }
+  .tarjeta-bloque { border: 1px solid #d5d5d5; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .tarjeta-bloque.bloque-choque { background: var(--error-fondo); border-color: var(--error); }
+  .dias-movil button { flex: 1; background: #fff; color: var(--vino); border: 0; border-right: 1.5px solid var(--vino); padding: 8px 2px; }
+  .dias-movil button:last-child { border-right: 0; }
+  .dias-movil button[aria-pressed="true"] { background: #cfe0fa; font-weight: 700; }
+  .dias-movil { border: 1.5px solid var(--vino); border-radius: 6px; overflow: hidden; }
+  @media (max-width: 991.98px) {
+    .filtros-calendario select { width: 100%; }
+    .envio-movil .btn { width: 100%; }
+  }
+</style>
+
+<div class="container-fluid p-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="h2 fw-bold mb-0">Calendario de horario</h1>
+      <span class="badge bg-warning text-dark fs-6" role="status">Estado: {{ horario.estado }}</span>
+    </div>
+    <div class="d-none d-lg-block">{% include "horarios/_envio.html" with origen="calendario" posicion="arriba" %}</div>
+  </div>
+  <p class="text-muted mb-3">{{ horario.carrera.nombre }} · {{ horario.periodo.codigo }} · Versión {{ horario.version }} · <a href="{% url 'horarios:index' %}?horario_id={{ horario.pk }}">Ver propuesta</a></p>
+
+  {% if tiene_choques %}
+    <div class="alert alert-danger" role="alert">&#10005; {% if total_choques == 1 %}Hay 1 choque. Corrígelo{% else %}Hay {{ total_choques }} choques. Corrígelos{% endif %} antes de enviar a aprobación.</div>
+  {% else %}
+    <div class="alert alert-success" role="status">Sin choques de docente, aula ni paralelo en la propuesta ni contra horarios vigentes del período.</div>
+  {% endif %}
+
+  <form method="get" class="filtros-calendario row g-2 align-items-center mb-3">
+    <div class="col-12 col-lg-auto">
+      <select name="horario" class="form-select" aria-label="Carrera y versión" onchange="if (this.form.nivel) { this.form.nivel.value = ''; } this.form.submit()">
+        {% for h in horarios_periodo %}
+          <option value="{{ h.pk }}" {% if h.pk == horario.pk %}selected{% endif %}>{{ h.carrera.nombre }} · v{{ h.version }} ({{ h.estado }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-lg-auto">
+      <select name="nivel" class="form-select" aria-label="Nivel" onchange="this.form.submit()">
+        <option value="">Todos los niveles</option>
+        {% for n in niveles %}
+          <option value="{{ n }}" {% if n == nivel %}selected{% endif %}>Nivel {{ n }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <noscript><div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Filtrar</button></div></noscript>
+    <div class="col-12 col-lg-auto d-none d-lg-flex align-items-center gap-2">
+      <span class="marca-choque" aria-hidden="true"></span> Choque de docente, aula o paralelo
+    </div>
+  </form>
+
+  {% if choques_ocultos %}
+    <div class="alert alert-warning" role="status">Hay choques en bloques de otros niveles. Elige «Todos los niveles» para verlos en el calendario.</div>
+  {% endif %}
+
+  {% if not filas_semana %}
+    <p class="text-center text-muted py-4">{% if nivel %}No hay bloques para ese nivel.{% else %}Este horario no tiene bloques asignados.{% endif %}</p>
+  {% else %}
+    <div class="d-none d-lg-block">
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Calendario semanal" tabindex="0">
+        <table class="table tabla-fija calendario-semana align-middle">
+          <thead>
+            <tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for fila in filas_semana %}
+              <tr>
+                <th scope="row" class="fw-normal text-nowrap">{{ fila.inicio|time:"H:i" }} - {{ fila.fin|time:"H:i" }}</th>
+                {% for celda in fila.celdas %}
+                  <td>
+                    {% for asig in celda %}
+                      <div class="bloque{% if asig.tiene_choque %} bloque-choque{% endif %}">
+                        <strong class="{% if not asig.tiene_choque %}fw-normal{% endif %}">{% if asig.tiene_choque %}¡Choque! {% endif %}{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</strong>
+                        <div class="small text-muted">{{ asig.docente.nombres }}</div>
+                      </div>
+                    {% empty %}—{% endfor %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="d-lg-none">
+      <div class="dias-movil d-none mb-3" role="group" aria-label="Día de la semana">
+        {% for dia in dias_semana %}
+          <button type="button" data-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}" aria-pressed="{% if dia.codigo == dia_activo %}true{% else %}false{% endif %}">{{ dia.corto }}</button>
+        {% endfor %}
+      </div>
+      {% for dia in dias_semana %}
+        <section data-panel-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}">
+          <h2 class="h6 fw-bold titulo-dia">{{ dia.nombre }}</h2>
+          {% for asig in dia.bloques %}
+            <div class="tarjeta-bloque{% if asig.tiene_choque %} bloque-choque{% endif %}">
+              <div class="small fw-bold">{{ asig.hora_inicio|time:"H:i" }} - {{ asig.hora_fin|time:"H:i" }}</div>
+              <div class="fw-bold">{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</div>
+              <div class="small">{{ asig.docente.nombres }}</div>
+              {% for mensaje in asig.mensajes_choque %}<div class="small mt-1">{{ mensaje }}</div>{% endfor %}
+            </div>
+          {% empty %}
+            <p class="text-muted">Sin clases este día.</p>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if filas_choques %}
+    <div class="d-none d-lg-block detalle-choques">
+      <h2 class="h5 mt-4">Detalle de choques</h2>
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de detalle de choques" tabindex="0">
+        <table class="table tabla-fija align-middle">
+          <thead><tr><th>Tipo</th><th>Dónde</th><th>Detalle</th></tr></thead>
+          <tbody>
+            {% for fila in filas_choques %}
+              <tr><td>{{ fila.tipo }}</td><td class="text-nowrap">{{ fila.donde }}</td><td>{{ fila.detalle }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="d-lg-none envio-movil mt-2">{% include "horarios/_envio.html" with origen="calendario" posicion="abajo" %}</div>
+</div>
+
+<script>
+  (function () {
+    var selector = document.querySelector(".dias-movil");
+    if (!selector) { return; }
+    var botones = Array.from(selector.querySelectorAll("button"));
+    function mostrar(dia) {
+      botones.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dia === dia)); });
+      document.querySelectorAll("[data-panel-dia]").forEach(function (panel) {
+        panel.hidden = panel.dataset.panelDia !== dia;
+        panel.querySelector(".titulo-dia").classList.add("visually-hidden");
+      });
+    }
+    botones.forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.dia); }); });
+    selector.classList.remove("d-none");
+    selector.classList.add("d-flex");
+    mostrar("{{ dia_activo }}");
+  })();
+</script>
+{% endblock %}

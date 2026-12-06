@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Estructura institucional - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Estructura institucional / {% if tab == 'campus' %}Campus{% elif tab == 'facultades' %}Facultades{% else %}Carreras{% endif %}</div>{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h2 fw-bold mb-0">Estructura institucional</h1>
+    {% if tab == 'campus' %}
+      <a href="{% url 'academico:campus_crear' %}" class="btn btn-primary">+ Nuevo campus</a>
+    {% elif tab == 'facultades' %}
+      <a href="{% url 'academico:facultad_crear' %}" class="btn btn-primary">+ Nueva facultad</a>
+    {% else %}
+      <a href="{% url 'academico:carrera_crear' %}" class="btn btn-primary">+ Nueva carrera</a>
+    {% endif %}
+  </div>
+
+  <!-- Pestañas: Facultades, Carreras y Campus (misma tabla y mismo tipo de formulario) -->
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link {% if tab == 'facultades' %}active{% endif %}" href="?tab=facultades{% if q %}&q={{ q|urlencode }}{% endif %}">Facultades</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if tab != 'facultades' and tab != 'campus' %}active{% endif %}" href="?tab=carreras{% if q %}&q={{ q|urlencode }}{% endif %}">Carreras</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if tab == 'campus' %}active{% endif %}" href="?tab=campus{% if q %}&q={{ q|urlencode }}{% endif %}">Campus</a>
+    </li>
+  </ul>
+
+  <form method="get" class="mb-3" style="max-width: 460px;">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input type="search" name="q" value="{{ q }}" class="form-control rounded-pill" aria-label="Buscar por código o nombre" placeholder="Buscar por código o nombre...">
+  </form>
+
+  <!-- TAB CAMPUS -->
+  {% if tab == 'campus' %}
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de campus" tabindex="0">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Ciudad</th>
+            <th>Institución</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in campus_list %}
+          <tr>
+            <td>{{ item.codigo }}</td>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.ciudad }}</td>
+            <td>{{ item.institucion.nombre }}</td>
+            <td class="text-end">
+              <a href="{% url 'academico:campus_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:campus_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el campus?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay campus registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB FACULTADES -->
+  {% elif tab == 'facultades' %}
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de facultades" tabindex="0">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Facultad</th>
+            <th>Institución</th>
+            <th>Carreras</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in facultades_list %}
+          <tr>
+            <td><code>{{ item.codigo }}</code></td>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.institucion.nombre }}</td>
+            <td>{{ item.total_carreras }}</td>
+            <td class="text-end">
+              <a href="{% url 'academico:facultad_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:facultad_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la facultad?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay facultades registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB CARRERAS -->
+  {% else %}
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de carreras" tabindex="0">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Carrera</th>
+            <th>Facultad</th>
+            <th>Modalidad</th>
+            <th>Planes</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in carreras_list %}
+          <tr>
+            <td><code>{{ item.codigo }}</code></td>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.facultad.nombre }}</td>
+            <td>{{ item.get_modalidad_display }}</td>
+            <td><span class="badge bg-info text-dark">{{ item.total_planes }}</span></td>
+            <td class="text-end">
+              <a href="{% url 'academico:carrera_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
+              <form method="post" action="{% url 'academico:carrera_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la carrera?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm" {% if item.total_planes > 0 %}title="Tiene planes de estudio asociados"{% endif %}>
+                  Eliminar
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No hay carreras registradas.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

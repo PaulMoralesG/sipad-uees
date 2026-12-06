@@ -6,7 +6,7 @@ Cada historia de usuario se programa en **su propia rama** y entra a `develop` s
 
 | Rama | Para qué | Quién sube |
 | --- | --- | --- |
-| `main` | Versión estable, se actualiza al cierre de cada Sprint | Solo Paúl (Scrum Master) |
+| `main` | Versión entregada: **no se trabaja ni se integra código aquí**. Solo se actualiza desde `develop` al cierre de cada Sprint | Solo Paúl (Scrum Master) |
 | `develop` | Integración del trabajo del Sprint | Solo vía Pull Request |
 | `feature/SIPAD-XX-descripcion` | Tu historia de usuario | Tú |
 
@@ -45,7 +45,7 @@ git push -u origin feature/SIPAD-23-login
 
 ## Reglas
 
-- Nunca subas directo a `main` ni a `develop`.
+- Nunca subas directo a `main` ni a `develop`. Todo el trabajo se hace en tu rama `feature/SIPAD-XX-...` creada desde `develop`, y el PR siempre va hacia `develop` (revisa que diga **base: develop**, nunca `main`).
 - Un Pull Request = una historia.
 - Commits pequeños y frecuentes, cada uno con la clave `SIPAD-XX`.
 - No subas contraseñas, `.env` ni archivos de la base de datos local.

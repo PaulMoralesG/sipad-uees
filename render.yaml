@@ -1,0 +1,61 @@
+# Despliegue de SIPAD en Render (Blueprint). Se conecta al repositorio de GitHub.
+# Se despliega solo en cada merge a develop. Plan gratis: para producción final cambiar los dos plan a starter y basic-256mb.
+# Las claves no van aquí: SIPAD_SECRET_KEY se genera sola y el resto lo da la base de datos.
+services:
+  - type: web
+    name: sipad
+    runtime: python
+    plan: free
+    branch: develop
+    rootDir: src
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application
+    healthCheckPath: /login/
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SIPAD_DEBUG
+        value: "0"
+      - key: SIPAD_SECRET_KEY
+        generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: SIPAD_ALLOWED_HOSTS
+        fromService:
+          name: sipad
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: SIPAD_DB_NAME
+        fromDatabase:
+          name: sipad-db
+          property: database
+      - key: SIPAD_DB_USER
+        fromDatabase:
+          name: sipad-db
+          property: user
+      - key: SIPAD_DB_PASSWORD
+        fromDatabase:
+          name: sipad-db
+          property: password
+      - key: SIPAD_DB_HOST
+        fromDatabase:
+          name: sipad-db
+          property: host
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      - key: SIPAD_DB_PORT
+        fromDatabase:
+          name: sipad-db
+          property: port
+
+databases:
+  - name: sipad-db
+    plan: free
+    ipAllowList: []

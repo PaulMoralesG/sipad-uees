@@ -9,6 +9,11 @@ class PlanEstudioCursoInline(admin.TabularInline):
     extra = 1
 
 
+class CursoTipoUsoInline(admin.TabularInline):
+    model = models.CursoTipoUso
+    extra = 1
+
+
 class DocenteCursoInline(admin.TabularInline):
     model = models.DocenteCurso
     extra = 1
@@ -45,25 +50,35 @@ class CarreraAdmin(admin.ModelAdmin):
 
 @admin.register(models.Campus)
 class CampusAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "ciudad", "institucion")
+    list_display = ("codigo", "nombre", "ciudad", "institucion")
+    search_fields = ("codigo", "nombre", "ciudad")
 
 
 @admin.register(models.Curso)
 class CursoAdmin(admin.ModelAdmin):
-    list_display = ("codigo", "nombre", "creditos", "horas_teoria", "horas_practica", "horas_laboratorio")
+    list_display = ("codigo", "nombre", "creditos", "horas_teoria", "horas_practica", "horas_laboratorio", "activo")
+    list_filter = ("activo",)
     search_fields = ("codigo", "nombre")
+    inlines = [CursoTipoUsoInline]
 
 
 @admin.register(models.PlanEstudio)
 class PlanEstudioAdmin(admin.ModelAdmin):
-    list_display = ("codigo", "carrera", "anio_vigencia", "estado")
+    list_display = ("codigo", "nombre", "carrera", "anio_vigencia", "estado")
     list_filter = ("carrera", "estado")
+    search_fields = ("codigo", "nombre")
     inlines = [PlanEstudioCursoInline]
+
+
+class FranjaInline(admin.TabularInline):
+    model = models.Franja
+    extra = 1
 
 
 @admin.register(models.Jornada)
 class JornadaAdmin(admin.ModelAdmin):
     list_display = ("nombre", "hora_inicio", "hora_fin")
+    inlines = [FranjaInline]
 
 
 @admin.register(models.PeriodoAcademico)

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Propuesta de horario - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Horarios / Propuesta</div>{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h1 class="h2 fw-bold mb-0">Propuesta de horario</h1>
+    {% if puede_consultar_reglas %}
+      <a href="{% url 'horarios:reglas_index' %}" class="btn btn-outline-secondary btn-sm">Reglas de asignación</a>
+    {% endif %}
+    {% if horario %}<span class="badge bg-warning text-dark fs-6" role="status">Estado: {{ horario.estado }}</span>{% endif %}
+  </div>
+  <p class="text-muted">La propuesta se genera en estado <strong>Borrador</strong> y respeta la disponibilidad docente, la capacidad, el tipo de aula y los horarios aprobados o publicados.</p>
+
+  <form method="post" class="row g-2 align-items-start mb-3" action="{% url 'horarios:generar' %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div></div>{% endif %}
+    {% for field in form %}
+      <div class="col-12 col-md-4 col-xl-3">
+        <label for="{{ field.id_for_label }}" class="form-label mb-1">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.errors %}<div class="invalid-feedback d-block" role="alert">{{ field.errors }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="col-12">
+      <button type="submit" class="btn btn-primary">Generar propuesta</button>
+    </div>
+  </form>
+  <style>#id_periodo, #id_carrera, #id_observacion { width: 100%; padding: 7px 10px; }</style>
+
+  {% if resultado %}
+    <h2 class="h5 mt-4">Resultado de la asignación</h2>
+    <p class="mb-2">{{ horario }} · Estado {{ horario.estado }} · Versión {{ horario.version }}</p>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <div class="progress flex-grow-1" style="max-width: 460px; height: 22px;" role="progressbar" aria-label="Paralelos asignados" aria-valuenow="{{ resultado.porcentaje_asignacion|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar bg-success" style="width: {{ resultado.porcentaje_asignacion|floatformat:'0u' }}%;"></div>
+      </div>
+      <strong>{{ resultado.porcentaje_asignacion|floatformat:2 }}% de paralelos asignados ({{ resultado.paralelos_asignados }} de {{ resultado.total_paralelos }})</strong>
+    </div>
+    <p>Bloques creados: {{ resultado.asignaciones_creadas }}</p>
+
+    {% if resultado.no_asignados %}
+      <h2 class="h5">Paralelos no asignados ({{ resultado.no_asignados|length }}) y su causa</h2>
+      <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de paralelos no asignados" tabindex="0">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Curso</th><th>Paralelo</th><th>Cupo</th><th>Causa</th></tr></thead>
+          <tbody>
+            {% for item in resultado.no_asignados %}
+              <tr>
+                <td><strong>{{ item.curso_codigo }}</strong> · {{ item.curso_nombre }}</td>
+                <td>{{ item.paralelo_codigo }}</td>
+                <td>{{ item.cupo }}</td>
+                <td>{{ item.causa }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif resultado.total_paralelos %}
+      <div class="alert alert-success" role="status">Todos los paralelos demandados fueron asignados sin conflictos.</div>
+    {% else %}
+      <div class="alert alert-warning" role="status">No hay paralelos demandados para ese período y carrera.</div>
+    {% endif %}
+  {% endif %}
+
+<style>
+  .badge-choque { display: inline-block; background: #c62828; color: #fff; font-size: .72rem; font-weight: bold; padding: 2px 6px; border-radius: 3px; }
+</style>
+
+  {% if horario %}
+    {% if tiene_choques %}
+      <div class="alert alert-danger mt-4" role="alert">&#10005; {% if total_choques == 1 %}Hay 1 choque. Corrígelo{% else %}Hay {{ total_choques }} choques. Corrígelos{% endif %} antes de enviar a aprobación.</div>
+    {% endif %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+      <a href="{% url 'horarios:calendario' horario.pk %}" class="btn btn-outline-secondary">Ver en calendario</a>
+      {% include "horarios/_envio.html" with origen="propuesta" posicion="propuesta" %}
+    </div>
+
+    <h2 class="h5 mt-4">Asignaciones · {{ horario }}</h2>
+    {% if horario.observacion %}<p class="text-muted">{{ horario.observacion }}</p>{% endif %}
+    <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de asignaciones" tabindex="0">
+      <table class="table table-hover align-middle">
+        <thead><tr><th>Día</th><th>Horario</th><th>Curso</th><th>Paralelo</th><th>Docente</th><th>Aula o recurso</th></tr></thead>
+        <tbody>
+          {% for asig in asignaciones %}
+            <tr{% if asig.tiene_choque %} class="table-danger fila-choque"{% endif %}>
+              <td>{{ asig.get_dia_semana_display }}{% if asig.tiene_choque %} <span class="badge-choque">CHOQUE</span>{% endif %}</td>
+              <td>{{ asig.hora_inicio|time:"H:i" }} – {{ asig.hora_fin|time:"H:i" }}</td>
+              <td>{{ asig.paralelo.demanda.curso.codigo }} – {{ asig.paralelo.demanda.curso.nombre }}</td>
+              <td>{{ asig.paralelo.codigo }}</td>
+              <td>{{ asig.docente.nombres }}</td>
+              <td>{{ asig.recurso.codigo }} (Cap. {{ asig.recurso.capacidad }})</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Este horario no tiene bloques asignados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <h2 class="h5 mt-4">Versiones recientes</h2>
+  <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de versiones de horario" tabindex="0">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Período</th><th>Carrera</th><th>Versión</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+      <tbody>
+        {% for h in versiones_recientes %}
+          <tr>
+            <td>{{ h.periodo.codigo }}</td>
+            <td>{{ h.carrera.nombre }}</td>
+            <td>v{{ h.version }}</td>
+            <td>{{ h.estado }}</td>
+            <td class="text-end"><a href="{% url 'horarios:index' %}?horario_id={{ h.pk }}" class="btn btn-outline-primary btn-sm">Ver detalle</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-4">Todavía no hay versiones de horario.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

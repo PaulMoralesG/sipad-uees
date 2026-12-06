@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # Módulos de SIPAD
-    "seguridad",
+    "seguridad.apps.SeguridadConfig",
     "academico",
     "disponibilidad",
     "demanda",
@@ -51,6 +51,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -71,6 +72,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "seguridad.context_processors.menu_lateral",
             ],
         },
     },
@@ -106,6 +108,12 @@ else:
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
+AUTHENTICATION_BACKENDS = [
+    "seguridad.backends.BackendBloqueoCuenta",
+    # Compatibilidad con las sesiones que Django creó antes del cambio.
+    "django.contrib.auth.backends.ModelBackend",
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
@@ -139,10 +147,47 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
+# Producción (DEBUG=0): detrás del proxy HTTPS de la plataforma.
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.environ.get('SIPAD_CSRF_TRUSTED_ORIGINS', '').split(',') if o
+]
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "login"
+
+# Render usa correo transaccional por HTTPS. Otros entornos pueden conservar SMTP o la consola.
+BREVO_API_KEY = (os.environ.get("BREVO_API_KEY") or os.environ.get("SIPAD_BREVO_API_KEY", "")).strip()
+BREVO_SENDER_EMAIL = (
+    os.environ.get("BREVO_SENDER_EMAIL")
+    or os.environ.get("BREVO_FROM_EMAIL")
+    or os.environ.get("SIPAD_FROM_EMAIL", "")
+).strip()
+BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "").strip()
+
+if BREVO_API_KEY or os.environ.get("RENDER") == "true":
+    correo_predeterminado = "config.email_backends.BrevoEmailBackend"
+elif DEBUG:
+    correo_predeterminado = "django.core.mail.backends.console.EmailBackend"
+else:
+    correo_predeterminado = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = os.environ.get("SIPAD_EMAIL_BACKEND") or correo_predeterminado
+EMAIL_HOST = os.environ.get("SIPAD_EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("SIPAD_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("SIPAD_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("SIPAD_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.environ.get("SIPAD_EMAIL_USE_TLS", "1") == "1"
+DEFAULT_FROM_EMAIL = os.environ.get("SIPAD_FROM_EMAIL", "SIPAD <sipad@uees.edu.ec>")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
