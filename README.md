@@ -16,6 +16,7 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Esquema de base de datos | [Gestión del esquema y migraciones](#gestión-del-esquema-y-migraciones) |
 | Reglas de trabajo con Git | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Documentación del Sprint 3 | [`docs/sprint3/`](docs/sprint3/README.md) |
+| Documentación del Sprint 4 | [`docs/sprint4/`](docs/sprint4/README.md) |
 | Sistema publicado (Render) | https://sipad-r58s.onrender.com |
 
 ## Equipo y módulos
