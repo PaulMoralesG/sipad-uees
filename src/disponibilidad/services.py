@@ -42,6 +42,28 @@ def periodo_abierto_para_disponibilidad(periodo: PeriodoAcademico, hoy: date | N
     return True, ""
 
 
+def cubre_disponibilidad_docente(
+    *, docente_id: int, periodo_id: int, dia_semana: int, inicio: time, fin: time,
+) -> bool:
+    """Comprueba que toda la clase quede cubierta, incluso por franjas contiguas."""
+    franjas = (
+        DisponibilidadDocente.objects.filter(
+            docente_id=docente_id, periodo_id=periodo_id, dia_semana=dia_semana,
+            hora_inicio__lt=fin, hora_fin__gt=inicio,
+        )
+        .order_by("hora_inicio")
+        .values_list("hora_inicio", "hora_fin")
+    )
+    cubierto_hasta = inicio
+    for desde, hasta in franjas:
+        if desde > cubierto_hasta:
+            break
+        cubierto_hasta = max(cubierto_hasta, hasta)
+        if cubierto_hasta >= fin:
+            return True
+    return False
+
+
 def existe_solapamiento_franja(
     docente: Docente,
     periodo: PeriodoAcademico,

@@ -4,6 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from auditoria.models import Auditoria
+from disponibilidad.models import DisponibilidadDocente
 
 from .tests import EscenarioChoquesHU11, H
 
@@ -19,6 +20,12 @@ class PantallaAjusteTests(EscenarioChoquesHU11, TestCase):
         # b1: Lunes 07-09 en A-101. b2: Martes 07-09, también en A-101.
         self.b1 = self.bloque(self.par_sw_1, self.doc_1, self.aula_1, dia=1)
         self.b2 = self.bloque(self.par_sw_2, self.doc_2, self.aula_1, dia=2)
+        DisponibilidadDocente.objects.bulk_create(
+            DisponibilidadDocente(
+                docente=docente, periodo=self.periodo, dia_semana=dia, hora_inicio=H(7), hora_fin=H(16),
+            )
+            for docente in (self.doc_1, self.doc_2) for dia in range(1, 6)
+        )
         self.ajuste = reverse("horarios:ajuste", args=[self.borrador.pk])
 
     def usuario(self, nombre, rol):
@@ -112,6 +119,30 @@ class PantallaAjusteTests(EscenarioChoquesHU11, TestCase):
         self.assertEqual((igual["estado"], igual["mensaje"]), ("igual", ""))
         self.assertEqual(invalido["estado"], "error")
         self.assertEqual(self.pendientes(), [])
+
+    def test_avisa_y_conserva_el_bloque_fuera_de_disponibilidad(self):
+        url = reverse("horarios:ajuste_probar", args=[self.borrador.pk])
+        respuesta = self.client.get(url, {"asignacion": self.b1.pk, "dia": 3, "hora": "15:00"}).json()
+
+        self.assertEqual(respuesta["estado"], "error")
+        self.assertIn("no tiene disponibilidad", respuesta["mensaje"])
+        self.assertContains(self.mover(self.b1, 3, "15:00", follow=True), "no tiene disponibilidad")
+        self.assertEqual(self.pendientes(), [])
+        self.b1.refresh_from_db()
+        self.assertEqual((self.b1.dia_semana, self.b1.hora_inicio, self.b1.hora_fin), (1, H(7), H(9)))
+
+    def test_guardar_revalida_si_se_retiro_la_disponibilidad(self):
+        self.mover(self.b1, 3, "09:00")
+        self.mover(self.b2, 4, "11:00")
+        self.assertEqual(len(self.pendientes()), 2)
+        DisponibilidadDocente.objects.filter(docente=self.doc_2, periodo=self.periodo, dia_semana=4).delete()
+
+        self.assertContains(self.accion("guardar"), "no tiene disponibilidad")
+        self.b1.refresh_from_db()
+        self.b2.refresh_from_db()
+        self.assertEqual((self.b1.dia_semana, self.b1.hora_inicio), (1, H(7)))
+        self.assertEqual((self.b2.dia_semana, self.b2.hora_inicio), (2, H(7)))
+        self.assertFalse(Auditoria.objects.filter(entidad="horario", accion="MODIFICAR").exists())
 
     def test_no_se_puede_terminar_despues_de_medianoche(self):
         respuesta = self.mover(self.b1, 3, "23:00", follow=True)

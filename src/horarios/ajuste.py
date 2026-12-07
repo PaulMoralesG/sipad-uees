@@ -3,7 +3,7 @@
 Cada movimiento se revalida contra el horario en edición y los vigentes del
 período sin guardarlo: queda pendiente en la sesión hasta «Guardar horario».
 Al guardar se aplica con ``ajuste_horario_con_validacion`` (SIPAD-123), que
-vuelve a comprobar los choques.
+vuelve a comprobar los choques y la disponibilidad docente.
 """
 from datetime import date, datetime, time
 
@@ -12,12 +12,13 @@ from django.db import transaction
 from academico.models import Franja, PeriodoAcademico
 from auditoria.services import registrar_auditoria
 from demanda.models import Demanda
+from disponibilidad.services import cubre_disponibilidad_docente
 
 from .calendario import NOMBRES_DIAS
 from .models import AsignacionHorario
 from .motor.choques import obtener_horarios_vigentes_periodo, tipos_choque_bloque
 from .motor.validador import validar_choques_bloque
-from .services import ajuste_horario_con_validacion
+from .services import AVISO_DISPONIBILIDAD, ajuste_horario_con_validacion
 
 FORMATO_HORA = "%H:%M"
 
@@ -155,6 +156,10 @@ def probar_movimiento(bloques, vigentes, bloque_id, dia, inicio):
     if conflictos:
         motivos = "; ".join(dict.fromkeys(_motivo(c, bloque, otros) for c in conflictos))
         return "choque", f"Choque: {motivos}. El bloque vuelve a su lugar.", fin
+    if not cubre_disponibilidad_docente(
+        docente_id=bloque.docente_id, periodo_id=bloque.horario.periodo_id, dia_semana=dia, inicio=inicio, fin=fin,
+    ):
+        return "error", f"{AVISO_DISPONIBILIDAD} El bloque vuelve a su lugar.", fin
     return "valido", f"Movimiento válido: {_nombre(bloque)} pasó a {NOMBRES_DIAS[dia]} {inicio:%H:%M}. Sin choques.", fin
 
 
