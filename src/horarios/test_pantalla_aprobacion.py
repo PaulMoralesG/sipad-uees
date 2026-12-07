@@ -1,4 +1,5 @@
 """Pantalla de aprobar y publicar horario según el wireframe HU13 (SIPAD-127)."""
+import unittest
 from unittest import mock
 
 from django.contrib.auth.models import Group, User
@@ -142,6 +143,7 @@ class PantallaAprobacionTests(EscenarioChoquesHU11, TestCase):
         with mock.patch.object(services, "aprobar_horario_servicio", servicio, create=True):
             self.assertContains(self.accion("aprobar"), "No se puede aprobar.")
 
+    @unittest.skipIf(hasattr(services, "aprobar_horario_servicio"), "Con SIPAD-126 integrado hay flujo real")
     def test_sin_el_servicio_de_sipad_126_no_cambia_el_estado(self):
         respuesta = self.accion("aprobar")
         self.assertContains(respuesta, "SIPAD-126")
