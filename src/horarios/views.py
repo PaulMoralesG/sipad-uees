@@ -210,10 +210,11 @@ def enviar_revision_view(request, horario_id: int):
 @exige_rol(*aprobacion.ROLES_CONSULTA)
 def aprobacion_lista_view(request):
     """Horarios En revisión o Aprobados que esperan una decisión (HU13 / SIPAD-127)."""
-    horarios = aprobacion.horarios_por_atender()
+    horarios = aprobacion.horarios_por_atender(request.user)
     for horario in horarios:
         horario.envio = aprobacion.quien_envio(horario)
-    return render(request, "horarios/aprobacion_lista.html", {"horarios": horarios})
+    sin_carreras = aprobacion.carreras_del_usuario(request.user) == set()
+    return render(request, "horarios/aprobacion_lista.html", {"horarios": horarios, "sin_carreras": sin_carreras})
 
 
 @login_required
@@ -221,6 +222,8 @@ def aprobacion_lista_view(request):
 def aprobacion_detalle_view(request, horario_id: int):
     """Detalle de un horario con sus choques y los botones que su rol puede usar."""
     horario = get_object_or_404(Horario.objects.select_related("periodo", "carrera"), pk=horario_id)
+    if not aprobacion.puede_ver(request.user, horario):
+        raise PermissionDenied(aprobacion.MENSAJE_FUERA_DE_ALCANCE)
     contexto_cal = _construir_contexto_calendario_y_choques(
         horario, choques=aprobacion.choques_que_bloquean(horario),
     )
@@ -252,6 +255,8 @@ def aprobacion_detalle_view(request, horario_id: int):
 def aprobacion_accion_view(request, horario_id: int, accion: str):
     """Aprobar, rechazar, publicar, enviar o crear una versión nueva del horario."""
     horario = get_object_or_404(Horario, pk=horario_id)
+    if not aprobacion.puede_ver(request.user, horario):
+        raise PermissionDenied(aprobacion.MENSAJE_FUERA_DE_ALCANCE)
     ok, mensaje = aprobacion.ejecutar(accion, horario, request.user, request.POST.get("observacion", ""))
     if ok:
         messages.success(request, mensaje)

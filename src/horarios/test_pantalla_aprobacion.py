@@ -6,6 +6,8 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
+from seguridad.models import CarreraAsignada
+
 from . import services
 from .tests import EscenarioChoquesHU11, H
 
@@ -21,6 +23,8 @@ class PantallaAprobacionTests(EscenarioChoquesHU11, TestCase):
             dia_semana=1, hora_inicio=H(7), hora_fin=H(9),
         )
         self.director = self.usuario("director_127", "Director de carrera")
+        for carrera in (self.carrera_sw, self.carrera_cd):
+            CarreraAsignada.objects.create(usuario=self.director, carrera=carrera)
         self.coordinador = self.usuario("coord_127", "Coordinador académico")
         self.client.force_login(self.director)
         self.detalle = reverse("horarios:aprobacion_detalle", args=[self.horario.pk])

@@ -9,6 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from auditoria.models import Auditoria
+from seguridad.models import CarreraAsignada
 
 from . import services
 from .tests import EscenarioChoquesHU11, H
@@ -33,6 +34,7 @@ class PantallaAprobacionConFlujoRealTests(EscenarioChoquesHU11, TestCase):
             dia_semana=2, hora_inicio=H(7), hora_fin=H(9),
         )
         self.director = self.usuario("director_real", "Director de carrera")
+        CarreraAsignada.objects.create(usuario=self.director, carrera=self.carrera_sw)
         self.coordinador = self.usuario("coord_real", "Coordinador académico")
 
     def usuario(self, nombre, rol):

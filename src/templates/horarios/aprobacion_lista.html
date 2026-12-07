@@ -30,7 +30,11 @@
       </table>
     </div>
   {% else %}
-    <p class="text-center text-muted py-4">No hay horarios esperando aprobación ni publicación.</p>
+    {% if sin_carreras %}
+      <div class="alert alert-warning" role="status">Todavía no tienes carreras asignadas. Pide a Administración que te asigne las carreras que diriges.</div>
+    {% else %}
+      <p class="text-center text-muted py-4">No hay horarios esperando aprobación ni publicación.</p>
+    {% endif %}
   {% endif %}
 </div>
 {% endblock %}
