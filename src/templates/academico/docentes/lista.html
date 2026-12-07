@@ -49,7 +49,7 @@
                 <button type="button" class="boton-acciones" aria-label="Acciones de {{ docente.nombres }}" aria-controls="acciones-docente-{{ docente.pk }}" aria-expanded="false">&#8942;</button>
                 <div id="acciones-docente-{{ docente.pk }}" class="lista-acciones">
                   <a href="{% url 'academico:docente_editar' docente.pk %}{{ sufijo_filtros }}" class="btn btn-outline-primary btn-sm">Editar</a>
-                  <form method="post" action="{% url 'academico:docente_eliminar' docente.pk %}" class="d-inline" data-confirmar="¿Eliminar al docente {{ docente.cedula }}? Se quitarán sus campus y cursos asociados. Esta acción no se puede deshacer." onsubmit="return confirm(this.dataset.confirmar);">
+                  <form method="post" action="{% url 'academico:docente_eliminar' docente.pk %}" class="d-inline" data-confirmar="¿Eliminar al docente {{ docente.cedula }}? Se quitarán sus campus y cursos asociados. Esta acción no se puede deshacer.">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
                   </form>

@@ -11,4 +11,7 @@
   </div>
   {% endfor %}
 </div>
+{% if not modulos %}
+<p class="text-muted">Tu cuenta aún no tiene módulos habilitados. Pide al administrador que te asigne un rol.</p>
+{% endif %}
 {% endblock %}

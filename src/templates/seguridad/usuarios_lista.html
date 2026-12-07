@@ -32,7 +32,7 @@
               <a href="{% url 'usuario_editar' usuario.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
               <a href="{% url 'asignar_roles' usuario.pk %}" class="btn btn-outline-primary btn-sm">Roles</a>
               {% if usuario.is_active and usuario.pk != request.user.pk %}
-                <form method="post" action="{% url 'usuario_desactivar' usuario.pk %}" class="d-inline" data-usuario="{{ usuario.username }}" onsubmit="return confirm('¿Desactivar al usuario ' + this.dataset.usuario + '? No podrá iniciar sesión.');">
+                <form method="post" action="{% url 'usuario_desactivar' usuario.pk %}" class="d-inline" data-confirmar="¿Desactivar al usuario {{ usuario.username }}? No podrá iniciar sesión." data-confirmar-boton="Desactivar">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
                 </form>
