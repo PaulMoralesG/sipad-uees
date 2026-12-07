@@ -16,7 +16,7 @@ class PantallaRecursosTests(CatalogoBase, TestCase):
         url = reverse("academico:recurso_lista")
         respuesta = self.client.get(url)
         for columna in ("Código", "Campus", "Capacidad", "Tipos de uso"):
-            self.assertContains(respuesta, f"<th>{columna}</th>", html=True)
+            self.assertContains(respuesta, f'<th scope="col">{columna}</th>', html=True)
         self.assertContains(respuesta, 'role="region" aria-label="Tabla de aulas y laboratorios" tabindex="0"')
         self.assertContains(respuesta, 'for="filtro-campus"')
         self.assertContains(respuesta, ">Filtrar</button>")

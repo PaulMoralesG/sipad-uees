@@ -25,7 +25,7 @@ class PantallaDocentesTests(CatalogoBase, TestCase):
         docente = self.crear()
         respuesta = self.client.get(reverse("academico:docente_lista"))
         for columna in ("Cédula", "Nombre", "Departamento", "Campus", "Cursos", "Valor hora"):
-            self.assertContains(respuesta, f"<th>{columna}</th>", html=True)
+            self.assertContains(respuesta, f'<th scope="col">{columna}</th>', html=True)
         self.assertContains(respuesta, "$25.00")
         self.assertContains(respuesta, "Samborondón, Quito")
         self.assertContains(respuesta, f'aria-controls="acciones-docente-{docente.pk}"')

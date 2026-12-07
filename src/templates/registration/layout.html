@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
 </head>
 <body class="login-body">
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
   <header class="login-header">
     <a class="login-brand" href="{% url 'login' %}" aria-label="SIPAD, inicio de sesión">
       <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -16,7 +17,7 @@
       <span>SIPAD</span>
     </a>
   </header>
-  <main>
+  <main id="contenido" tabindex="-1">
     {% for message in messages %}
       <p class="{{ message.tags }}" role="status">{{ message }}</p>
     {% endfor %}

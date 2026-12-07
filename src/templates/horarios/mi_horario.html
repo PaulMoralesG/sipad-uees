@@ -72,7 +72,7 @@
     {% else %}
       <div class="d-none d-lg-block">
         <div class="table-responsive tabla-desplazable" role="region" aria-label="Horario semanal" tabindex="0">
-          <table class="table tabla-fija calendario-semana align-middle">
+          <table aria-label="Horario semanal" class="table tabla-fija calendario-semana align-middle">
             <thead>
               <tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
             </thead>

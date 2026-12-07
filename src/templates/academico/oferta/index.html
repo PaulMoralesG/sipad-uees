@@ -60,15 +60,15 @@
 
   {% if tab == 'planes' %}
     <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de planes de estudio" tabindex="0">
-      <table class="table table-hover align-middle">
+      <table aria-label="Tabla de planes de estudio" class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Código</th>
-            <th>Carrera</th>
-            <th>Año Vigencia</th>
-            <th>Cursos</th>
-            <th>Estado</th>
-            <th class="text-end">Acciones</th>
+            <th scope="col">Código</th>
+            <th scope="col">Carrera</th>
+            <th scope="col">Año Vigencia</th>
+            <th scope="col">Cursos</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -106,17 +106,17 @@
 
   {% else %}
     <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de cursos" tabindex="0">
-      <table class="table table-hover align-middle">
+      <table aria-label="Tabla de cursos" class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Código</th>
-            <th>Curso</th>
-            <th>Planes y niveles</th>
-            <th>Teoría</th>
-            <th>Práctica</th>
-            <th>Laboratorio</th>
-            <th>Total h/sem</th>
-            <th class="text-end">Acciones</th>
+            <th scope="col">Código</th>
+            <th scope="col">Curso</th>
+            <th scope="col">Planes y niveles</th>
+            <th scope="col">Teoría</th>
+            <th scope="col">Práctica</th>
+            <th scope="col">Laboratorio</th>
+            <th scope="col">Total h/sem</th>
+            <th scope="col" class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>

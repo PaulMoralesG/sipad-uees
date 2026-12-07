@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Período y jornadas - SIPAD{% endblock %}
+{% block title %}{% if ventana %}{{ ventana.titulo }} · {% endif %}Período y jornadas - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Período y jornadas</div>{% endblock %}
 
@@ -77,8 +77,8 @@
   {% else %}
     <div class="d-none d-lg-block">
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de jornadas y franjas" tabindex="0">
-        <table class="table tabla-fija table-hover align-middle">
-          <thead><tr><th>Jornada</th><th>Franja</th><th>Hora inicio</th><th>Hora fin</th><th>Acciones</th></tr></thead>
+        <table aria-label="Tabla de jornadas y franjas" class="table tabla-fija table-hover align-middle">
+          <thead><tr><th scope="col">Jornada</th><th scope="col">Franja</th><th scope="col">Hora inicio</th><th scope="col">Hora fin</th><th scope="col">Acciones</th></tr></thead>
           <tbody>
             {% for jornada in jornadas %}
               {% for franja in jornada.franjas.all %}
