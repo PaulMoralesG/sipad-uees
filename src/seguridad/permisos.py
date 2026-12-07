@@ -20,6 +20,33 @@ def tiene_rol(user, nombres):
     return user.groups.filter(name__in=nombres).exists()
 
 
+ROLES_SIN_LIMITE_DE_CARRERA = ("Administrador", "Coordinador académico")
+
+
+def carreras_del_usuario(user):
+    """Ids de las carreras que puede ver y decidir, o ``None`` si no tiene límite.
+
+    Administración, Coordinación académica y superusuarios ven todas. Un Director de
+    carrera solo ve las que tiene asignadas (``CarreraAsignada``); sin ninguna, no ve nada.
+    """
+    if user.is_superuser or user.groups.filter(name__in=ROLES_SIN_LIMITE_DE_CARRERA).exists():
+        return None
+    return set(user.carreras_asignadas.values_list("carrera_id", flat=True))
+
+
+def puede_en_carrera(user, carrera_id):
+    carreras = carreras_del_usuario(user)
+    return carreras is None or carrera_id in carreras
+
+
+def puede_decidir_horario_en_carrera(user, carrera_id):
+    """Administración puede decidir en todas las carreras y Dirección en las asignadas."""
+    return tiene_rol(user, (ROL_ADMIN,)) or (
+        tiene_rol(user, ("Director de carrera",))
+        and user.carreras_asignadas.filter(carrera_id=carrera_id).exists()
+    )
+
+
 def exige_rol(*nombres):
     """Deja pasar solo a quien tiene alguno de los roles. El resto recibe 403."""
 

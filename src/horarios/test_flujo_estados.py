@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from auditoria.models import Auditoria
+from seguridad.models import CarreraAsignada
 
 from .motor.choques import obtener_horarios_vigentes_periodo
 from .services import (
@@ -22,6 +23,8 @@ class FlujoEstadosSIPAD126Tests(EscenarioChoquesHU11, TestCase):
         super().setUp()
         self.coordinador = self.usuario("coord_126", "Coordinador académico")
         self.director = self.usuario("dir_126", "Director de carrera")
+        for carrera in (self.carrera_sw, self.carrera_cd):
+            CarreraAsignada.objects.create(usuario=self.director, carrera=carrera)
         self.docente_user = self.usuario("docente_126", "Docente")
 
     def usuario(self, nombre, rol):
