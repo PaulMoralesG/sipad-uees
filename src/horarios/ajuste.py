@@ -22,8 +22,8 @@ from .services import ajuste_horario_con_validacion
 FORMATO_HORA = "%H:%M"
 MENSAJE_HORARIO_SIN_BLOQUES = (
     "Este horario no tiene bloques asignados. "
-    "No se pudieron ubicar clases porque los docentes no tienen disponibilidad dentro de la jornada. "
-    "Carga la disponibilidad de los docentes y vuelve a generar la propuesta."
+    "Revisa si hay paralelos en la demanda. "
+    "Carga la disponibilidad de los docentes dentro de la jornada si hace falta y vuelve a generar la propuesta."
 )
 
 

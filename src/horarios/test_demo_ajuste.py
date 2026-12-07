@@ -35,7 +35,7 @@ class DemoAjusteSIPAD149Tests(TestCase):
         periodo = PeriodoAcademico.objects.create(
             codigo="2027-REAL", fecha_inicio=date(2027, 4, 5), fecha_fin=date(2027, 8, 20),
         )
-        carrera = Carrera.objects.create(facultad=facultad, codigo="REAL-ISW", nombre="Ingeniería real")
+        carrera = Carrera.objects.create(facultad=facultad, codigo="REAL-ISW", nombre="Estudios de Demografía")
         curso = Curso.objects.create(codigo="REAL101", nombre="Curso real", creditos=2, horas_teoria=2)
         teoria, _ = TipoUso.objects.get_or_create(nombre="Teoría")
         aula = Recurso.objects.create(campus=campus, codigo="R-101", capacidad=40)
@@ -61,6 +61,7 @@ class DemoAjusteSIPAD149Tests(TestCase):
         real.refresh_from_db()
         self.assertFalse(real.asignaciones.exists())
         self.assertEqual(Horario.objects.filter(carrera=carrera).count(), 1)
+        self.assertEqual(DisponibilidadDocente.objects.filter(docente=docente, periodo=periodo).count(), 1)
         for codigo in ("DEMO-TI", "DEMO-ISW", "DEMO-ICD"):
             demo = Carrera.objects.get(codigo=codigo)
             periodo_demo = PeriodoAcademico.objects.get(codigo=PERIODO_DEMO)
@@ -102,6 +103,9 @@ class DemoAjusteSIPAD149Tests(TestCase):
         DisponibilidadDocente.objects.create(
             docente=docente, periodo=periodo, dia_semana=1, hora_inicio=time(18, 0), hora_fin=time(22, 0),
         )
+        DisponibilidadDocente.objects.create(
+            docente=docente, periodo=periodo, dia_semana=2, hora_inicio=time(7, 0), hora_fin=time(8, 0),
+        )
         Horario.objects.create(periodo=periodo, carrera=carrera, version=1, estado="Borrador")
 
         call_command("preparar_demo_ajuste")
@@ -118,3 +122,9 @@ class DemoAjusteSIPAD149Tests(TestCase):
             docente=docente, periodo=periodo, hora_inicio=time(18, 0),
         )
         self.assertTrue(fuera.exists())
+
+        martes = DisponibilidadDocente.objects.filter(docente=docente, periodo=periodo, dia_semana=2)
+        self.assertEqual(
+            list(martes.order_by("hora_inicio").values_list("hora_inicio", "hora_fin")),
+            [(time(7, 0), time(8, 0)), (time(8, 0), time(13, 0))],
+        )

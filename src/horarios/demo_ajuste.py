@@ -8,7 +8,7 @@ versiones en cada despliegue.
 """
 from datetime import date, time
 
-from django.db.models import Q
+from django.db import transaction
 
 from academico.models import (
     Campus,
@@ -45,9 +45,8 @@ def _minutos(valor):
     return valor.hour * 60 + valor.minute
 
 
-def es_demostracion(periodo, carrera):
-    texto = f"{periodo.codigo} {carrera.codigo} {carrera.nombre}".casefold()
-    return "demo" in texto
+def es_periodo_de_demostracion(periodo):
+    return "demo" in periodo.codigo.casefold().replace("-", " ").split()
 
 
 def borrador_con_bloques_sin_choques(periodo, carrera):
@@ -66,23 +65,29 @@ def asegurar_disponibilidad_en_jornada(docente, periodo, jornada):
 
     No borra la disponibilidad que ya tenía fuera de la jornada.
     """
-    existentes = DisponibilidadDocente.objects.filter(docente=docente, periodo=periodo)
-    dias_cubiertos = set()
-    for franja in existentes:
-        inicio = max(_minutos(franja.hora_inicio), _minutos(jornada.hora_inicio))
-        fin = min(_minutos(franja.hora_fin), _minutos(jornada.hora_fin))
-        if fin - inicio >= 120:
-            dias_cubiertos.add(franja.dia_semana)
-    for dia in (1, 2, 3, 4, 5):
-        if dia in dias_cubiertos:
+    franjas = DisponibilidadDocente.objects.filter(
+        docente=docente, periodo=periodo, dia_semana__in=range(1, 6),
+        hora_inicio__lt=jornada.hora_fin, hora_fin__gt=jornada.hora_inicio,
+    ).order_by("dia_semana", "hora_inicio")
+    por_dia = {dia: [] for dia in range(1, 6)}
+    for franja in franjas:
+        por_dia[franja.dia_semana].append((
+            max(franja.hora_inicio, jornada.hora_inicio),
+            min(franja.hora_fin, jornada.hora_fin),
+        ))
+
+    for dia, existentes in por_dia.items():
+        if any(_minutos(fin) - _minutos(inicio) >= 120 for inicio, fin in existentes):
             continue
-        DisponibilidadDocente.objects.get_or_create(
-            docente=docente,
-            periodo=periodo,
-            dia_semana=dia,
-            hora_inicio=jornada.hora_inicio,
-            hora_fin=jornada.hora_fin,
-        )
+        inicio_libre = jornada.hora_inicio
+        for inicio, fin in [*existentes, (jornada.hora_fin, jornada.hora_fin)]:
+            if _minutos(inicio) - _minutos(inicio_libre) >= 120:
+                DisponibilidadDocente.objects.get_or_create(
+                    docente=docente, periodo=periodo, dia_semana=dia,
+                    hora_inicio=inicio_libre, hora_fin=inicio,
+                )
+                break
+            inicio_libre = max(inicio_libre, fin)
 
 
 def _docentes_de(periodo, carrera):
@@ -92,7 +97,7 @@ def _docentes_de(periodo, carrera):
 
 def asegurar_borrador_demo(periodo, carrera):
     """Deja un Borrador con bloques y cero choques, o no genera otra versión vacía."""
-    if not es_demostracion(periodo, carrera):
+    if not es_periodo_de_demostracion(periodo):
         return "omitido"
     if not Demanda.objects.filter(periodo=periodo, carrera=carrera).exists():
         return "sin-demanda"
@@ -168,11 +173,11 @@ def crear_catalogo_demo():
         )
         aula.tipos_uso.add(teoria)
         docente, _ = Docente.objects.get_or_create(
-            cedula=cedula,
+            email=f"{codigo.lower()}@sipad-demo.edu.ec",
             defaults={
+                "cedula": cedula,
                 "departamento": departamento,
                 "nombres": docente_nombre,
-                "email": f"{codigo.lower()}@sipad-demo.edu.ec",
                 "tipo_contrato": "Tiempo completo",
                 "carga_maxima": 20,
             },
@@ -190,12 +195,10 @@ def crear_catalogo_demo():
 def pares_demo():
     vistos = set()
     demandas = Demanda.objects.select_related("periodo", "carrera").filter(
-        Q(carrera__codigo__icontains="demo")
-        | Q(carrera__nombre__icontains="demo")
-        | Q(periodo__codigo__icontains="demo")
+        periodo__codigo__icontains="demo"
     )
     for demanda in demandas:
-        if not es_demostracion(demanda.periodo, demanda.carrera):
+        if not es_periodo_de_demostracion(demanda.periodo):
             continue
         clave = (demanda.periodo_id, demanda.carrera_id)
         if clave in vistos:
@@ -204,6 +207,7 @@ def pares_demo():
         yield demanda.periodo, demanda.carrera
 
 
+@transaction.atomic
 def preparar_demo_ajuste():
     """Crea el catálogo DEMO y completa un Borrador útil por cada carrera de demostración."""
     crear_catalogo_demo()
