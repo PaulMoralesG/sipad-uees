@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Reglas de asignación - SIPAD{% endblock %}
+{% block title %}{% if regla_editando %}Editar regla {{ regla_editando.codigo }} · {% endif %}Reglas de asignación - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Reglas de asignación</div>{% endblock %}
 
@@ -50,7 +50,7 @@
   <h2 id="reglas-configuradas" class="h5">Reglas configuradas</h2>
   <p>La regla de carrera y período tiene prioridad sobre la de carrera, la de período y la general, en ese orden.</p>
   <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Tabla de reglas de asignación">
-    <table class="table tabla-tarjetas tabla-reglas align-middle">
+    <table aria-label="Tabla de reglas de asignación" class="table tabla-tarjetas tabla-reglas align-middle">
       <thead><tr>
         <th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Tipo</th>
         <th scope="col">Alcance</th><th scope="col">Valor</th><th scope="col">Estado</th>

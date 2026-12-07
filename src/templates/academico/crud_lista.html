@@ -9,11 +9,11 @@
   </div>
   {% if nota %}<p>{{ nota }}</p>{% endif %}
   <div class="table-responsive">
-  <table class="table table-hover align-middle">
+  <table class="table table-hover align-middle" aria-label="Lista de {{ titulo }}">
     <thead>
       <tr>
-        {% for encabezado in encabezados %}<th>{{ encabezado }}</th>{% endfor %}
-        <th>Acciones</th>
+        {% for encabezado in encabezados %}<th scope="col">{{ encabezado }}</th>{% endfor %}
+        <th scope="col">Acciones</th>
       </tr>
     </thead>
     <tbody>

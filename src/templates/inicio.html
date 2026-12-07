@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Bienvenido, {{ user.get_full_name|default:user.get_username }}</h2>
+<h1 class="h2">Bienvenido, {{ user.get_full_name|default:user.get_username }}</h1>
 <p>Roles: {% if roles %}{{ roles|join:", " }}{% else %}sin rol asignado{% endif %}</p>
 <div class="tarjetas">
   {% for nombre, descripcion, url, responsable in modulos %}
   <div class="tarjeta">
-    <h3>{% if url != "#" %}<a href="{{ url }}">{{ nombre }}</a>{% else %}{{ nombre }}{% endif %}</h3>
+    <h2 class="h3">{% if url != "#" %}<a href="{{ url }}">{{ nombre }}</a>{% else %}{{ nombre }}{% endif %}</h2>
     <p>{{ descripcion }}</p>
   </div>
   {% endfor %}

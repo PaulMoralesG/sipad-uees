@@ -31,7 +31,7 @@
   {% if not total_bloques %}
     <p>No hay clases con los filtros elegidos.</p>
   {% else %}
-    <table>
+    <table aria-label="Horario semanal">
       <thead>
         <tr><th scope="col" style="width: 90px">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
       </thead>

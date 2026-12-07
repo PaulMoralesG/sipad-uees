@@ -9,6 +9,7 @@
   <script src="{% static 'js/sipad.js' %}" defer></script>
 </head>
 <body>
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
   {% if user.is_authenticated %}
   <header class="app-cabecera">
     <button type="button" id="menu-toggle" class="boton-menu" aria-label="Menú principal" aria-controls="menu-principal" aria-expanded="false">&#9776;</button>
@@ -27,7 +28,7 @@
     {% endfor %}
   </nav>
   {% endif %}
-  <main class="app-contenido{% if not user.is_authenticated %} sin-menu{% endif %}">
+  <main id="contenido" tabindex="-1" class="app-contenido{% if not user.is_authenticated %} sin-menu{% endif %}">
     {% block migas %}{% endblock %}
     {% for message in messages %}
       <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="status">{{ message }}</div>

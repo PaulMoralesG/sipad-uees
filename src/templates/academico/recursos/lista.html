@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Aulas y laboratorios - SIPAD{% endblock %}
+{% block title %}{% if form %}{{ titulo }} · {% endif %}Aulas y laboratorios - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Recursos</div>{% endblock %}
 
@@ -31,9 +31,9 @@
   </form>
 
   <div class="table-responsive tabla-desplazable con-menu-acciones" role="region" aria-label="Tabla de aulas y laboratorios" tabindex="0">
-    <table class="table table-hover align-middle">
+    <table aria-label="Tabla de aulas y laboratorios" class="table table-hover align-middle">
       <thead>
-        <tr><th>Código</th><th>Campus</th><th>Capacidad</th><th>Tipos de uso</th><th class="text-end">Acciones</th></tr>
+        <tr><th scope="col">Código</th><th scope="col">Campus</th><th scope="col">Capacidad</th><th scope="col">Tipos de uso</th><th scope="col" class="text-end">Acciones</th></tr>
       </thead>
       <tbody>
         {% for recurso in recursos %}

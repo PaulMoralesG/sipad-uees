@@ -22,7 +22,7 @@ class PantallaPeriodoTests(CatalogoBase, TestCase):
         self.assertContains(respuesta, "Período académico")
         self.assertContains(respuesta, 'value="2027-1"')
         for columna in ("Jornada", "Franja", "Hora inicio", "Hora fin", "Acciones"):
-            self.assertContains(respuesta, f"<th>{columna}</th>", html=True)
+            self.assertContains(respuesta, f'<th scope="col">{columna}</th>', html=True)
         self.assertContains(respuesta, "<td>08:30</td>", html=True)
         self.assertContains(respuesta, reverse("academico:franja_editar", args=[franja.pk]))
         self.assertContains(respuesta, "+ Nueva franja")

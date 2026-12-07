@@ -82,4 +82,4 @@ class PlantillaBaseTests(TestCase):
         self.client.force_login(self.usuario)
         html = self.client.get(reverse("academico:estructura_index"), {"tab": "facultades"}).content.decode()
         cuerpo = html.split("<tbody>")[1].split("</tbody>")[0]
-        self.assertEqual(html.count("<th>") + html.count('<th class='), cuerpo.count("<td"))
+        self.assertEqual(html.count('<th scope="col"'), cuerpo.count("<td"))
