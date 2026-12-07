@@ -11,7 +11,9 @@
   </div>
   {% endfor %}
 </div>
-{% if not modulos %}
+{% if mi_horario_url %}
+<p><a class="btn btn-primary" href="{{ mi_horario_url }}">Mi horario</a></p>
+{% elif not modulos %}
 <p class="text-muted">Tu cuenta aún no tiene módulos habilitados. Pide al administrador que te asigne un rol.</p>
 {% endif %}
 {% endblock %}

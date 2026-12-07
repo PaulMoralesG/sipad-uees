@@ -6,7 +6,7 @@ exista, así el menú crece solo cuando se integra cada módulo.
 from django.urls import NoReverseMatch, reverse
 
 from disponibilidad.services import obtener_docente_usuario
-from seguridad.permisos import ROL_ADMIN, ROLES_CATALOGO, ROLES_REGLAS_LECTURA, tiene_rol
+from seguridad.permisos import ROL_ADMIN, ROLES_CATALOGO, ROLES_HORARIO_PUBLICADO, ROLES_REGLAS_LECTURA, tiene_rol
 
 OPCIONES = [
     ("Inicio", ["inicio"]),
@@ -37,7 +37,7 @@ ROLES_POR_OPCION = {
     "Horarios": (*ROLES_CATALOGO, "Director de carrera"),
     "Reglas de asignación": ROLES_REGLAS_LECTURA,
     "Por aprobar": ROLES_REGLAS_LECTURA,
-    "Mi horario": ("Docente", "Estudiante"),
+    "Mi horario": ROLES_HORARIO_PUBLICADO,
 }
 
 
