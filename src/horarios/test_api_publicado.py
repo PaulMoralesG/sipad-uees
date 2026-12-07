@@ -99,6 +99,30 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 401)
 
+    def test_vigencia_independiente_por_carrera_con_una_aprobacion_posterior(self):
+        self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=2, estado="Aprobado",
+        )
+        otra_carrera = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Publicado",
+        )
+        otro_bloque = self.bloque(self.par_cd_1, self.doc_1, self.aula_2, dia=3, horario=otra_carrera)
+        self.client.force_login(self.estudiante)
+
+        todo = self.client.get(self.url).json()
+        self.assertCountEqual([h["id"] for h in todo["horarios"]], [self.publicado.pk, otra_carrera.pk])
+        filtrado = self.client.get(self.url, {"carrera": self.carrera_cd.pk}).json()
+        self.assertEqual([h["id"] for h in filtrado["horarios"]], [otra_carrera.pk])
+        self.assertEqual([a["id"] for a in filtrado["asignaciones"]], [otro_bloque.pk])
+
+    def test_identificador_fuera_de_rango_devuelve_el_nombre_del_filtro(self):
+        self.client.force_login(self.estudiante)
+        for valor in ("0", str(2**63), "9" * 20):
+            with self.subTest(valor=valor):
+                respuesta = self.client.get(self.url, {"aula": valor})
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertEqual(respuesta.json(), {"error": "Filtro inválido: aula."})
+
     def test_sin_publicado_avisa_y_no_muestra_un_aprobado(self):
         self.publicado.estado = "Aprobado"
         self.publicado.save(update_fields=["estado"])

@@ -23,8 +23,11 @@ def _entero(valor, nombre):
     texto = str(valor).strip()
     if not texto.isascii() or not texto.isdecimal():
         raise ValueError(nombre)
+    texto = texto.lstrip("0")
+    if not texto or len(texto) > 19:
+        raise ValueError(nombre)
     numero = int(texto)
-    if not 0 < numero <= 2**63 - 1:
+    if numero > 2**63 - 1:
         raise ValueError(nombre)
     return numero
 
@@ -55,7 +58,8 @@ def horario_publicado(request):
     )
     if faltantes:
         return JsonResponse({"error": f"No se encontró: {', '.join(faltantes)}."}, status=404)
-    if filtros["periodo"] and periodo_con_publicado(filtros["periodo"]) is None:
+    periodo = periodo_con_publicado(filtros["periodo"])
+    if filtros["periodo"] and periodo is None:
         return JsonResponse({"error": "No se encontró el período."}, status=404)
 
     docente_id = filtros["docente"]
@@ -73,7 +77,6 @@ def horario_publicado(request):
             )
         docente_id = propio.pk
 
-    periodo = periodo_con_publicado(filtros["periodo"])
     if periodo is None:
         return JsonResponse(
             {

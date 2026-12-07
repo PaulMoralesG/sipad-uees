@@ -8,6 +8,7 @@ from academico.models import Carrera, Docente, PeriodoAcademico, Recurso
 from demanda.models import Paralelo
 
 from .models import AsignacionHorario, Horario
+from .motor.choques import obtener_horarios_vigentes_periodo
 
 
 def periodo_con_publicado(periodo_id=None):
@@ -25,13 +26,14 @@ def periodo_con_publicado(periodo_id=None):
 
 def horarios_publicados_vigentes(periodo, carrera_id=None):
     """Última versión Publicada de cada carrera. Una versión posterior no publicada no entra."""
-    vigentes = {}
-    publicados = Horario.objects.filter(periodo=periodo, estado="Publicado").select_related("carrera", "periodo")
+    publicados = (
+        obtener_horarios_vigentes_periodo(periodo.pk)
+        .filter(estado="Publicado")
+        .select_related("carrera", "periodo")
+    )
     if carrera_id:
         publicados = publicados.filter(carrera_id=carrera_id)
-    for horario in publicados.order_by("carrera_id", "-version"):
-        vigentes.setdefault(horario.carrera_id, horario)
-    return list(vigentes.values())
+    return list(publicados.order_by("carrera_id"))
 
 
 def asignaciones_publicadas(horarios, *, docente_id=None, paralelo_id=None, aula_id=None):
