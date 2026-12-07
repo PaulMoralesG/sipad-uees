@@ -15,7 +15,7 @@
   </div>
   <p class="text-muted">La propuesta se genera en estado <strong>Borrador</strong> y respeta la disponibilidad docente, la capacidad, el tipo de aula y los horarios aprobados o publicados.</p>
 
-  <form method="post" class="row g-2 align-items-start mb-3" action="{% url 'horarios:generar' %}" novalidate>
+  <form method="post" class="row g-2 align-items-start mb-3" action="{% url 'horarios:generar' %}" data-confirmar="¿Generar la propuesta? Se creará una nueva versión en Borrador para la carrera y el período elegidos." data-confirmar-boton="Generar" data-confirmar-estilo="primary" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div></div>{% endif %}
     {% for field in form %}

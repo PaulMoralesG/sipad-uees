@@ -23,7 +23,7 @@
           <td class="text-nowrap">
             {% if fila.editar_url %}<a class="btn btn-outline-primary btn-sm" href="{{ fila.editar_url }}">Editar</a>{% endif %}
             {% if fila.eliminar_url %}
-              <form method="post" action="{{ fila.eliminar_url }}" class="d-inline">
+              <form method="post" action="{{ fila.eliminar_url }}" class="d-inline" data-confirmar="¿Eliminar el registro {{ fila.valores.0 }}? Esta acción no se puede deshacer." data-confirmar-boton="Eliminar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>

@@ -60,8 +60,12 @@
       origen: evento.submitter || document.activeElement,
     };
     document.getElementById("dialogo-confirmar-mensaje").textContent = mensaje;
-    document.getElementById("dialogo-confirmar-aceptar").textContent =
-      formulario.getAttribute("data-confirmar-boton") || "Eliminar";
+    var aceptar = document.getElementById("dialogo-confirmar-aceptar");
+    aceptar.textContent = formulario.getAttribute("data-confirmar-boton") || "Eliminar";
+    // Rojo para eliminar, quitar o desactivar; azul para acciones que solo cambian de estado.
+    var primario = formulario.getAttribute("data-confirmar-estilo") === "primary";
+    aceptar.classList.toggle("btn-primary", primario);
+    aceptar.classList.toggle("btn-danger", !primario);
     caja.showModal();
     document.getElementById("dialogo-confirmar-cancelar").focus();
   });

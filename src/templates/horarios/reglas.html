@@ -76,14 +76,17 @@
           {% if puede_editar %}
           <td><div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-primary btn-sm" href="{% url 'horarios:regla_editar' regla.pk %}">Editar</a>
-            <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}">
-              {% csrf_token %}
-              {% if regla.activa %}
+            {% if regla.activa %}
+              <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}" data-confirmar="¿Desactivar la regla {{ regla.nombre }}? Dejará de aplicarse al generar y validar horarios." data-confirmar-boton="Desactivar">
+                {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
-              {% else %}
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}" data-confirmar="¿Activar la regla {{ regla.nombre }}? Se aplicará al generar y validar horarios." data-confirmar-boton="Activar" data-confirmar-estilo="primary">
+                {% csrf_token %}
                 <button type="submit" class="btn btn-outline-primary btn-sm">Activar</button>
-              {% endif %}
-            </form>
+              </form>
+            {% endif %}
           </div></td>
           {% endif %}
         </tr>
