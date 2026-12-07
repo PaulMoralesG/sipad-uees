@@ -6,7 +6,7 @@ existe, la acción avisa en lugar de cambiar el estado, así la pantalla puede p
 antes de integrar el backend.
 """
 from auditoria.models import Auditoria
-from seguridad.permisos import tiene_rol
+from seguridad.permisos import carreras_del_usuario, puede_en_carrera, tiene_rol
 
 from . import services
 from .models import Horario
@@ -26,24 +26,12 @@ ROLES_DECIDE = ("Director de carrera", "Administrador")
 ROLES_COORDINA = ("Coordinador académico", "Administrador")
 
 ESTADOS_POR_ATENDER = ("En revisión", "Aprobado")
-ROLES_SIN_LIMITE = ("Administrador", "Coordinador académico")
 MENSAJE_FUERA_DE_ALCANCE = "Este horario es de una carrera que no tienes asignada."
 
 
-def carreras_del_usuario(usuario):
-    """Ids de las carreras que puede ver y decidir, o ``None`` si no tiene límite.
-
-    Administración, Coordinación académica y superusuarios ven todas. Un Director de
-    carrera solo ve las que tiene asignadas (``CarreraAsignada``); sin ninguna, no ve nada.
-    """
-    if usuario.is_superuser or usuario.groups.filter(name__in=ROLES_SIN_LIMITE).exists():
-        return None
-    return set(usuario.carreras_asignadas.values_list("carrera_id", flat=True))
-
-
 def puede_ver(usuario, horario):
-    carreras = carreras_del_usuario(usuario)
-    return carreras is None or horario.carrera_id in carreras
+    return puede_en_carrera(usuario, horario.carrera_id)
+
 
 # clave -> servicio que la ejecuta, parámetros extra y aviso de éxito si el servicio no lo trae.
 ACCIONES = {

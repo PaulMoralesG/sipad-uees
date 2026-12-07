@@ -74,3 +74,25 @@ class AlcanceDireccionTests(EscenarioChoquesHU11, TestCase):
     def test_no_se_asigna_dos_veces_la_misma_carrera(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             CarreraAsignada.objects.create(usuario=self.director_sw, carrera=self.carrera_sw)
+
+    def test_los_servicios_de_aprobar_y_rechazar_respetan_la_carrera(self):
+        from .services import aprobar_horario_servicio, rechazar_horario_servicio
+
+        aprobado = aprobar_horario_servicio(horario_id=self.h_cd.pk, usuario=self.director_sw)
+        rechazado = rechazar_horario_servicio(horario_id=self.h_cd.pk, usuario=self.director_sw, observacion="No.")
+
+        for resultado, clave in ((aprobado, "aprobado"), (rechazado, "rechazado")):
+            self.assertFalse(resultado[clave])
+            self.assertIs(resultado["permiso"], False)
+        self.h_cd.refresh_from_db()
+        self.assertEqual(self.h_cd.estado, "En revisión")
+
+    def test_la_api_responde_403_para_otra_carrera_y_acepta_la_propia(self):
+        otra = self.client.post(reverse("horario_aprobar", args=[self.h_cd.pk]))
+        self.assertEqual(otra.status_code, 403)
+        self.h_cd.refresh_from_db()
+        self.assertEqual(self.h_cd.estado, "En revisión")
+
+        otra = self.client.post(reverse("horario_rechazar", args=[self.h_cd.pk]), {"observacion": "No."})
+        self.assertEqual(otra.status_code, 403)
+
