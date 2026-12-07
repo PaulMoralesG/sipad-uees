@@ -9,6 +9,7 @@ ROL_ADMIN = "Administrador"
 ROLES_REGLAS_LECTURA = ("Administrador", "Coordinador académico", "Director de carrera")
 ROLES_REGLAS_ESCRITURA = ("Administrador", "Coordinador académico")
 ROLES_CATALOGO = ("Administrador", "Coordinador académico")
+ROLES_HORARIO_PUBLICADO = (*ROLES_CATALOGO, "Docente", "Estudiante")
 
 
 def tiene_rol(user, nombres):

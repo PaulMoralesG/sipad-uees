@@ -39,4 +39,7 @@ def modulos_visibles(user):
 @login_required
 def inicio(request):
     roles = list(request.user.groups.values_list("name", flat=True))
-    return render(request, "inicio.html", {"modulos": modulos_visibles(request.user), "roles": roles})
+    contexto = {"modulos": modulos_visibles(request.user), "roles": roles}
+    if not contexto["modulos"] and opcion_habilitada(request.user, "Mi horario"):
+        contexto["mi_horario_url"] = url_de_opcion("Mi horario")
+    return render(request, "inicio.html", contexto)
