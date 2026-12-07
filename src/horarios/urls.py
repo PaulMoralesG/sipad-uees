@@ -14,6 +14,7 @@ urlpatterns = [
     path("aprobacion/", views.aprobacion_lista_view, name="aprobacion_lista"),
     path("<int:horario_id>/aprobacion/", views.aprobacion_detalle_view, name="aprobacion_detalle"),
     path("<int:horario_id>/aprobacion/<slug:accion>/", views.aprobacion_accion_view, name="aprobacion_accion"),
+    path("mi-horario/", views.mi_horario_view, name="mi_horario"),
     path("<int:horario_id>/calendario/", views.calendario_horario_view, name="calendario"),
     path("<int:horario_id>/enviar-revision/", views.enviar_revision_view, name="enviar_revision"),
     path("<int:horario_id>/ajuste/", views.ajuste_horario_view, name="ajuste"),
