@@ -1,12 +1,16 @@
 # Pruebas integrales del MVP de SIPAD
 
-**Corte del 1 de diciembre de 2026 · En curso**
+**Corte del 7 de diciembre de 2026 · En curso**
 
-[SIPAD-110](https://sipad-uees.atlassian.net/browse/SIPAD-110) · [develop en 48d25bd](https://github.com/PaulMoralesG/sipad-uees/commit/48d25bd7f028f092a5757235a6e78736d2f91afe)
+[SIPAD-110](https://sipad-uees.atlassian.net/browse/SIPAD-110) · [develop en 56536f0](https://github.com/PaulMoralesG/sipad-uees/commit/56536f0ea0ed35081d2fde075dc194cf0ab8f51a)
 
-La prueba recorrió el flujo desde el acceso hasta el envío a revisión de una propuesta. Quedan por ejecutar la aprobación, la publicación y la consulta del horario publicado.
+En entorno aislado se verificó el recorrido hasta publicación y consulta, con evidencia de permisos, vigencia del horario y filtros. En Render se revalidaron el bloqueo por disponibilidad, la detección de choques y Deshacer. El cierre integral sigue pendiente de la publicación y el PDF con los datos DEMO en Render, de la importación parcial de Excel y de las comprobaciones de interfaz indicadas al final.
 
-## Entorno y datos
+## Recorrido inicial del 1 de diciembre
+
+El primer corte cubrió acceso, catálogos, disponibilidad, demanda, generación, calendario y envío a revisión. Sus resultados y capturas corresponden a [develop en 48d25bd](https://github.com/PaulMoralesG/sipad-uees/commit/48d25bd7f028f092a5757235a6e78736d2f91afe).
+
+### Entorno y datos
 
 Se migró una base SQLite en memoria y se ejecutó la carga de [SIPAD-92](../sprint3/qa/datos_semilla_SIPAD-92.md). La prueba usó el cliente HTTP de Django, con inicio de sesión y comprobación CSRF, con cuentas sintéticas de Coordinación académica y Docente.
 
@@ -21,7 +25,7 @@ python manage.py test --noinput
 
 El período `QA-2027-1` quedó con 2 carreras, 10 cursos, 8 docentes, 8 recursos, 16 franjas de disponibilidad y 12 paralelos.
 
-## Resultado por paso
+### Resultado por paso
 
 | Paso | Acción | Resultado observado |
 | --- | --- | --- |
@@ -32,7 +36,7 @@ El período `QA-2027-1` quedó con 2 carreras, 10 cursos, 8 docentes, 8 recursos
 | Propuesta y calendario | Generar la versión 1 para cada carrera y abrir su calendario. | Ambas propuestas quedaron en Borrador y cada calendario mostró cero choques. |
 | Envío a revisión | Desde el calendario, enviar la propuesta de Software como Coordinación. | La propuesta pasó a En revisión, volvió al calendario con cero choques y quedó un evento `ENVIAR_REVISION` en la bitácora. |
 
-### Cobertura de generación
+#### Cobertura de generación
 
 | Carrera | Paralelos asignados | Cobertura | Choques del calendario |
 | --- | ---: | ---: | ---: |
@@ -45,17 +49,17 @@ El motor reportó el paralelo `QA92-C10 / P01` de Ciencia de Datos como no asign
 
 Evidencia previa del [primer recorrido del MVP](https://sipad-uees.atlassian.net/browse/SIPAD-110?focusedCommentId=10561), el [cierre de QA del motor](https://sipad-uees.atlassian.net/browse/SIPAD-106?focusedCommentId=10608) y la [regresión de generación](https://sipad-uees.atlassian.net/browse/SIPAD-32?focusedCommentId=10622).
 
-## Capturas del recorrido
+### Capturas del recorrido inicial
 
 Las capturas se tomaron en el navegador con el período sintético `QA-2027-1` y el mismo código de aplicación del corte `48d25bd`.
 
-### Demanda del período
+#### Demanda del período
 
 El filtro de período muestra 11 registros de demanda y 12 paralelos.
 
 ![Demanda académica de QA-2027-1 con 12 paralelos generados](evidencia/sipad-110/01-demanda.jpg)
 
-### Propuestas generadas
+#### Propuestas generadas
 
 Software asignó sus 6 paralelos y quedó en Borrador (v1).
 
@@ -65,21 +69,56 @@ Ciencia de Datos asignó 5 de 6. La tabla explica por qué quedó pendiente el p
 
 ![Propuesta de Ciencia de Datos con 5 de 6 paralelos y el motivo del faltante](evidencia/sipad-110/03-propuesta-ciencia-datos.jpg)
 
-### Envío a revisión
+#### Envío a revisión
 
 El calendario de Software muestra la versión 1 **En revisión** y cero choques de docente, aula o paralelo.
 
 ![Calendario semanal de Software en revisión y sin choques](evidencia/sipad-110/04-calendario-en-revision.jpg)
 
+## Evidencia posterior al recorrido inicial
+
+### Perfiles, acceso y reglas
+
+- **4 de diciembre.** Se repitió el recorrido en [develop c007d4d](https://github.com/PaulMoralesG/sipad-uees/commit/c007d4deab51710a211e6942909d3f0f8c5e97db). La matriz cubrió los seis roles, un Docente sin ficha y una cuenta sin rol, con 109 solicitudes HTTP. Se verificaron el alta, los roles múltiples, la persistencia de disponibilidad y el correo de confirmación capturado localmente. Software volvió a asignar 6/6 y Ciencia de Datos 5/6, con cero choques en ambos. Dirección pudo consultar la propuesta enviada a revisión. PostgreSQL 16.15 registró 194 aprobadas y SQLite 192 aprobadas con 2 omisiones. [Evidencia de perfiles](https://sipad-uees.atlassian.net/browse/SIPAD-110?focusedCommentId=10689).
+- **Correcciones integradas por #121.** Inicio aplica el mismo criterio que el menú, respeta la unión de roles y exige permiso de lectura para mostrar Auditoría. Se validó el rechazo de correos duplicados entre cuentas activas al crear, editar o reactivar, y la conservación del acceso a Disponibilidad. El diálogo de confirmación conserva el botón original y se aplica a un solo envío. Se verificaron Cancelar, Escape, retorno de foco y una eliminación sintética en escritorio y a 390 px. La combinación con develop ejecutó 226 casos en SQLite, con 2 omisiones. [Revisión #121](https://github.com/PaulMoralesG/sipad-uees/pull/121#pullrequestreview-6225097824) · [Merge ac41c84](https://github.com/PaulMoralesG/sipad-uees/commit/ac41c842c7d59cc557b671829cd883cf5408e37b) · [SIPAD-110](https://sipad-uees.atlassian.net/browse/SIPAD-110?focusedCommentId=10716).
+- **Correo y regresiones previas.** Render entregó los correos de recuperación y de confirmación de disponibilidad. El cambio de contraseña y el rechazo de un enlace reutilizado se comprobaron en local. HU07 y HU08 quedaron conformes y el registro manual de demanda sigue cubierto. El cierre de HU16 verificó carga, tipos, rangos, precedencia, permisos y el efecto de las reglas en la generación. El motor también pasó la regresión de la sesión de 07:57 a 08:42 con una pausa de 12 minutos y el filtro de tipo de aula. [SIPAD-65](https://sipad-uees.atlassian.net/browse/SIPAD-65?focusedCommentId=10617) · [SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) · [SIPAD-105](https://sipad-uees.atlassian.net/browse/SIPAD-105?focusedCommentId=10607) · [SIPAD-32](https://sipad-uees.atlassian.net/browse/SIPAD-32?focusedCommentId=10622).
+
+### Ajuste manual, publicación y consulta
+
+La integración de las pantallas de ajuste, aprobación y consulta resolvió los conflictos que se habían registrado en el [corte del 6 de diciembre](https://sipad-uees.atlassian.net/browse/SIPAD-110?focusedCommentId=10711).
+
+| Caso | Resultado y alcance | Evidencia |
+| --- | --- | --- |
+| RG-08 · HU12, ajuste manual | #117 integró el calendario de ajuste y pasó 28/28 pruebas dirigidas en develop el 06/12. El PO confirmó que un movimiento fuera de disponibilidad debe bloquearse, avisar y conservar la posición. #127 lo corrigió tanto en la vista previa como al guardar. En local se verificaron franjas contiguas, guardado, Deshacer, rechazo de horarios fuera de Borrador y reversión de todo el lote si cambia la disponibilidad antes de guardar. #127 pasó 248/248 en PostgreSQL 16 y 39/39 dirigidas en SQLite. | [#117](https://github.com/PaulMoralesG/sipad-uees/pull/117) · [Decisión del PO](https://sipad-uees.atlassian.net/browse/SIPAD-34?focusedCommentId=10731) · [Evidencia #127](https://github.com/PaulMoralesG/sipad-uees/pull/127#issuecomment-7496258421) · [Merge e410146](https://github.com/PaulMoralesG/sipad-uees/commit/e410146deb25bc69aa2024739fe8c144fdbb8de0) |
+| RG-06 · HU13, aprobación y publicación | #124 cubrió transiciones, permisos, observaciones inválidas y protección de versiones anteriores. #120 pasó el recorrido en navegador local con servicios reales. Un rechazo sin observación conservó el estado. El rechazo con observación abrió una V2 en Borrador. Coordinación la envió a revisión, Dirección la aprobó y Coordinación la publicó. La pantalla, el servicio y la API limitan las decisiones a la carrera asignada, también para una cuenta con Dirección y Coordinación. En PostgreSQL hubo 294 aprobadas y 1 omitida. En SQLite, 292 aprobadas y 3 omitidas. | [#124](https://github.com/PaulMoralesG/sipad-uees/pull/124) · [Revisión #120](https://github.com/PaulMoralesG/sipad-uees/pull/120#pullrequestreview-6229766768) · [Merge 2c1fa9a](https://github.com/PaulMoralesG/sipad-uees/commit/2c1fa9a7d9cc8d0f9beaf02dc6566264730e84f7) · [SIPAD-128](https://sipad-uees.atlassian.net/browse/SIPAD-128?focusedCommentId=10765) |
+| RG-07 · HU14, consulta del publicado | Con la API real, V1 se mantuvo vigente mientras V2 estaba en borrador, revisión o aprobada. Publicar V2 actualizó la consulta y conservó V1 como antecedente. #125 pasó 7/7 pruebas dirigidas. #119 alineó los accesos de Docente, Estudiante y Coordinación, incluyó el acceso desde Inicio y conservó filtros en la vista de impresión. A 390 px se cotejaron clase, franja y aula. #119 pasó 261/261 pruebas en PostgreSQL y 50/50 dirigidas en SQLite. En el recorrido posterior de #120, la vista de impresión de V2 conservó el filtro Aula. | [#125](https://github.com/PaulMoralesG/sipad-uees/pull/125) · [Revisión #119](https://github.com/PaulMoralesG/sipad-uees/pull/119#pullrequestreview-6227813725) · [Decisión del PO](https://sipad-uees.atlassian.net/browse/SIPAD-37?focusedCommentId=10732) · [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131?focusedCommentId=10738) |
+
+La combinación de #120, #127 y #128 pasó **68 de 68 pruebas dirigidas en SQLite y 68 de 68 en PostgreSQL 16**, antes de su integración a develop. [Constancia de integración y pruebas](https://sipad-uees.atlassian.net/browse/SIPAD-149?focusedCommentId=10774).
+
+### Demostración y mejoras de interfaz
+
+| Entrega | Resultado | Estado al corte |
+| --- | --- | --- |
+| Datos DEMO y pantalla vacía · SIPAD-149 | La carga se limita a períodos DEMO, conserva las franjas existentes y agrega disponibilidad en espacios libres. Dos ejecuciones dejaron tres borradores con bloques y cero choques, sin duplicar versiones. Pasaron 20/20 pruebas dirigidas por motor. | #128 integrado. Verificado en Render según el apartado siguiente. [Revisión #128](https://github.com/PaulMoralesG/sipad-uees/pull/128#pullrequestreview-6229814624) · [Merge 56536f0](https://github.com/PaulMoralesG/sipad-uees/commit/56536f0ea0ed35081d2fde075dc194cf0ab8f51a). |
+| Tarjetas de Inicio · SIPAD-150 | Se retiró la línea «Responsable». Los módulos y permisos se comprobaron con Administración, Dirección y una cuenta sin rol. Pasaron 27/27 pruebas dirigidas en SQLite. | #126 integrado y validado en Render. [Revisión #126](https://github.com/PaulMoralesG/sipad-uees/pull/126#pullrequestreview-6227904419) · [Cierre en Jira](https://sipad-uees.atlassian.net/browse/SIPAD-150?focusedCommentId=10749). |
+| Confirmaciones de estado · SIPAD-147 | Se probaron Cancelar, Escape y el diálogo para quitar un curso a 390 px. Confirmar solo quita el vínculo, envía a revisión o genera una versión, según la acción. En reglas, confirmar dos veces el mismo estado conserva ese estado y genera un solo movimiento de auditoría. 308 casos por motor, con 1 omisión en PostgreSQL y 3 en SQLite. | #129 aprobado y pendiente de integración al corte. [Revisión #129](https://github.com/PaulMoralesG/sipad-uees/pull/129#pullrequestreview-6230539008) · [Jira](https://sipad-uees.atlassian.net/browse/SIPAD-147?focusedCommentId=10778). |
+| Accesibilidad base · SIPAD-148 | Se verificaron Tab y Enter en ingreso y pantallas internas a 390 px, contorno en campos y selectores, títulos de formularios y etiquetas de tablas de aprobación. Se revisaron 82 rutas únicas y 162 vistas por perfil mediante HTTP. 309 casos por motor, con 1 omisión en PostgreSQL y 3 en SQLite. | #130 aprobado y pendiente de integración al corte. [Revisión #130](https://github.com/PaulMoralesG/sipad-uees/pull/130#pullrequestreview-6230635581) · [Jira](https://sipad-uees.atlassian.net/browse/SIPAD-148?focusedCommentId=10779). |
+
+### Revalidación en Render del 7 de diciembre
+
+- **Ajuste manual.** En Tecnologías de la Información, período **2027-2 DEMO**, v2, el movimiento de Fundamentos de Programación al viernes de 14:00 a 16:00 quedó bloqueado y mostró el aviso de disponibilidad. El martes a las 07:00 se marcó choque en tiempo real. El viernes de 09:00 a 11:00 se aceptó como cambio pendiente, y Deshacer devolvió la clase al lunes de 07:00 a 09:00. Guardar quedó deshabilitado al finalizar la prueba. [Caso de Render](https://sipad-r58s.onrender.com/horarios/6/ajuste/).
+- **Datos DEMO.** Se observaron las versiones v1 en Borrador con bloques de [Ciencia de Datos DEMO](https://sipad-r58s.onrender.com/horarios/11/ajuste/), [Ingeniería de Software DEMO](https://sipad-r58s.onrender.com/horarios/12/ajuste/) y [Tecnologías de la Información DEMO](https://sipad-r58s.onrender.com/horarios/13/ajuste/). El [borrador vacío de Ciencias de la Computación](https://sipad-r58s.onrender.com/horarios/10/ajuste/) orientó a comprobar la demanda y la disponibilidad antes de regenerar.
+- **Aprobación y consulta.** [Por aprobar](https://sipad-r58s.onrender.com/horarios/aprobacion/) mostró propuestas en revisión. [Mi horario](https://sipad-r58s.onrender.com/horarios/mi-horario/) mostró el estado vacío porque aún no había un horario publicado. La prueba de aprobación y publicación con cambios persistentes se realizó en local. Falta publicar un horario DEMO y guardar el PDF desde Render.
+
 ## Pruebas pendientes para el cierre
 
-Los pasos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
+Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
 
-| Caso | Qué falta comprobar | Entrega de la que depende |
+| Caso | Qué falta | Seguimiento |
 | --- | --- | --- |
-| RG-02 · Importación Excel | Subir filas válidas e inválidas en un mismo archivo. Verificar que se guardan las válidas y se reporta el motivo por fila inválida. La demanda de este corte se cargó con el comando de semillas. | [SIPAD-31](https://sipad-uees.atlassian.net/browse/SIPAD-31) y [QA SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10623) |
-| RG-08 · Ajuste manual | Desde la pantalla, mover un bloque válido, comprobar el rechazo de un movimiento con choque, deshacer el último cambio y verificar que los horarios aprobados o publicados conservan sus datos. | [SIPAD-124](https://sipad-uees.atlassian.net/browse/SIPAD-124) y [QA SIPAD-125](https://sipad-uees.atlassian.net/browse/SIPAD-125?focusedCommentId=10562) |
-| RG-06 · Aprobar y publicar | Con cuentas separadas, probar que Dirección aprueba o rechaza con observación y que Coordinación publica. Comprobar que se rechazan los saltos de estado, las operaciones de otros roles y las propuestas con choques o clases pendientes. Verificar la bitácora. | [SIPAD-126](https://sipad-uees.atlassian.net/browse/SIPAD-126), [SIPAD-127](https://sipad-uees.atlassian.net/browse/SIPAD-127) y [QA SIPAD-128](https://sipad-uees.atlassian.net/browse/SIPAD-128?focusedCommentId=10563) |
-| RG-07 · Consultar horario vigente | Publicar V1, abrir una corrección V2 y comprobar que V1 sigue visible hasta que se publique V2. Verificar filtros por docente, aula y paralelo en escritorio y móvil. | [SIPAD-129](https://sipad-uees.atlassian.net/browse/SIPAD-129), [SIPAD-130](https://sipad-uees.atlassian.net/browse/SIPAD-130) y [QA SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131?focusedCommentId=10564) |
+| RG-02 · Importación Excel | Implementar la importación y probar un lote mixto. Confirmar que se guardan las filas válidas y que cada fila inválida devuelve su causa. | [SIPAD-31 en curso](https://sipad-uees.atlassian.net/browse/SIPAD-31?focusedCommentId=10745) · [Alcance parcial de SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) |
+| RG-06 · Aprobación en Render | Asignar carreras a las cuentas de Dirección de QA y ejecutar el flujo con datos DEMO hasta publicar. Cotejar la bitácora y las restricciones de rol. | [SIPAD-127](https://sipad-uees.atlassian.net/browse/SIPAD-127?focusedCommentId=10772) · [SIPAD-128](https://sipad-uees.atlassian.net/browse/SIPAD-128) |
+| RG-07 · Consulta y PDF en Render | Con un horario publicado, cotejar versión, asignaciones y filtros. Guardar el PDF y comprobar que corresponde al horario visible y que es legible. | [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131?focusedCommentId=10761) |
+| Interfaz y despliegue | Integrar #129 y #130 y repetir las comprobaciones en Render. Incorporar la revisión visual móvil formal de HU12, HU13 y HU14 contra los wireframes cuando esté disponible. | [SIPAD-147](https://sipad-uees.atlassian.net/browse/SIPAD-147) · [SIPAD-148](https://sipad-uees.atlassian.net/browse/SIPAD-148) · [SIPAD-146](https://sipad-uees.atlassian.net/browse/SIPAD-146?focusedCommentId=10777) |
 
-Para completar el recorrido, usar la propuesta de Software como escenario de publicación y conservar Ciencia de Datos como escenario con un paralelo sin asignar. Registrar en esta tabla la versión probada y el resultado de cada caso. Si aparece un defecto, enlazar la incidencia de Jira y repetir el caso después de la corrección.
+Conservar Ciencia de Datos de QA como control de capacidad. Para el cierre integral, registrar la versión desplegada, los casos ejecutados y el resultado en SIPAD-110.
