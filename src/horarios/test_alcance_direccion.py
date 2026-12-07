@@ -87,7 +87,7 @@ class AlcanceDireccionTests(EscenarioChoquesHU11, TestCase):
         self.h_cd.refresh_from_db()
         self.assertEqual(self.h_cd.estado, "En revisión")
 
-    def test_la_api_responde_403_para_otra_carrera_y_acepta_la_propia(self):
+    def test_la_api_responde_403_para_otra_carrera(self):
         otra = self.client.post(reverse("horario_aprobar", args=[self.h_cd.pk]))
         self.assertEqual(otra.status_code, 403)
         self.h_cd.refresh_from_db()
@@ -95,4 +95,23 @@ class AlcanceDireccionTests(EscenarioChoquesHU11, TestCase):
 
         otra = self.client.post(reverse("horario_rechazar", args=[self.h_cd.pk]), {"observacion": "No."})
         self.assertEqual(otra.status_code, 403)
+
+    def test_direccion_y_coordinacion_conservan_su_alcance_por_accion(self):
+        self.director_sw.groups.add(Group.objects.get(name="Coordinador académico"))
+        self.assertTrue(aprobacion.puede_ver(self.director_sw, self.h_cd))
+        self.assertFalse(aprobacion.acciones_disponibles(self.director_sw, self.h_cd))
+        self.assertEqual(
+            {accion["clave"] for accion in aprobacion.acciones_disponibles(self.director_sw, self.h_sw)},
+            {"aprobar", "rechazar"},
+        )
+        otra = self.client.post(
+            reverse("horario_rechazar", args=[self.h_cd.pk]), {"observacion": "Revisión"}
+        )
+        propia = self.client.post(
+            reverse("horario_rechazar", args=[self.h_sw.pk]), {"observacion": "Revisión"}
+        )
+        self.assertEqual(otra.status_code, 403)
+        self.assertEqual(propia.status_code, 200)
+        self.h_cd.refresh_from_db()
+        self.assertEqual(self.h_cd.estado, "En revisión")
 

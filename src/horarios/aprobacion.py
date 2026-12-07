@@ -6,7 +6,12 @@ existe, la acción avisa en lugar de cambiar el estado, así la pantalla puede p
 antes de integrar el backend.
 """
 from auditoria.models import Auditoria
-from seguridad.permisos import carreras_del_usuario, puede_en_carrera, tiene_rol
+from seguridad.permisos import (
+    carreras_del_usuario,
+    puede_decidir_horario_en_carrera,
+    puede_en_carrera,
+    tiene_rol,
+)
 
 from . import services
 from .models import Horario
@@ -39,10 +44,10 @@ ACCIONES = {
                "estados": ("Borrador",), "roles": ROLES_COORDINA,
                "confirma": "El horario pasará a «En revisión» y quedará pendiente del director de carrera."},
     "aprobar": {"servicio": "aprobar_horario_servicio", "etiqueta": "Aprobar", "estilo": "primary",
-                "estados": ("En revisión",), "roles": ROLES_DECIDE,
+                "estados": ("En revisión",), "roles": ROLES_DECIDE, "decide": True,
                 "confirma": "El horario pasará a «Aprobado» y la coordinación podrá publicarlo."},
     "rechazar": {"servicio": "rechazar_horario_servicio", "etiqueta": "Rechazar", "estilo": "danger",
-                 "estados": ("En revisión",), "roles": ROLES_DECIDE, "observacion": True,
+                 "estados": ("En revisión",), "roles": ROLES_DECIDE, "decide": True, "observacion": True,
                  "confirma": "El horario volverá a la coordinación con tu observación."},
     "publicar": {"servicio": "publicar_horario_servicio", "etiqueta": "Publicar", "estilo": "primary",
                  "estados": ("Aprobado",), "roles": ROLES_COORDINA,
@@ -60,7 +65,12 @@ def acciones_disponibles(usuario, horario):
     return [
         {"clave": clave, **datos}
         for clave, datos in ACCIONES.items()
-        if horario.estado in datos["estados"] and tiene_rol(usuario, datos["roles"])
+        if horario.estado in datos["estados"]
+        and (
+            puede_decidir_horario_en_carrera(usuario, horario.carrera_id)
+            if datos.get("decide")
+            else tiene_rol(usuario, datos["roles"])
+        )
     ]
 
 

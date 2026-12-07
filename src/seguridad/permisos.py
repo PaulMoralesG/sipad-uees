@@ -39,6 +39,14 @@ def puede_en_carrera(user, carrera_id):
     return carreras is None or carrera_id in carreras
 
 
+def puede_decidir_horario_en_carrera(user, carrera_id):
+    """Administración puede decidir en todas las carreras y Dirección en las asignadas."""
+    return tiene_rol(user, (ROL_ADMIN,)) or (
+        tiene_rol(user, ("Director de carrera",))
+        and user.carreras_asignadas.filter(carrera_id=carrera_id).exists()
+    )
+
+
 def exige_rol(*nombres):
     """Deja pasar solo a quien tiene alguno de los roles. El resto recibe 403."""
 

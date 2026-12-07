@@ -11,7 +11,7 @@ from django.db import transaction
 from django.db.models import Max
 
 from academico.models import PeriodoAcademico
-from seguridad.permisos import puede_en_carrera, tiene_rol
+from seguridad.permisos import puede_decidir_horario_en_carrera, tiene_rol
 
 from .models import AsignacionHorario, Horario
 from .motor.choques import detectar_choques_horario
@@ -184,7 +184,7 @@ def aprobar_horario_servicio(*, horario_id: int, usuario=None) -> dict:
             "aprobado",
             "Solo el Director de carrera puede aprobar un horario. La Coordinación lo envía y lo publica.",
         )
-    if usuario is not None and not puede_en_carrera(usuario, horario.carrera_id):
+    if usuario is not None and not puede_decidir_horario_en_carrera(usuario, horario.carrera_id):
         return _sin_permiso("aprobado", MENSAJE_OTRA_CARRERA)
     if horario.estado != "En revisión":
         return _base(
@@ -229,7 +229,7 @@ def rechazar_horario_servicio(*, horario_id: int, usuario=None, observacion: str
             "rechazado",
             "Solo el Director de carrera puede rechazar un horario.",
         )
-    if usuario is not None and not puede_en_carrera(usuario, horario.carrera_id):
+    if usuario is not None and not puede_decidir_horario_en_carrera(usuario, horario.carrera_id):
         return _sin_permiso("rechazado", MENSAJE_OTRA_CARRERA)
     if horario.estado != "En revisión":
         return _base(
