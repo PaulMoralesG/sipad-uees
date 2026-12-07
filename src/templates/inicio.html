@@ -7,8 +7,12 @@
   <div class="tarjeta">
     <h3>{% if url != "#" %}<a href="{{ url }}">{{ nombre }}</a>{% else %}{{ nombre }}{% endif %}</h3>
     <p>{{ descripcion }}</p>
-    <small>Responsable: {{ responsable }}</small>
   </div>
   {% endfor %}
 </div>
+{% if mi_horario_url %}
+<p><a class="btn btn-primary" href="{{ mi_horario_url }}">Mi horario</a></p>
+{% elif not modulos %}
+<p class="text-muted">Tu cuenta aún no tiene módulos habilitados. Pide al administrador que te asigne un rol.</p>
+{% endif %}
 {% endblock %}

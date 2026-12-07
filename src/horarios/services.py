@@ -7,6 +7,7 @@ from django.db.models import Q
 
 from academico.models import PeriodoAcademico
 from disponibilidad.models import DIAS
+from disponibilidad.services import cubre_disponibilidad_docente
 
 from .models import AsignacionHorario, Horario
 from .motor.choques import (
@@ -14,6 +15,9 @@ from .motor.choques import (
     obtener_horarios_vigentes_periodo,
 )
 from .motor.validador import validar_choques_bloque
+
+
+AVISO_DISPONIBILIDAD = "El docente no tiene disponibilidad registrada para toda la franja elegida."
 
 
 def _rechazar_ajuste(motivo, conflictos=()):
@@ -128,6 +132,11 @@ def ajuste_horario_con_validacion(
     if conflictos:
         resumen = " | ".join(conflicto.detalle for conflicto in conflictos)
         return _rechazar_ajuste(f"Choque de horario detectado: {resumen}", conflictos)
+
+    if not cubre_disponibilidad_docente(
+        docente_id=asignacion.docente_id, periodo_id=periodo_id, dia_semana=dia, inicio=inicio, fin=fin,
+    ):
+        return _rechazar_ajuste(AVISO_DISPONIBILIDAD)
 
     asignacion.save(update_fields=["dia_semana", "hora_inicio", "hora_fin", "docente", "recurso", "paralelo"])
     return {
@@ -282,6 +291,7 @@ def enviar_horario_a_revision_servicio(
     if usuario is not None and not puede_enviar_a_revision(usuario):
         return {
             "enviado": False,
+            "permiso": False,
             "motivo": (
                 "Solo el Coordinador académico puede enviar un horario a revisión. "
                 "La Dirección de carrera aprueba o rechaza los horarios enviados."
@@ -301,7 +311,12 @@ def enviar_horario_a_revision_servicio(
             "choques": [],
         }
 
-    choques = detectar_choques_horario(horario, incluir_vigentes_periodo=True)
+    from .flujo import bloqueo_por_publicacion_posterior, choques_que_bloquean
+
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "enviado")
+    if bloqueo:
+        return bloqueo
+    choques = choques_que_bloquean(horario)
     if choques:
         return {
             "enviado": False,
@@ -335,3 +350,11 @@ def enviar_horario_a_revision_servicio(
         "total_choques": 0,
         "choques": [],
     }
+
+
+from .flujo import (  # noqa: E402  reexportado para la pantalla SIPAD-127
+    aprobar_horario_servicio,
+    crear_nueva_version_servicio,
+    publicar_horario_servicio,
+    rechazar_horario_servicio,
+)

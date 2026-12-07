@@ -314,6 +314,8 @@ class DeteccionChoquesHU11Tests(EscenarioChoquesHU11, TestCase):
         self.assertEqual(res_con_choques["choques"][0]["origen"], "PUBLICADO")
 
     def test_el_detector_y_el_ajuste_aplican_la_misma_vigencia_y_exclusion(self):
+        from disponibilidad.models import DisponibilidadDocente
+
         from .motor.choques import detectar_choques_asignacion
         from .services import ajuste_horario_con_validacion
 
@@ -339,6 +341,9 @@ class DeteccionChoquesHU11Tests(EscenarioChoquesHU11, TestCase):
             recurso=self.aula_1, dia_semana=1, hora_inicio=H(7), hora_fin=H(8),
         )
 
+        DisponibilidadDocente.objects.create(
+            docente=self.doc_1, periodo=self.periodo, dia_semana=1, hora_inicio=H(7), hora_fin=H(11),
+        )
         bloque.hora_inicio, bloque.hora_fin = H(8), H(9)
         self.assertEqual(detectar_choques_asignacion(bloque), [])
         ajuste = ajuste_horario_con_validacion(

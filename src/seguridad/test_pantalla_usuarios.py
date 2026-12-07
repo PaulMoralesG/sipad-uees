@@ -17,7 +17,8 @@ class PantallaUsuariosTests(TestCase):
 
     def test_desactivar_pide_confirmacion_y_no_se_ofrece_a_la_propia_cuenta(self):
         respuesta = self.client.get(reverse("usuarios"))
-        self.assertContains(respuesta, "return confirm(", count=1)
+        self.assertContains(respuesta, "data-confirmar=", count=1)
+        self.assertNotContains(respuesta, "confirm(")
         self.assertNotContains(respuesta, reverse("usuario_desactivar", args=[self.admin.pk]))
 
     def test_asigna_roles_desde_la_lista(self):
