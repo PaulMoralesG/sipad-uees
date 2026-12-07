@@ -52,7 +52,7 @@ class TarjetasDeInicioPorPerfilTests(TestCase):
         self._cuenta("est1", "Estudiante")
         respuesta = self.client.get(reverse("inicio"))
         self.assertEqual(_nombres(respuesta), [])
-        self.assertContains(respuesta, "no tiene módulos habilitados")
+        self.assertNotContains(respuesta, "no tiene módulos habilitados")
         self.assertNotContains(respuesta, 'href="/horarios/"')
 
     def test_cuenta_sin_rol_no_ve_modulos(self):

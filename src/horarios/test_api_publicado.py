@@ -94,10 +94,17 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
 
         self.assertEqual(self.client.get(self.url, {"docente": "abc"}).status_code, 400)
         self.assertEqual(self.client.get(self.url, {"aula": 999999}).status_code, 404)
-        self.client.force_login(self.coordinador)
+        self.client.force_login(User.objects.create_user(username="sin_rol_129"))
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_coordinacion_consulta_el_horario_publicado(self):
+        self.client.force_login(self.coordinador)
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()["total"], 2)
+        self.assertEqual(respuesta.json()["horarios"][0]["id"], self.publicado.pk)
 
     def test_vigencia_independiente_por_carrera_con_una_aprobacion_posterior(self):
         self.Horario.objects.create(

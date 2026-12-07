@@ -145,10 +145,27 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
         self.client.logout()
         self.assertIn("/login/", self.client.get(self.url).url)
 
-    def test_el_menu_muestra_mi_horario_a_docentes_y_estudiantes(self):
-        self.assertContains(self.client.get(reverse("inicio")), ">Mi horario<")
-        self.client.force_login(self.usuario("coord_130", "Coordinador académico"))
+    def test_el_menu_y_el_pdf_estan_disponibles_para_los_roles_de_consulta(self):
+        for rol in ("Docente", "Estudiante", "Coordinador académico"):
+            with self.subTest(rol=rol):
+                self.client.force_login(self.usuario(f"qa_{rol.split()[0]}", rol))
+                self.assertContains(self.client.get(reverse("inicio")), ">Mi horario<")
+                pantalla = self.client.get(self.url, {"aula": self.aula_2.pk})
+                pdf = self.client.get(pantalla.context["enlace_pdf"])
+                self.assertContains(pantalla, "Bases de Datos (P01) · A-102")
+                self.assertContains(pdf, "Bases de Datos (P01) · A-102")
+                self.assertNotContains(pdf, "Algoritmos (P01) · A-101")
+
+    def test_estudiante_abre_mi_horario_desde_inicio_sin_otros_modulos(self):
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.context["mi_horario_url"], self.url)
+        self.assertContains(respuesta, f'<a class="btn btn-primary" href="{self.url}">Mi horario</a>', html=True)
+
+    def test_el_menu_y_las_rutas_requieren_un_rol_de_consulta(self):
+        self.client.force_login(self.usuario("dir_130", "Director de carrera"))
         self.assertNotContains(self.client.get(reverse("inicio")), ">Mi horario<")
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.get(self.url, {"imprimir": 1}).status_code, 403)
 
     def test_otra_carrera_publicada_aparece_en_el_selector(self):
         publicado_cd = self.Horario.objects.create(

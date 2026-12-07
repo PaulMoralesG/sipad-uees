@@ -3,7 +3,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
 from disponibilidad.services import obtener_docente_usuario
-from seguridad.permisos import tiene_rol
+from seguridad.permisos import ROLES_HORARIO_PUBLICADO, tiene_rol
 
 from .publicado import (
     asignacion_a_dict,
@@ -13,9 +13,6 @@ from .publicado import (
     periodo_con_publicado,
     referencias_validas,
 )
-
-ROLES_CONSULTA = ("Docente", "Estudiante", "Administrador")
-
 
 def _entero(valor, nombre):
     if valor is None or str(valor).strip() == "":
@@ -43,7 +40,7 @@ def _filtros(request):
 def horario_publicado(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "Debes iniciar sesión."}, status=401)
-    if not tiene_rol(request.user, ROLES_CONSULTA):
+    if not tiene_rol(request.user, ROLES_HORARIO_PUBLICADO):
         return JsonResponse({"error": "No tienes permiso para consultar el horario publicado."}, status=403)
     try:
         filtros = _filtros(request)

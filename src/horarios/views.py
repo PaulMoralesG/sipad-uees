@@ -1,7 +1,7 @@
 """Vistas del módulo de horarios (HU10 / SIPAD-32 y HU11 / SIPAD-33)."""
 from urllib.parse import urlencode
 
-from seguridad.permisos import ROLES_CATALOGO, ROLES_REGLAS_LECTURA, tiene_rol
+from seguridad.permisos import ROLES_CATALOGO, ROLES_HORARIO_PUBLICADO, ROLES_REGLAS_LECTURA, exige_rol, tiene_rol
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -206,12 +206,10 @@ def enviar_revision_view(request, horario_id: int):
     return redirect(f"{reverse('horarios:index')}?horario_id={horario_id}")
 
 
-@login_required
+@exige_rol(*ROLES_HORARIO_PUBLICADO)
+@require_GET
 def mi_horario_view(request):
-    """Consulta del horario publicado, con filtros y descarga en PDF (HU14 / RF14, SIPAD-130).
-
-    Lo puede abrir cualquier usuario con sesión: solo muestra horarios Publicados.
-    """
+    """Consulta del horario publicado con filtros y vista de impresión para PDF (HU14)."""
     contexto = consultar(request.user, request.GET)
     imprimir = request.GET.get("imprimir") == "1" and contexto["horario"] is not None
     plantilla = "horarios/mi_horario_pdf.html" if imprimir else "horarios/mi_horario.html"
