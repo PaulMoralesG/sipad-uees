@@ -55,6 +55,12 @@ class TarjetasDeInicioPorPerfilTests(TestCase):
         self.assertContains(respuesta, "no tiene módulos habilitados")
         self.assertNotContains(respuesta, 'href="/horarios/"')
 
+    def test_las_tarjetas_de_inicio_no_muestran_la_linea_de_responsable(self):
+        self._cuenta("admin2", "Administrador", is_staff=True)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertTrue(_nombres(respuesta))
+        self.assertNotContains(respuesta, "Responsable:")
+
     def test_cuenta_sin_rol_no_ve_modulos(self):
         self._cuenta("sinrol")
         respuesta = self.client.get(reverse("inicio"))
