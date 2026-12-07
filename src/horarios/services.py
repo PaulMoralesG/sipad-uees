@@ -301,7 +301,9 @@ def enviar_horario_a_revision_servicio(
             "choques": [],
         }
 
-    choques = detectar_choques_horario(horario, incluir_vigentes_periodo=True)
+    from .flujo import choques_que_bloquean
+
+    choques = choques_que_bloquean(horario)
     if choques:
         return {
             "enviado": False,
@@ -335,3 +337,11 @@ def enviar_horario_a_revision_servicio(
         "total_choques": 0,
         "choques": [],
     }
+
+
+from .flujo import (  # noqa: E402  reexportado para la pantalla SIPAD-127
+    aprobar_horario_servicio,
+    crear_nueva_version_servicio,
+    publicar_horario_servicio,
+    rechazar_horario_servicio,
+)
