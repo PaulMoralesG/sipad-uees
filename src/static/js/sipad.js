@@ -3,6 +3,20 @@
 // confirmación en un diálogo propio (en vez del cuadro nativo del navegador).
 (function () {
   var pendiente = null;
+  var formularioConfirmado = null;
+
+  function enviarConfirmado(formulario, boton) {
+    formularioConfirmado = formulario;
+    try {
+      if (typeof formulario.requestSubmit === "function") {
+        formulario.requestSubmit(boton || undefined);
+      } else {
+        formulario.submit();
+      }
+    } finally {
+      formularioConfirmado = null;
+    }
+  }
 
   function crearDialogo() {
     var caja = document.createElement("dialog");
@@ -30,18 +44,21 @@
   document.addEventListener("submit", function (evento) {
     var formulario = evento.target;
     var mensaje = formulario.getAttribute && formulario.getAttribute("data-confirmar");
-    if (!mensaje || formulario.hasAttribute("data-confirmado")) { return; }
+    if (!mensaje || formulario === formularioConfirmado) { return; }
     evento.preventDefault();
     var caja = dialogo();
     if (!caja || typeof caja.showModal !== "function") {
       // Navegadores sin <dialog>: se conserva la confirmación nativa.
       if (window.confirm(mensaje)) {
-        formulario.setAttribute("data-confirmado", "");
-        formulario.submit();
+        enviarConfirmado(formulario, evento.submitter);
       }
       return;
     }
-    pendiente = { formulario: formulario, origen: evento.submitter || document.activeElement };
+    pendiente = {
+      formulario: formulario,
+      boton: evento.submitter,
+      origen: evento.submitter || document.activeElement,
+    };
     document.getElementById("dialogo-confirmar-mensaje").textContent = mensaje;
     document.getElementById("dialogo-confirmar-aceptar").textContent =
       formulario.getAttribute("data-confirmar-boton") || "Eliminar";
@@ -55,8 +72,7 @@
     var actual = pendiente;
     pendiente = null;
     if (caja.returnValue === "confirmar") {
-      actual.formulario.setAttribute("data-confirmado", "");
-      actual.formulario.submit();
+      enviarConfirmado(actual.formulario, actual.boton);
     } else if (actual.origen && actual.origen.focus) {
       actual.origen.focus();
     }
@@ -65,7 +81,7 @@
 
   document.addEventListener("click", function (evento) {
     // Clic en el fondo oscuro cierra el diálogo sin confirmar.
-    var caja = dialogo();
+    var caja = document.getElementById("dialogo-confirmar");
     if (caja && evento.target === caja) { caja.close("cancelar"); }
   });
 })();

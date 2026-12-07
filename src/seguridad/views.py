@@ -28,7 +28,7 @@ def modulos_visibles(user):
     visibles = []
     for nombre, descripcion, url, responsable, opcion in MODULOS:
         if opcion is None:
-            habilitado = user.is_active and user.is_staff
+            habilitado = user.is_active and user.is_staff and user.has_perm("auditoria.view_auditoria")
         else:
             habilitado = opcion_habilitada(user, opcion) and url_de_opcion(opcion) is not None
         if habilitado:

@@ -3,7 +3,7 @@
 Cubre las tarjetas de Inicio por perfil, el correo duplicado entre cuentas activas
 y el diálogo de confirmación propio para eliminar o desactivar.
 """
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, Permission, User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -24,12 +24,19 @@ class TarjetasDeInicioPorPerfilTests(TestCase):
         return usuario
 
     def test_administrador_staff_ve_los_modulos_con_pantalla_y_la_auditoria(self):
-        self._cuenta("admin1", "Administrador", is_staff=True)
+        usuario = self._cuenta("admin1", "Administrador", is_staff=True)
+        usuario.user_permissions.add(Permission.objects.get(
+            content_type__app_label="auditoria", codename="view_auditoria",
+        ))
         nombres = _nombres(self.client.get(reverse("inicio")))
         self.assertEqual(
             nombres,
             ["Datos académicos", "Demanda académica", "Horarios", "Auditoría"],
         )
+
+    def test_staff_sin_permiso_de_auditoria_no_ve_la_tarjeta(self):
+        self._cuenta("staff_sin_bitacora", "Administrador", is_staff=True)
+        self.assertNotIn("Auditoría", _nombres(self.client.get(reverse("inicio"))))
 
     def test_coordinador_no_ve_auditoria_si_no_entra_al_sitio_de_administracion(self):
         self._cuenta("coord1", "Coordinador académico")
