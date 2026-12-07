@@ -282,6 +282,7 @@ def enviar_horario_a_revision_servicio(
     if usuario is not None and not puede_enviar_a_revision(usuario):
         return {
             "enviado": False,
+            "permiso": False,
             "motivo": (
                 "Solo el Coordinador académico puede enviar un horario a revisión. "
                 "La Dirección de carrera aprueba o rechaza los horarios enviados."
@@ -301,7 +302,12 @@ def enviar_horario_a_revision_servicio(
             "choques": [],
         }
 
-    choques = detectar_choques_horario(horario, incluir_vigentes_periodo=True)
+    from .flujo import bloqueo_por_publicacion_posterior, choques_que_bloquean
+
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "enviado")
+    if bloqueo:
+        return bloqueo
+    choques = choques_que_bloquean(horario)
     if choques:
         return {
             "enviado": False,
@@ -335,3 +341,11 @@ def enviar_horario_a_revision_servicio(
         "total_choques": 0,
         "choques": [],
     }
+
+
+from .flujo import (  # noqa: E402  reexportado para la pantalla SIPAD-127
+    aprobar_horario_servicio,
+    crear_nueva_version_servicio,
+    publicar_horario_servicio,
+    rechazar_horario_servicio,
+)

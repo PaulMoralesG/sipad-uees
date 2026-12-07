@@ -98,7 +98,7 @@
                 <td class="text-end">
                   {% if plazo_abierto %}
                     <a href="{% url 'disponibilidad:franja_editar' f.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-                    <form method="post" action="{% url 'disponibilidad:franja_eliminar' f.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la franja?');">
+                    <form method="post" action="{% url 'disponibilidad:franja_eliminar' f.pk %}" class="d-inline" data-confirmar="¿Eliminar la franja?" data-confirmar-boton="Eliminar">
                       {% csrf_token %}
                       <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
                     </form>

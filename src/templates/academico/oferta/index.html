@@ -91,7 +91,7 @@
             <td class="text-end">
               <a href="{% url 'academico:curso_crear' %}?plan={{ item.pk }}" class="btn btn-outline-success btn-sm">+ Curso</a>
               <a href="{% url 'academico:plan_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:plan_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el plan?');">
+              <form method="post" action="{% url 'academico:plan_eliminar' item.pk %}" class="d-inline" data-confirmar="¿Eliminar el plan?" data-confirmar-boton="Eliminar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>
@@ -143,14 +143,14 @@
               {% if plan_id %}
                 {% for vinculo in item.planestudiocurso_set.all %}
                   {% if vinculo.plan_id|stringformat:"s" == plan_id %}
-                    <form method="post" action="{% url 'academico:plan_desvincular_curso' vinculo.plan_id vinculo.pk %}" class="d-inline" onsubmit="return confirm('¿Quitar el curso de este plan? El curso no se elimina.');">
+                    <form method="post" action="{% url 'academico:plan_desvincular_curso' vinculo.plan_id vinculo.pk %}" class="d-inline" data-confirmar="¿Quitar el curso de este plan? El curso no se elimina." data-confirmar-boton="Quitar">
                       {% csrf_token %}
                       <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
                     </form>
                   {% endif %}
                 {% endfor %}
               {% else %}
-                <form method="post" action="{% url 'academico:curso_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el curso?');">
+                <form method="post" action="{% url 'academico:curso_eliminar' item.pk %}" class="d-inline" data-confirmar="¿Eliminar el curso?" data-confirmar-boton="Eliminar">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
                 </form>

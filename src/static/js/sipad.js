@@ -1,4 +1,91 @@
 // Ajustes de interfaz de SIPAD: tablas como tarjetas en móvil y cierre del menú.
+// Confirmación de acciones destructivas: los formularios con data-confirmar piden
+// confirmación en un diálogo propio (en vez del cuadro nativo del navegador).
+(function () {
+  var pendiente = null;
+  var formularioConfirmado = null;
+
+  function enviarConfirmado(formulario, boton) {
+    formularioConfirmado = formulario;
+    try {
+      if (typeof formulario.requestSubmit === "function") {
+        formulario.requestSubmit(boton || undefined);
+      } else {
+        formulario.submit();
+      }
+    } finally {
+      formularioConfirmado = null;
+    }
+  }
+
+  function crearDialogo() {
+    var caja = document.createElement("dialog");
+    caja.id = "dialogo-confirmar";
+    caja.className = "dialogo-confirmar";
+    caja.setAttribute("aria-labelledby", "dialogo-confirmar-titulo");
+    caja.setAttribute("aria-describedby", "dialogo-confirmar-mensaje");
+    caja.innerHTML =
+      '<form method="dialog">' +
+      '<h2 id="dialogo-confirmar-titulo">Confirmar acción</h2>' +
+      '<p id="dialogo-confirmar-mensaje"></p>' +
+      '<div class="dialogo-acciones">' +
+      '<button type="submit" value="cancelar" class="btn btn-outline-secondary" id="dialogo-confirmar-cancelar">Cancelar</button>' +
+      '<button type="submit" value="confirmar" class="btn btn-danger" id="dialogo-confirmar-aceptar">Eliminar</button>' +
+      "</div></form>";
+    document.body.appendChild(caja);
+    return caja;
+  }
+
+  // El diálogo se crea la primera vez que hace falta, así no ocupa las pantallas sin acciones de borrado.
+  function dialogo() {
+    return document.getElementById("dialogo-confirmar") || crearDialogo();
+  }
+
+  document.addEventListener("submit", function (evento) {
+    var formulario = evento.target;
+    var mensaje = formulario.getAttribute && formulario.getAttribute("data-confirmar");
+    if (!mensaje || formulario === formularioConfirmado) { return; }
+    evento.preventDefault();
+    var caja = dialogo();
+    if (!caja || typeof caja.showModal !== "function") {
+      // Navegadores sin <dialog>: se conserva la confirmación nativa.
+      if (window.confirm(mensaje)) {
+        enviarConfirmado(formulario, evento.submitter);
+      }
+      return;
+    }
+    pendiente = {
+      formulario: formulario,
+      boton: evento.submitter,
+      origen: evento.submitter || document.activeElement,
+    };
+    document.getElementById("dialogo-confirmar-mensaje").textContent = mensaje;
+    document.getElementById("dialogo-confirmar-aceptar").textContent =
+      formulario.getAttribute("data-confirmar-boton") || "Eliminar";
+    caja.showModal();
+    document.getElementById("dialogo-confirmar-cancelar").focus();
+  });
+
+  document.addEventListener("close", function (evento) {
+    var caja = evento.target;
+    if (!caja || caja.id !== "dialogo-confirmar" || !pendiente) { return; }
+    var actual = pendiente;
+    pendiente = null;
+    if (caja.returnValue === "confirmar") {
+      enviarConfirmado(actual.formulario, actual.boton);
+    } else if (actual.origen && actual.origen.focus) {
+      actual.origen.focus();
+    }
+    caja.returnValue = "";
+  }, true);
+
+  document.addEventListener("click", function (evento) {
+    // Clic en el fondo oscuro cierra el diálogo sin confirmar.
+    var caja = document.getElementById("dialogo-confirmar");
+    if (caja && evento.target === caja) { caja.close("cancelar"); }
+  });
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll("table.table:not(.tabla-fija)").forEach(function (tabla) {
     var encabezados = Array.from(tabla.querySelectorAll("thead th")).map(function (th) {

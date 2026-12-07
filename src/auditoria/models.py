@@ -10,6 +10,10 @@ class Auditoria(models.Model):
         ("DESACTIVAR", "Desactivar"),
         ("ELIMINAR", "Eliminar"),
         ("ENVIAR_REVISION", "Enviar a revisión"),
+        ("APROBAR", "Aprobar"),
+        ("RECHAZAR", "Rechazar"),
+        ("PUBLICAR", "Publicar"),
+        ("NUEVA_VERSION", "Nueva versión"),
     ]
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     fecha_hora = models.DateTimeField(auto_now_add=True)
