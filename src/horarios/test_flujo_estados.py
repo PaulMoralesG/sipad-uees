@@ -144,6 +144,54 @@ class FlujoEstadosSIPAD126Tests(EscenarioChoquesHU11, TestCase):
         publicado.refresh_from_db()
         self.assertEqual(publicado.estado, "Publicado")
 
+    def test_rechazar_requiere_una_observacion_de_tipo_texto(self):
+        horario = self.propuesta(estado="En revisión")
+        self.client.force_login(self.director)
+        respuesta = self.client.post(
+            reverse("horario_rechazar", args=[horario.pk]),
+            data=json.dumps({"observacion": 15}),
+            content_type="application/json",
+        )
+        self.assertEqual(respuesta.status_code, 400)
+        horario.refresh_from_db()
+        self.assertEqual(horario.estado, "En revisión")
+        self.assertFalse(Auditoria.objects.filter(accion="RECHAZAR").exists())
+
+    def test_publicacion_posterior_bloquea_las_acciones_sobre_versiones_anteriores(self):
+        anterior = self.propuesta(estado="Publicado", version=1)
+        borrador = self.propuesta(estado="Borrador", version=2)
+        en_revision = self.propuesta(estado="En revisión", version=3)
+        aprobado = self.propuesta(estado="Aprobado", version=4)
+        vigente = self.propuesta(estado="Publicado", version=5)
+
+        for accion, horario, usuario, datos in (
+            ("horario_nueva_version", anterior, self.coordinador, {}),
+            ("horario_enviar_revision", borrador, self.coordinador, {}),
+            ("horario_aprobar", en_revision, self.director, {}),
+            ("horario_rechazar", en_revision, self.director, {"observacion": "Revisar."}),
+            ("horario_publicar", aprobado, self.coordinador, {}),
+        ):
+            with self.subTest(accion=accion):
+                estado = horario.estado
+                self.client.force_login(usuario)
+                respuesta = self.client.post(reverse(accion, args=[horario.pk]), datos)
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertIn("versión publicada posterior", respuesta.json()["motivo"])
+                horario.refresh_from_db()
+                self.assertEqual(horario.estado, estado)
+
+        self.assertEqual(self.Horario.objects.filter(carrera=self.carrera_sw).count(), 5)
+        self.assertEqual(list(obtener_horarios_vigentes_periodo(self.periodo.pk)), [vigente])
+        self.assertFalse(Auditoria.objects.exists())
+
+    def test_enviar_a_revision_devuelve_403_para_direccion(self):
+        horario = self.propuesta()
+        self.client.force_login(self.director)
+        respuesta = self.client.post(reverse("horario_enviar_revision", args=[horario.pk]))
+        self.assertEqual(respuesta.status_code, 403)
+        horario.refresh_from_db()
+        self.assertEqual(horario.estado, "Borrador")
+
     def test_bloquea_choque_interno_paralelo_pendiente_y_otra_carrera(self):
         incompleto = self.propuesta(estado="En revisión")
         incompleto.asignaciones.filter(paralelo=self.par_sw_2).delete()

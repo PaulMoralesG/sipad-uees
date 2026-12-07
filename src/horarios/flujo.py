@@ -76,6 +76,18 @@ def _base(clave, horario, motivo, choques=(), pendientes=()):
     return datos
 
 
+def bloqueo_por_publicacion_posterior(horario, clave):
+    """Una versión histórica no puede avanzar ni servir de base para una corrección."""
+    if Horario.objects.filter(
+        periodo_id=horario.periodo_id,
+        carrera_id=horario.carrera_id,
+        estado="Publicado",
+        version__gt=horario.version,
+    ).exists():
+        return _base(clave, horario, "Ya existe una versión publicada posterior de esta carrera.")
+    return None
+
+
 def _no_existe(horario_id, clave):
     return _base(clave, None, f"No existe el horario con ID {horario_id}.")
 
@@ -177,6 +189,9 @@ def aprobar_horario_servicio(*, horario_id: int, usuario=None) -> dict:
             horario,
             f"El horario v{horario.version} está en '{horario.estado}'. Solo se aprueba desde 'En revisión'.",
         )
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "aprobado")
+    if bloqueo:
+        return bloqueo
     bloqueo = _condiciones(horario, "aprobar", "aprobado")
     if bloqueo:
         return bloqueo
@@ -217,9 +232,12 @@ def rechazar_horario_servicio(*, horario_id: int, usuario=None, observacion: str
             horario,
             f"El horario v{horario.version} está en '{horario.estado}'. Solo se rechaza desde 'En revisión'.",
         )
-    observacion = (observacion or "").strip()
-    if not observacion:
-        return _base("rechazado", horario, "La observación es obligatoria para rechazar el horario.")
+    if not isinstance(observacion, str) or not observacion.strip():
+        return _base("rechazado", horario, "La observación es obligatoria y debe ser texto.")
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "rechazado")
+    if bloqueo:
+        return bloqueo
+    observacion = observacion.strip()
     horario.estado = "Rechazado"
     horario.observacion = observacion
     horario.save(update_fields=["estado", "observacion"])
@@ -270,6 +288,9 @@ def publicar_horario_servicio(*, horario_id: int, usuario=None) -> dict:
             horario,
             f"El horario v{horario.version} está en '{horario.estado}'. Solo se publica desde 'Aprobado'.",
         )
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "publicado")
+    if bloqueo:
+        return bloqueo
     bloqueo = _condiciones(horario, "publicar", "publicado")
     if bloqueo:
         return bloqueo
@@ -325,6 +346,9 @@ def crear_nueva_version_servicio(*, horario_id: int, usuario=None) -> dict:
             f"El horario v{horario.version} está en '{horario.estado}'. "
             "Un horario publicado solo se corrige con una nueva versión.",
         )
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "creado")
+    if bloqueo:
+        return bloqueo
     abierta = (
         Horario.objects.filter(
             periodo_id=horario.periodo_id,

@@ -1,6 +1,7 @@
 from django.urls import path
 
-from . import api, api_flujo
+from . import api
+from . import api_flujo
 
 urlpatterns = [
     path("horarios/<int:pk>/enviar-revision/", api_flujo.enviar_revision, name="horario_enviar_revision"),

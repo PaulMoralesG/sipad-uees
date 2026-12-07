@@ -282,6 +282,7 @@ def enviar_horario_a_revision_servicio(
     if usuario is not None and not puede_enviar_a_revision(usuario):
         return {
             "enviado": False,
+            "permiso": False,
             "motivo": (
                 "Solo el Coordinador académico puede enviar un horario a revisión. "
                 "La Dirección de carrera aprueba o rechaza los horarios enviados."
@@ -301,8 +302,11 @@ def enviar_horario_a_revision_servicio(
             "choques": [],
         }
 
-    from .flujo import choques_que_bloquean
+    from .flujo import bloqueo_por_publicacion_posterior, choques_que_bloquean
 
+    bloqueo = bloqueo_por_publicacion_posterior(horario, "enviado")
+    if bloqueo:
+        return bloqueo
     choques = choques_que_bloquean(horario)
     if choques:
         return {
