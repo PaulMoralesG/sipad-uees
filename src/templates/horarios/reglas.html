@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Reglas de asignación - SIPAD{% endblock %}
+{% block title %}{% if regla_editando %}Editar regla {{ regla_editando.codigo }} · {% endif %}Reglas de asignación - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Reglas de asignación</div>{% endblock %}
 

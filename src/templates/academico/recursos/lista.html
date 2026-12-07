@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Aulas y laboratorios - SIPAD{% endblock %}
+{% block title %}{% if form %}{{ titulo }} · {% endif %}Aulas y laboratorios - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Recursos</div>{% endblock %}
 

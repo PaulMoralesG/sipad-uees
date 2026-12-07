@@ -71,7 +71,7 @@
   {% else %}
     <div class="d-none d-lg-block">
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Calendario semanal" tabindex="0">
-        <table class="table tabla-fija calendario-semana align-middle">
+        <table aria-label="Calendario semanal" class="table tabla-fija calendario-semana align-middle">
           <thead><tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr></thead>
           <tbody>
             {% for fila in filas_semana %}
@@ -116,8 +116,8 @@
   {% if filas_choques %}
     <div class="d-none d-lg-block">
       <h2 class="h5 mt-4">Detalle de choques</h2>
-      <div class="table-responsive"><table class="table align-middle">
-        <thead><tr><th>Tipo</th><th>Dónde</th><th>Detalle</th></tr></thead>
+      <div class="table-responsive"><table aria-label="Detalle de choques" class="table align-middle">
+        <thead><tr><th scope="col">Tipo</th><th scope="col">Dónde</th><th scope="col">Detalle</th></tr></thead>
         <tbody>{% for fila in filas_choques %}<tr><td>{{ fila.tipo }}</td><td class="text-nowrap">{{ fila.donde }}</td><td>{{ fila.detalle }}</td></tr>{% endfor %}</tbody>
       </table></div>
     </div>

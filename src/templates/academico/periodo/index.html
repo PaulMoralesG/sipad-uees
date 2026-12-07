@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if ventana %}{{ ventana.titulo }} · {% endif %}Período y jornadas - SIPAD{% endblock %}
+{% block title %}{% if ventana %}{{ ventana.titulo }} · {% elif editando %}{% if periodo %}Editar período {{ periodo.codigo }}{% else %}Nuevo período académico{% endif %} · {% endif %}Período y jornadas - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Período y jornadas</div>{% endblock %}
 

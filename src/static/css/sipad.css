@@ -109,7 +109,7 @@ body { background: var(--blanco); color: var(--texto); }
 /* Inicio */
 .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .tarjeta { background: #fff; border: 1px solid #ddd; border-top: 4px solid var(--vino); padding: 16px; border-radius: 6px; }
-.tarjeta h3 { margin: 0 0 6px; color: var(--vino); font-size: 1.05rem; }
+.tarjeta h2 { margin: 0 0 6px; color: var(--vino); font-size: 1.05rem; }
 .tarjeta p { margin: 0 0 8px; font-size: .9rem; }
 .tarjeta small { color: #666; }
 
@@ -166,7 +166,13 @@ body { background: var(--blanco); color: var(--texto); }
 /* Accesibilidad base (SIPAD-148): enlace para saltar al contenido y foco visible en todos los controles */
 .saltar-contenido { position: absolute; left: 8px; top: -64px; z-index: 2000; background: #fff; color: var(--vino, #791632); border: 2px solid var(--vino, #791632); border-radius: 6px; padding: 8px 14px; font-weight: 700; text-decoration: none; }
 .saltar-contenido:focus, .saltar-contenido:focus-visible { top: 8px; outline: 3px solid var(--vino, #791632); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible, .btn:focus-visible,
+.form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible {
+  outline: 3px solid var(--vino);
+  outline-offset: 2px;
+}
 main:focus { outline: 0; }
-a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible, .btn:focus-visible, .form-check-input:focus-visible { outline: 3px solid var(--vino, #791632); outline-offset: 2px; }
+.app-menu a:focus-visible, .nav-tabs .nav-link:focus-visible { outline-offset: -3px; }
 .app-cabecera a:focus-visible, .app-cabecera button:focus-visible { outline-color: #fff; }
 .dialogo-confirmar .btn:focus-visible, .boton-flotante:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
