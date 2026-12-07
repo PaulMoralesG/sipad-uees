@@ -85,7 +85,7 @@ class ParametrizacionReglasHU16Tests(TestCase):
         self.assertEqual(res_v1.paralelos_asignados, 0)
 
         # 2. El coordinador desactiva esa regla desde la interfaz web (/horarios/reglas/<id>/toggle/) sin tocar código
-        resp_toggle = self.client.post(f"/horarios/reglas/{regla_carrera.id}/toggle/")
+        resp_toggle = self.client.post(reverse("horarios:regla_toggle", args=[regla_carrera.pk]), {"activa": "0"})
         self.assertEqual(resp_toggle.status_code, 302)
         regla_carrera.refresh_from_db()
         self.assertFalse(regla_carrera.activa)
@@ -126,8 +126,8 @@ class ParametrizacionReglasHU16Tests(TestCase):
         self.assertEqual(resultado.paralelos_asignados, 1)
         self.client.force_login(self.user)
         url = reverse("horarios:regla_toggle", args=[regla.pk])
-        self.client.post(url)
-        self.client.post(url, follow=True)
+        self.client.post(url, {"activa": "0"})
+        self.client.post(url, {"activa": "1"}, follow=True)
         regla.refresh_from_db()
         self.assertFalse(regla.activa)
 
@@ -145,6 +145,7 @@ class ParametrizacionReglasHU16Tests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertNotContains(respuesta, "Crear regla de asignación")
         self.assertEqual(self.client.post(url).status_code, 403)
-        self.assertEqual(self.client.post(reverse("horarios:regla_toggle", args=[regla.pk])).status_code, 403)
+        cambio = self.client.post(reverse("horarios:regla_toggle", args=[regla.pk]), {"activa": "0"})
+        self.assertEqual(cambio.status_code, 403)
         regla.refresh_from_db()
         self.assertTrue(regla.activa)

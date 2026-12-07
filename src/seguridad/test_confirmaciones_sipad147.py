@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from academico.models import Curso, PlanEstudio, PlanEstudioCurso
+from auditoria.models import Auditoria
 from horarios.models import ReglaAsignacion
 from horarios.tests import EscenarioChoquesHU11
 
@@ -41,6 +42,26 @@ class ConfirmacionesSIPAD147Tests(EscenarioChoquesHU11, TestCase):
         self.assertContains(respuesta, 'data-confirmar-boton="Desactivar"')
         self.assertContains(respuesta, "¿Activar la regla Regla inactiva 147?")
         self.assertContains(respuesta, 'data-confirmar-estilo="primary"', count=1)
+
+    def test_repetir_una_confirmacion_aplica_el_mismo_estado_sin_duplicar_auditoria(self):
+        regla = ReglaAsignacion.objects.create(
+            codigo="R147C", nombre="Regla QA 147", tipo="RESTRICCION", tipo_valor="ENTERO", valor="4", activa=True,
+        )
+        url = reverse("horarios:regla_toggle", args=[regla.pk])
+        auditoria = Auditoria.objects.filter(entidad="regla_asignacion", usuario=self.coordinador)
+
+        for valor, esperado, cambios in (("0", False, 1), ("1", True, 2)):
+            self.client.post(url, {"activa": valor})
+            self.client.post(url, {"activa": valor})
+            regla.refresh_from_db()
+            self.assertIs(regla.activa, esperado)
+            self.assertEqual(auditoria.count(), cambios)
+
+        self.client.post(url, {"activa": "invalida"})
+        self.client.post(url)
+        regla.refresh_from_db()
+        self.assertTrue(regla.activa)
+        self.assertEqual(auditoria.count(), 2)
 
     def test_enviar_a_aprobacion_y_generar_propuesta_piden_confirmacion(self):
         borrador = self.Horario.objects.create(

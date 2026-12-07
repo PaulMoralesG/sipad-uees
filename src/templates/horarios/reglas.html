@@ -79,11 +79,13 @@
             {% if regla.activa %}
               <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}" data-confirmar="¿Desactivar la regla {{ regla.nombre }}? Dejará de aplicarse al generar y validar horarios." data-confirmar-boton="Desactivar">
                 {% csrf_token %}
+                <input type="hidden" name="activa" value="0">
                 <button type="submit" class="btn btn-outline-danger btn-sm">Desactivar</button>
               </form>
             {% else %}
               <form method="post" action="{% url 'horarios:regla_toggle' regla.pk %}" data-confirmar="¿Activar la regla {{ regla.nombre }}? Se aplicará al generar y validar horarios." data-confirmar-boton="Activar" data-confirmar-estilo="primary">
                 {% csrf_token %}
+                <input type="hidden" name="activa" value="1">
                 <button type="submit" class="btn btn-outline-primary btn-sm">Activar</button>
               </form>
             {% endif %}
