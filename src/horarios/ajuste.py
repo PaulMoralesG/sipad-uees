@@ -20,6 +20,11 @@ from .motor.validador import validar_choques_bloque
 from .services import ajuste_horario_con_validacion
 
 FORMATO_HORA = "%H:%M"
+MENSAJE_HORARIO_SIN_BLOQUES = (
+    "Este horario no tiene bloques asignados. "
+    "No se pudieron ubicar clases porque los docentes no tienen disponibilidad dentro de la jornada. "
+    "Carga la disponibilidad de los docentes y vuelve a generar la propuesta."
+)
 
 
 class AjusteRechazado(Exception):

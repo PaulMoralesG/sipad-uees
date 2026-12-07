@@ -229,6 +229,27 @@ class PantallaAjusteTests(EscenarioChoquesHU11, TestCase):
         self.client.logout()
         self.assertIn("/login/", self.client.get(self.ajuste).url)
 
+    def test_un_horario_vacio_explica_la_causa_y_no_muestra_la_cuadricula(self):
+        from academico.models import Franja
+
+        Franja.objects.create(jornada=self.jornada, hora_inicio=H(7), hora_fin=H(9))
+        vacio = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=2, estado="Borrador",
+        )
+        publicado = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_cd, version=2, estado="Publicado",
+        )
+
+        borrador = self.client.get(reverse("horarios:ajuste", args=[vacio.pk]))
+        otro = self.client.get(reverse("horarios:ajuste", args=[publicado.pk]))
+
+        for respuesta in (borrador, otro):
+            self.assertContains(respuesta, "Este horario no tiene bloques asignados.")
+            self.assertContains(respuesta, "disponibilidad dentro de la jornada")
+            self.assertContains(respuesta, "Carga la disponibilidad de los docentes")
+            self.assertNotContains(respuesta, 'aria-label="Calendario semanal"')
+        self.assertNotContains(self.client.get(self.ajuste), "disponibilidad dentro de la jornada")
+
     def test_el_calendario_y_la_propuesta_enlazan_al_ajuste(self):
         for url in (
             reverse("horarios:calendario", args=[self.borrador.pk]),
