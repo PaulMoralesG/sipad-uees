@@ -153,3 +153,12 @@ body { background: var(--blanco); color: var(--texto); }
 /* Acciones de fila: en escritorio los botones van en línea. */
 .boton-acciones { display: none; }
 .lista-acciones { display: inline-flex; gap: 4px; }
+
+/* Diálogo de confirmación de acciones destructivas */
+.dialogo-confirmar { border: 0; border-radius: 8px; padding: 0; width: min(440px, calc(100% - 32px)); box-shadow: 0 12px 40px rgba(0, 0, 0, .3); color: var(--texto); }
+.dialogo-confirmar::backdrop { background: rgba(0, 0, 0, .45); }
+.dialogo-confirmar form { padding: 24px; }
+.dialogo-confirmar h2 { font-size: 1.15rem; margin: 0 0 8px; color: var(--vino); }
+.dialogo-confirmar p { margin: 0 0 20px; }
+.dialogo-acciones { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 575.98px) { .dialogo-acciones .btn { flex: 1 1 100%; min-height: 44px; } }

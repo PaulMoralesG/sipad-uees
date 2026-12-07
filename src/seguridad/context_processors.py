@@ -48,16 +48,31 @@ def _resolver(nombres):
     return None
 
 
+def opcion_habilitada(user, etiqueta):
+    """Dice si la cuenta puede ver la opción por rol y, en Disponibilidad, por ficha docente."""
+    roles = ROLES_POR_OPCION.get(etiqueta)
+    if roles and not tiene_rol(user, roles):
+        return False
+    if etiqueta == "Disponibilidad" and not obtener_docente_usuario(user):
+        return False
+    return True
+
+
+def url_de_opcion(etiqueta):
+    """Ruta de la opción del menú, o None si su módulo aún no existe."""
+    for nombre, nombres in OPCIONES:
+        if nombre == etiqueta:
+            return _resolver(nombres)
+    return None
+
+
 def menu_lateral(request):
     """Entrega las opciones del menú con la activa resaltada."""
     if not getattr(request, "user", None) or not request.user.is_authenticated:
         return {"menu_opciones": []}
     opciones = []
     for etiqueta, nombres in OPCIONES:
-        roles = ROLES_POR_OPCION.get(etiqueta)
-        if roles and not tiene_rol(request.user, roles):
-            continue
-        if etiqueta == "Disponibilidad" and not obtener_docente_usuario(request.user):
+        if not opcion_habilitada(request.user, etiqueta):
             continue
         url = _resolver(nombres)
         if url:
