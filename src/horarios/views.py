@@ -35,10 +35,9 @@ def es_gestor_horarios(user):
     ).exists()
 
 
-def _construir_contexto_calendario_y_choques(horario_seleccionado):
+def _construir_contexto_calendario_y_choques(horario_seleccionado, *, choques=None):
     """Asignaciones del horario marcadas con sus choques (HU11)."""
     asignaciones = []
-    choques = []
     ids_en_choque = set()
 
     if horario_seleccionado is not None:
@@ -54,7 +53,8 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado):
                 "paralelo__codigo",
             )
         )
-        choques = detectar_choques_horario(horario_seleccionado, incluir_vigentes_periodo=True)
+        if choques is None:
+            choques = detectar_choques_horario(horario_seleccionado, incluir_vigentes_periodo=True)
         for choque in choques:
             if choque.asignacion_a_id:
                 ids_en_choque.add(choque.asignacion_a_id)
@@ -66,8 +66,8 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado):
 
     return {
         "asignaciones": asignaciones,
-        "choques": choques,
-        "total_choques": len(choques),
+        "choques": choques or [],
+        "total_choques": len(choques or []),
         "tiene_choques": bool(choques),
         "ids_en_choque": ids_en_choque,
     }
@@ -221,7 +221,9 @@ def aprobacion_lista_view(request):
 def aprobacion_detalle_view(request, horario_id: int):
     """Detalle de un horario con sus choques y los botones que su rol puede usar."""
     horario = get_object_or_404(Horario.objects.select_related("periodo", "carrera"), pk=horario_id)
-    contexto_cal = _construir_contexto_calendario_y_choques(horario)
+    contexto_cal = _construir_contexto_calendario_y_choques(
+        horario, choques=aprobacion.choques_que_bloquean(horario),
+    )
     filas_choques, mensajes = detallar_choques(horario, contexto_cal["choques"])
     for asig in contexto_cal["asignaciones"]:
         asig.mensajes_choque = mensajes.get(asig.pk, [])

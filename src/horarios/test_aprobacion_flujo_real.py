@@ -56,6 +56,34 @@ class PantallaAprobacionConFlujoRealTests(EscenarioChoquesHU11, TestCase):
         self.assertEqual(self.horario.estado, "Publicado")
         self.assertTrue(Auditoria.objects.filter(accion="PUBLICAR").exists())
 
+    def test_reemplazar_publicado_conserva_la_version_vigente_hasta_publicar(self):
+        self.horario.version = 2
+        self.horario.save(update_fields=["version"])
+        anterior = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Publicado",
+        )
+        for bloque in self.horario.asignaciones.all():
+            self.AsignacionHorario.objects.create(
+                horario=anterior, paralelo=bloque.paralelo, docente=bloque.docente, recurso=bloque.recurso,
+                dia_semana=bloque.dia_semana, hora_inicio=bloque.hora_inicio, hora_fin=bloque.hora_fin,
+            )
+
+        self.client.force_login(self.director)
+        detalle = reverse("horarios:aprobacion_detalle", args=[self.horario.pk])
+        respuesta = self.client.get(detalle)
+        self.assertEqual(respuesta.context["total_choques"], 0)
+        self.accion(self.director, "aprobar")
+        self.horario.refresh_from_db()
+        self.assertEqual(self.horario.estado, "Aprobado")
+
+        self.client.force_login(self.coordinador)
+        respuesta = self.client.get(detalle)
+        self.assertNotContains(respuesta, "se notificará a los docentes")
+        consulta = reverse("horarios:mi_horario")
+        self.assertEqual(self.client.get(consulta).context["horario"].pk, anterior.pk)
+        self.accion(self.coordinador, "publicar")
+        self.assertEqual(self.client.get(consulta).context["horario"].pk, self.horario.pk)
+
     def test_rechazar_guarda_la_observacion_y_abre_un_borrador(self):
         self.accion(self.director, "rechazar", {"observacion": "Falta el aula de laboratorio."})
 

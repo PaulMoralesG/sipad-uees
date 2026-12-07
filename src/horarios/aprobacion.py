@@ -10,6 +10,16 @@ from seguridad.permisos import tiene_rol
 
 from . import services
 from .models import Horario
+from .motor.choques import detectar_choques_horario
+
+try:
+    from .flujo import choques_que_bloquean
+except ModuleNotFoundError as error:
+    if error.name != f"{__package__}.flujo":
+        raise
+
+    def choques_que_bloquean(horario):
+        return detectar_choques_horario(horario, incluir_vigentes_periodo=True)
 
 ROLES_CONSULTA = ("Administrador", "Coordinador académico", "Director de carrera")
 ROLES_DECIDE = ("Director de carrera", "Administrador")
@@ -30,7 +40,7 @@ ACCIONES = {
                  "confirma": "El horario volverá a la coordinación con tu observación."},
     "publicar": {"servicio": "publicar_horario_servicio", "etiqueta": "Publicar", "estilo": "primary",
                  "estados": ("Aprobado",), "roles": ROLES_COORDINA,
-                 "confirma": "El horario pasará a «Publicado» y se notificará a los docentes."},
+                 "confirma": "El horario pasará a «Publicado» y quedará disponible para consulta."},
     "nueva_version": {"servicio": "crear_nueva_version_servicio", "etiqueta": "Crear nueva versión", "estilo": "secondary",
                       "estados": ("Publicado",), "roles": ROLES_COORDINA,
                       "confirma": "Se creará una versión en Borrador; la publicada sigue vigente hasta reemplazarla."},
