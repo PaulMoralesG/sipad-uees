@@ -306,12 +306,15 @@ def ajuste_horario_view(request, horario_id: int):
     editable = horario.estado == "Borrador" and tiene_rol(request.user, ROLES_AJUSTE)
     pendientes = ajuste.leer_pendientes(request, horario)
     bloques, vigentes = ajuste.cargar_vista(horario, pendientes)
+    sin_bloques = not bloques
     total_choques = ajuste.marcar_choques(bloques, vigentes)
-    semana = armar_semana(bloques, ajuste.franjas_de_la_jornada(horario) if editable else ())
+    semana = armar_semana(bloques, ajuste.franjas_de_la_jornada(horario) if editable and not sin_bloques else ())
     return render(request, "horarios/ajuste.html", {
         "horario": horario,
         "editable": editable,
         "pendientes": pendientes,
+        "sin_bloques": sin_bloques,
+        "mensaje_vacio": ajuste.MENSAJE_HORARIO_SIN_BLOQUES,
         "total_choques": total_choques,
         "horas_destino": sorted({f"{fila['inicio']:%H:%M}" for fila in semana["filas_semana"]}),
         **semana,

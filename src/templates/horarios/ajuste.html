@@ -37,11 +37,15 @@
       <h1 class="h2 fw-bold mb-0">Ajustar horario</h1>
       <span class="badge bg-warning text-dark fs-6" role="status">Estado: {{ horario.estado }}</span>
     </div>
-    {% if editable %}<div class="d-none d-lg-block">{% include "horarios/_ajuste_acciones.html" %}</div>{% endif %}
+    {% if editable and not sin_bloques %}<div class="d-none d-lg-block">{% include "horarios/_ajuste_acciones.html" %}</div>{% endif %}
   </div>
   <p class="text-muted mb-2">{{ horario.carrera.nombre }} · {{ horario.periodo.codigo }} · Versión {{ horario.version }} · <a href="{% url 'horarios:calendario' horario.pk %}">Ver calendario</a></p>
 
-  {% if editable %}
+  {% if sin_bloques %}
+    <div class="alert alert-warning" role="status">
+      <p class="mb-0">{{ mensaje_vacio }}</p>
+    </div>
+  {% elif editable %}
     <p class="d-none d-lg-block">Arrastra un bloque de clase a otra franja. Cada movimiento revisa los choques al instante.</p>
     <p class="d-lg-none">Pulsa Mover, elige día y hora. El cambio queda pendiente hasta que pulses Guardar horario.</p>
     {% if pendientes %}
@@ -54,9 +58,7 @@
     <p class="text-danger fw-bold">&#10005; {% if total_choques == 1 %}Hay 1 choque{% else %}Hay {{ total_choques }} choques{% endif %} en el horario (bloques en rojo).</p>
   {% endif %}
 
-  {% if not filas_semana %}
-    <p class="text-center text-muted py-4">Este horario no tiene bloques asignados.</p>
-  {% else %}
+  {% if not sin_bloques %}
     <div class="d-none d-lg-block">
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Calendario semanal" tabindex="0">
         <table class="table tabla-fija calendario-semana align-middle">
@@ -113,10 +115,10 @@
     </div>
   {% endif %}
 
-  {% if editable %}<div class="d-lg-none acciones-movil mt-2">{% include "horarios/_ajuste_acciones.html" %}</div>{% endif %}
+  {% if editable and not sin_bloques %}<div class="d-lg-none acciones-movil mt-2">{% include "horarios/_ajuste_acciones.html" %}</div>{% endif %}
 </div>
 
-{% if editable %}
+{% if editable and not sin_bloques %}
   <form id="form-mover" method="post" action="{% url 'horarios:ajuste_mover' horario.pk %}" hidden>
     {% csrf_token %}
     <input type="hidden" name="asignacion"><input type="hidden" name="dia"><input type="hidden" name="hora">
