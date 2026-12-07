@@ -16,3 +16,27 @@ class BloqueoCuenta(models.Model):
 
     def __str__(self):
         return f"{self.usuario} · intentos {self.intentos_fallidos}"
+
+
+class CarreraAsignada(models.Model):
+    """Carrera sobre la que un Director de carrera puede ver y decidir horarios (SIPAD-127).
+
+    Administración y Coordinación académica no la necesitan: ven todas las carreras.
+    """
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="carreras_asignadas"
+    )
+    carrera = models.ForeignKey(
+        "academico.Carrera", on_delete=models.CASCADE, related_name="usuarios_asignados"
+    )
+
+    class Meta:
+        verbose_name = "carrera asignada"
+        verbose_name_plural = "carreras asignadas"
+        constraints = [
+            models.UniqueConstraint(fields=["usuario", "carrera"], name="uq_carrera_asignada_usuario_carrera"),
+        ]
+
+    def __str__(self):
+        return f"{self.usuario} · {self.carrera}"
