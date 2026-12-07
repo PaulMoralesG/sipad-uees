@@ -150,7 +150,7 @@ def ajuste_horario_con_validacion(
 
 
 @transaction.atomic
-def alternar_estado_regla_servicio(*, regla_id: int, usuario=None) -> dict:
+def cambiar_estado_regla_servicio(*, regla_id: int, activa: bool, usuario=None) -> dict:
     """Activa o desactiva una regla del generador sin modificar código y registra auditoría (HU16 / RF17)."""
     from auditoria.services import registrar_auditoria
     from .models import ReglaAsignacion
@@ -163,14 +163,23 @@ def alternar_estado_regla_servicio(*, regla_id: int, usuario=None) -> dict:
             "motivo": f"No existe la regla de asignación con ID {regla_id}.",
         }
 
-    regla.activa = not regla.activa
+    estado_txt = "activada" if activa else "desactivada"
+    if regla.activa == activa:
+        return {
+            "actualizada": True,
+            "regla_id": regla.pk,
+            "codigo": regla.codigo,
+            "activa": regla.activa,
+            "motivo": f"La regla '{regla.codigo}' ya está {estado_txt}.",
+        }
+
+    regla.activa = activa
     if regla.activa:
         try:
             regla.full_clean()
         except ValidationError as error:
             return {"actualizada": False, "motivo": " ".join(error.messages)}
     regla.save(update_fields=["activa"])
-    estado_txt = "activada" if regla.activa else "desactivada"
 
     if usuario is not None:
         registrar_auditoria(

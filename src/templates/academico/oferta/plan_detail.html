@@ -21,7 +21,7 @@
             <td>{{ vinculo.nivel }}</td>
             <td>{% if vinculo.obligatorio %}Obligatorio{% else %}Optativo{% endif %}</td>
             <td class="text-end">
-              <form method="post" action="{% url 'academico:plan_desvincular_curso' plan.pk vinculo.pk %}">
+              <form method="post" action="{% url 'academico:plan_desvincular_curso' plan.pk vinculo.pk %}" data-confirmar="¿Quitar el curso {{ vinculo.curso }} de este plan? El curso no se elimina." data-confirmar-boton="Quitar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
               </form>
