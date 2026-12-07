@@ -1,32 +1,26 @@
 """Consulta del horario publicado (HU14 / SIPAD-130).
 
 Reúne en un solo lugar qué horario Publicado está vigente y cómo se filtra, para que
-la pantalla «Mi horario» y la futura API de consulta (SIPAD-129) usen la misma regla.
+la pantalla «Mi horario» y la API de consulta (SIPAD-129) usen la misma regla.
 """
 from disponibilidad.services import obtener_docente_usuario
 
 from .calendario import armar_semana, niveles_por_curso
-from .models import AsignacionHorario, Horario
+from .models import AsignacionHorario
+from .publicado import horarios_publicados_vigentes, periodo_con_publicado
 
 
 def periodo_publicado():
-    """Período más reciente que tiene algún horario Publicado, o None."""
-    ultimo = (
-        Horario.objects.filter(estado="Publicado")
-        .select_related("periodo")
-        .order_by("-periodo__fecha_inicio", "-pk")
-        .first()
-    )
-    return ultimo.periodo if ultimo else None
+    """Período más reciente que tiene algún horario Publicado, o None (misma regla que la API SIPAD-129)."""
+    return periodo_con_publicado()
 
 
 def horarios_publicados(periodo):
-    """Última versión Publicada de cada carrera del período, ordenadas por carrera."""
-    vigentes = {}
-    publicados = Horario.objects.filter(periodo=periodo, estado="Publicado").select_related("carrera")
-    for horario in publicados.order_by("carrera__nombre", "-version"):
-        vigentes.setdefault(horario.carrera_id, horario)
-    return list(vigentes.values())
+    """Horario Publicado vigente de cada carrera del período, ordenado por nombre de carrera.
+
+    La vigencia viene de ``publicado.horarios_publicados_vigentes`` (SIPAD-129), la misma de la API y del motor.
+    """
+    return sorted(horarios_publicados_vigentes(periodo), key=lambda h: h.carrera.nombre)
 
 
 def bloques_de(horario):
