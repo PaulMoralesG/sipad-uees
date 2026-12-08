@@ -16,7 +16,6 @@ from .consulta import consultar
 from .calendario import armar_semana, detallar_choques, niveles_por_curso
 from .forms import GenerarHorarioForm
 from .models import Horario
-from .motor.choques import detectar_choques_horario
 from .motor.generador import generar_propuesta_horario
 from .services import enviar_horario_a_revision_servicio, puede_enviar_a_revision
 
@@ -35,9 +34,10 @@ def es_gestor_horarios(user):
     ).exists()
 
 
-def _construir_contexto_calendario_y_choques(horario_seleccionado, *, choques=None):
-    """Asignaciones del horario marcadas con sus choques (HU11)."""
+def _construir_contexto_calendario_y_choques(horario_seleccionado):
+    """Asignaciones del horario marcadas con los choques que bloquean el envío."""
     asignaciones = []
+    choques = []
     ids_en_choque = set()
 
     if horario_seleccionado is not None:
@@ -53,8 +53,7 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado, *, choques=No
                 "paralelo__codigo",
             )
         )
-        if choques is None:
-            choques = detectar_choques_horario(horario_seleccionado, incluir_vigentes_periodo=True)
+        choques = aprobacion.choques_que_bloquean(horario_seleccionado)
         for choque in choques:
             if choque.asignacion_a_id:
                 ids_en_choque.add(choque.asignacion_a_id)
@@ -66,8 +65,8 @@ def _construir_contexto_calendario_y_choques(horario_seleccionado, *, choques=No
 
     return {
         "asignaciones": asignaciones,
-        "choques": choques or [],
-        "total_choques": len(choques or []),
+        "choques": choques,
+        "total_choques": len(choques),
         "tiene_choques": bool(choques),
         "ids_en_choque": ids_en_choque,
     }
@@ -224,9 +223,7 @@ def aprobacion_detalle_view(request, horario_id: int):
     horario = get_object_or_404(Horario.objects.select_related("periodo", "carrera"), pk=horario_id)
     if not aprobacion.puede_ver(request.user, horario):
         raise PermissionDenied(aprobacion.MENSAJE_FUERA_DE_ALCANCE)
-    contexto_cal = _construir_contexto_calendario_y_choques(
-        horario, choques=aprobacion.choques_que_bloquean(horario),
-    )
+    contexto_cal = _construir_contexto_calendario_y_choques(horario)
     filas_choques, mensajes = detallar_choques(horario, contexto_cal["choques"])
     for asig in contexto_cal["asignaciones"]:
         asig.mensajes_choque = mensajes.get(asig.pk, [])
