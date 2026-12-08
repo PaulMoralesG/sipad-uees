@@ -132,6 +132,15 @@ Se usaron dos cuentas de QA con un solo rol cada una. Dirección tenía una úni
 
 La bitácora confirma [rechazo de v2](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/140/change/), [aprobación de v3](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/142/change/), [publicación de v3](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/143/change/), [aprobación de v4](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/146/change/) y [publicación de v4](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/147/change/).
 
+### Revalidación del PR #132 en Render · 08/12
+
+Tras la integración de [#132](https://github.com/PaulMoralesG/sipad-uees/pull/132) en [a98883e](https://github.com/PaulMoralesG/sipad-uees/commit/a98883e70fba7bcf1ee9ebf2923e76adee96ef61), pasaron los dos casos de RG-06.
+
+| Caso | Resultado |
+| --- | --- |
+| Copia de la publicación de la misma carrera | A partir de Ciencia de Datos DEMO v4 se creó v5. [Propuesta](https://sipad-r58s.onrender.com/horarios/?horario_id=17) y [Calendario](https://sipad-r58s.onrender.com/horarios/17/calendario/) habilitaron el envío y no mostraron falsos choques. Propuesta envió [v5 a En revisión](https://sipad-r58s.onrender.com/horarios/17/aprobacion/), con constancia en la [bitácora](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/149/change/). [La consulta](https://sipad-r58s.onrender.com/api/horarios/publicado/?periodo=3&carrera=8&docente=) conservó v4 como vigente. |
+| Choque real con otra carrera | Tecnologías de la Información DEMO v1 y la publicación de Ingeniería de Software DEMO comparten DEMO-A-ICD el lunes de 07:00 a 09:00. [Propuesta](https://sipad-r58s.onrender.com/horarios/?horario_id=13) y [Calendario](https://sipad-r58s.onrender.com/horarios/13/calendario/) mostraron un choque y bloquearon el envío. El intento desde [Por aprobar](https://sipad-r58s.onrender.com/horarios/13/aprobacion/) fue rechazado por el servicio y la v1 conservó Borrador. |
+
 ## Pruebas pendientes para el cierre
 
 Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
@@ -139,7 +148,6 @@ Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#
 | Caso | Qué falta | Seguimiento |
 | --- | --- | --- |
 | RG-02 · Importación Excel | **Bloqueado el 07/12.** [Demanda en Render](https://sipad-r58s.onrender.com/demanda/) solo ofrece registro manual y [`develop` en `56536f0`](https://github.com/PaulMoralesG/sipad-uees/commit/56536f0ea0ed35081d2fde075dc194cf0ab8f51a) no incluye la ruta de carga. Cuando esté disponible, probar un lote mixto y confirmar que se guardan las filas válidas y que se informa la causa de cada fila inválida. | [SIPAD-31 en curso](https://sipad-uees.atlassian.net/browse/SIPAD-31?focusedCommentId=10745) · [Alcance parcial de SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) |
-| RG-06 · Reenvío desde Propuesta y Calendario | Unificar el criterio con Por aprobar al reemplazar el horario publicado de la misma carrera. Volver a probar que esa versión no bloquea el envío y que los choques con otras carreras siguen bloqueándolo. | [SIPAD-127](https://sipad-uees.atlassian.net/browse/SIPAD-127) · [SIPAD-128](https://sipad-uees.atlassian.net/browse/SIPAD-128) |
 | RG-07 · Paginación de la impresión | Revisar la segunda hoja vacía detectada en Chrome. La consulta y el PDF de una página se cotejaron con la versión publicada. | [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131) |
 | Revisión visual móvil | Contrastar HU12, HU13 y HU14 con los wireframes. | [SIPAD-146](https://sipad-uees.atlassian.net/browse/SIPAD-146?focusedCommentId=10777) |
 
