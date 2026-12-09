@@ -6,7 +6,7 @@ from seguridad.permisos import ROLES_CATALOGO, ROLES_HORARIO_PUBLICADO, ROLES_RE
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -17,6 +17,7 @@ from .calendario import armar_semana, detallar_choques, niveles_por_curso
 from .forms import GenerarHorarioForm
 from .models import Horario
 from .motor.generador import generar_propuesta_horario
+from .pdf import construir_pdf_horario
 from .services import enviar_horario_a_revision_servicio, puede_enviar_a_revision
 
 
@@ -268,8 +269,20 @@ def aprobacion_accion_view(request, horario_id: int, accion: str):
 @exige_rol(*ROLES_HORARIO_PUBLICADO)
 @require_GET
 def mi_horario_view(request):
-    """Consulta del horario publicado con filtros y vista de impresión para PDF (HU14)."""
+    """Consulta y descarga del horario publicado con los mismos filtros (HU14)."""
     contexto = consultar(request.user, request.GET)
+    if request.GET.get("descargar") == "pdf":
+        if contexto["horario"] is None:
+            raise Http404("Todavía no hay un horario publicado.")
+        horario = contexto["horario"]
+        respuesta = FileResponse(
+            construir_pdf_horario(contexto),
+            as_attachment=True,
+            filename=f"Horario-{horario.carrera.codigo}-v{horario.version}.pdf",
+            content_type="application/pdf",
+        )
+        respuesta["Cache-Control"] = "private, no-store"
+        return respuesta
     imprimir = request.GET.get("imprimir") == "1" and contexto["horario"] is not None
     plantilla = "horarios/mi_horario_pdf.html" if imprimir else "horarios/mi_horario.html"
     parametros = {
@@ -279,7 +292,7 @@ def mi_horario_view(request):
         "docente": contexto.get("docente_id") or "",
         "aula": contexto.get("aula_id") or "",
     }
-    contexto["enlace_pdf"] = f"{reverse('horarios:mi_horario')}?{urlencode({**parametros, 'imprimir': 1})}"
+    contexto["enlace_pdf"] = f"{reverse('horarios:mi_horario')}?{urlencode({**parametros, 'descargar': 'pdf'})}"
     return render(request, plantilla, contexto)
 
 
