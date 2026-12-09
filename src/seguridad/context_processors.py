@@ -68,16 +68,32 @@ def url_de_opcion(etiqueta):
     return None
 
 
+def _coincide(path, url):
+    """La ruta pertenece a la opción: Inicio solo exacta; las demás, por prefijo."""
+    return path == url if url == "/" else path.startswith(url)
+
+
+def url_activa(path, urls):
+    """La URL de opción más específica que contiene la ruta, o None (SIPAD-155).
+
+    Varias opciones cuelgan de /horarios/ (Reglas de asignación, Por aprobar, Mi horario).
+    Se elige la coincidencia más larga para que solo quede resaltada una opción.
+    """
+    candidatas = [url for url in urls if url and _coincide(path, url)]
+    return max(candidatas, key=len, default=None)
+
+
 def menu_lateral(request):
     """Entrega las opciones del menú con la activa resaltada."""
     if not getattr(request, "user", None) or not request.user.is_authenticated:
         return {"menu_opciones": []}
+    urls = {etiqueta: _resolver(nombres) for etiqueta, nombres in OPCIONES}
+    # Se compara con todas las opciones, también las ocultas por rol, para que una ruta
+    # más específica nunca termine resaltando a la opción padre.
+    activa = url_activa(request.path, urls.values())
     opciones = []
-    for etiqueta, nombres in OPCIONES:
-        if not opcion_habilitada(request.user, etiqueta):
-            continue
-        url = _resolver(nombres)
-        if url:
-            activa = request.path == url if url == "/" else request.path.startswith(url)
-            opciones.append({"etiqueta": etiqueta, "url": url, "activa": activa})
+    for etiqueta, _nombres in OPCIONES:
+        url = urls[etiqueta]
+        if url and opcion_habilitada(request.user, etiqueta):
+            opciones.append({"etiqueta": etiqueta, "url": url, "activa": url == activa})
     return {"menu_opciones": opciones}

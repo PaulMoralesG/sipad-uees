@@ -83,3 +83,46 @@ class PlantillaBaseTests(TestCase):
         html = self.client.get(reverse("academico:estructura_index"), {"tab": "facultades"}).content.decode()
         cuerpo = html.split("<tbody>")[1].split("</tbody>")[0]
         self.assertEqual(html.count('<th scope="col"'), cuerpo.count("<td"))
+
+
+class MenuOpcionActivaTests(TestCase):
+    """Solo la opción más específica queda resaltada (SIPAD-155)."""
+
+    def setUp(self):
+        self.usuario = User.objects.create_user("admin155", password="clave-segura-123")
+        self.usuario.groups.add(Group.objects.get(name="Administrador"))
+        self.client.force_login(self.usuario)
+
+    def activas(self, url):
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.status_code, 200)
+        return [opcion["etiqueta"] for opcion in respuesta.context["menu_opciones"] if opcion["activa"]]
+
+    def test_reglas_de_asignacion_no_resalta_horarios(self):
+        self.assertEqual(self.activas(reverse("horarios:reglas_index")), ["Reglas de asignación"])
+        respuesta = self.client.get(reverse("horarios:reglas_index"))
+        self.assertContains(respuesta, 'aria-current="page"', count=1)
+
+    def test_cada_pantalla_bajo_horarios_resalta_una_sola_opcion(self):
+        casos = {
+            reverse("horarios:index"): ["Horarios"],
+            reverse("horarios:generar"): ["Horarios"],
+            reverse("horarios:aprobacion_lista"): ["Por aprobar"],
+            reverse("horarios:mi_horario"): ["Mi horario"],
+        }
+        for url, esperado in casos.items():
+            with self.subTest(url=url):
+                self.assertEqual(self.activas(url), esperado)
+
+    def test_inicio_solo_se_resalta_en_la_raiz(self):
+        self.assertEqual(self.activas(reverse("inicio")), ["Inicio"])
+        self.assertEqual(self.activas(reverse("usuarios")), ["Usuarios y roles"])
+
+    def test_url_activa_elige_la_coincidencia_mas_larga(self):
+        from seguridad.context_processors import url_activa
+
+        urls = ["/", "/horarios/", "/horarios/reglas/", None]
+        self.assertEqual(url_activa("/horarios/reglas/3/editar/", urls), "/horarios/reglas/")
+        self.assertEqual(url_activa("/horarios/7/ajuste/", urls), "/horarios/")
+        self.assertEqual(url_activa("/", urls), "/")
+        self.assertIsNone(url_activa("/otra/", urls))
