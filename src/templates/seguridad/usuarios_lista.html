@@ -26,11 +26,12 @@
           <tr>
             <td>{{ usuario.username }}</td>
             <td>{{ usuario.get_full_name|default:"—" }}</td>
-            <td>{% for grupo in usuario.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% empty %}Sin rol{% endfor %}</td>
+            <td>{% for grupo in usuario.groups.all %}{{ grupo.name }}{% if not forloop.last %}, {% endif %}{% empty %}Sin rol{% endfor %}{% if usuario.es_estudiante or usuario.ficha %}<div class="small text-muted">{% if usuario.ficha %}{{ usuario.ficha.carrera.nombre }} · Nivel {{ usuario.ficha.nivel }}{% else %}Sin ficha de estudiante{% endif %}</div>{% endif %}</td>
             <td>{% if usuario.is_active %}<span class="text-success">Activo</span>{% else %}<span class="text-muted">Inactivo</span>{% endif %}</td>
             <td class="text-end">
               <a href="{% url 'usuario_editar' usuario.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
               <a href="{% url 'asignar_roles' usuario.pk %}" class="btn btn-outline-primary btn-sm">Roles</a>
+              {% if usuario.es_estudiante or usuario.ficha %}<a href="{% url 'ficha_estudiante' usuario.pk %}" class="btn btn-outline-primary btn-sm" aria-label="Ficha de estudiante de {{ usuario.username }}">Ficha</a>{% endif %}
               {% if usuario.is_active and usuario.pk != request.user.pk %}
                 <form method="post" action="{% url 'usuario_desactivar' usuario.pk %}" class="d-inline" data-confirmar="¿Desactivar al usuario {{ usuario.username }}? No podrá iniciar sesión." data-confirmar-boton="Desactivar">
                   {% csrf_token %}

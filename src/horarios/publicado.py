@@ -11,12 +11,18 @@ from .models import AsignacionHorario, Horario
 from .motor.choques import obtener_horarios_vigentes_periodo
 
 
-def periodo_con_publicado(periodo_id=None):
-    """Período pedido, o el más reciente que ya tiene un horario Publicado."""
+def periodo_con_publicado(periodo_id=None, carrera_id=None):
+    """Período pedido, o el más reciente que ya tiene un horario Publicado.
+
+    Con ``carrera_id`` busca el más reciente en que esa carrera tiene un Publicado (SIPAD-153).
+    """
     if periodo_id:
         return PeriodoAcademico.objects.filter(pk=periodo_id).first()
+    publicados = Horario.objects.filter(estado="Publicado")
+    if carrera_id:
+        publicados = publicados.filter(carrera_id=carrera_id)
     ultimo = (
-        Horario.objects.filter(estado="Publicado")
+        publicados
         .select_related("periodo")
         .order_by("-periodo__fecha_inicio", "-pk")
         .first()
@@ -36,7 +42,8 @@ def horarios_publicados_vigentes(periodo, carrera_id=None):
     return list(publicados.order_by("carrera_id"))
 
 
-def asignaciones_publicadas(horarios, *, docente_id=None, paralelo_id=None, aula_id=None):
+def asignaciones_publicadas(horarios, *, docente_id=None, paralelo_id=None, aula_id=None, cursos_ids=None):
+    """Bloques de los horarios dados. ``cursos_ids`` limita a esos cursos (nivel del estudiante)."""
     if not horarios:
         return []
     consulta = (
@@ -56,6 +63,8 @@ def asignaciones_publicadas(horarios, *, docente_id=None, paralelo_id=None, aula
         consulta = consulta.filter(paralelo_id=paralelo_id)
     if aula_id:
         consulta = consulta.filter(recurso_id=aula_id)
+    if cursos_ids is not None:
+        consulta = consulta.filter(paralelo__demanda__curso_id__in=cursos_ids)
     return list(consulta)
 
 

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import roles, usuarios, views
+from . import fichas, roles, usuarios, views
 from .forms import FormularioLogin
 
 urlpatterns = [
@@ -33,4 +33,5 @@ urlpatterns = [
     path("usuarios/<int:pk>/editar/", usuarios.usuario_editar, name="usuario_editar"),
     path("usuarios/<int:pk>/desactivar/", usuarios.usuario_desactivar, name="usuario_desactivar"),
     path("usuarios/<int:pk>/roles/", roles.asignar_roles, name="asignar_roles"),
+    path("usuarios/<int:pk>/ficha-estudiante/", fichas.ficha_estudiante, name="ficha_estudiante"),
 ]

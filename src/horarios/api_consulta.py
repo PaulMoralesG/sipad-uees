@@ -1,9 +1,12 @@
-"""API JSON para consultar el horario publicado vigente (HU14 / SIPAD-129)."""
+"""API JSON para consultar el horario publicado vigente (HU14 / SIPAD-129).
+
+Un estudiante solo recibe su carrera y los cursos de su nivel (SIPAD-153).
+"""
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
 from disponibilidad.services import obtener_docente_usuario
-from seguridad.permisos import ROLES_HORARIO_PUBLICADO, tiene_rol
+from seguridad.permisos import ROLES_HORARIO_PUBLICADO, alcance_estudiante, tiene_rol
 
 from .publicado import (
     asignacion_a_dict,
@@ -55,7 +58,26 @@ def horario_publicado(request):
     )
     if faltantes:
         return JsonResponse({"error": f"No se encontró: {', '.join(faltantes)}."}, status=404)
-    periodo = periodo_con_publicado(filtros["periodo"])
+
+    alcance = alcance_estudiante(request.user)
+    if alcance is not None:
+        if not alcance.tiene_ficha:
+            return JsonResponse(
+                {
+                    "periodo": None,
+                    "horarios": [],
+                    "asignaciones": [],
+                    "total": 0,
+                    "motivo": (
+                        "Tu cuenta de estudiante no tiene carrera y nivel asignados. "
+                        "Pide a Administración que registre tu ficha."
+                    ),
+                }
+            )
+        if filtros["carrera"] and filtros["carrera"] != alcance.carrera_id:
+            return JsonResponse({"error": "Solo puedes consultar el horario de tu carrera."}, status=403)
+
+    periodo = periodo_con_publicado(filtros["periodo"], carrera_id=alcance.carrera_id if alcance else None)
     if filtros["periodo"] and periodo is None:
         return JsonResponse({"error": "No se encontró el período."}, status=404)
 
@@ -85,18 +107,21 @@ def horario_publicado(request):
             }
         )
 
-    horarios = horarios_publicados_vigentes(periodo, filtros["carrera"])
+    carrera_id = alcance.carrera_id if alcance else filtros["carrera"]
+    horarios = horarios_publicados_vigentes(periodo, carrera_id)
     bloques = asignaciones_publicadas(
         horarios,
         docente_id=docente_id,
         paralelo_id=filtros["paralelo"],
         aula_id=filtros["aula"],
+        cursos_ids=alcance.cursos_ids if alcance else None,
     )
-    return JsonResponse(
-        {
-            "periodo": {"id": periodo.pk, "codigo": periodo.codigo},
-            "horarios": [horario_a_dict(horario) for horario in horarios],
-            "asignaciones": [asignacion_a_dict(bloque) for bloque in bloques],
-            "total": len(bloques),
-        }
-    )
+    respuesta = {
+        "periodo": {"id": periodo.pk, "codigo": periodo.codigo},
+        "horarios": [horario_a_dict(horario) for horario in horarios],
+        "asignaciones": [asignacion_a_dict(bloque) for bloque in bloques],
+        "total": len(bloques),
+    }
+    if alcance is not None:
+        respuesta["alcance"] = {"carrera_id": alcance.carrera_id, "nivel": alcance.nivel}
+    return JsonResponse(respuesta)

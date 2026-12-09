@@ -14,7 +14,6 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
     def setUp(self):
         super().setUp()
         self.url = reverse("horario_publicado")
-        self.estudiante = self.usuario("est_129", "Estudiante")
         self.docente_user = self.usuario("doc_129", "Docente", email="egomez@uees.edu.ec")
         self.coordinador = self.usuario("coord_129", "Coordinador académico")
         self.publicado = self.Horario.objects.create(
@@ -34,8 +33,9 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
             dia_semana=dia, hora_inicio=H(8, 0), hora_fin=H(10, 0),
         )
 
-    def test_el_estudiante_consulta_el_publicado_y_filtra(self):
-        self.client.force_login(self.estudiante)
+    def test_la_consulta_abierta_devuelve_el_publicado_y_filtra(self):
+        # Coordinación consulta sin límite; el límite del estudiante se prueba en test_restriccion_estudiante.
+        self.client.force_login(self.coordinador)
         todo = self.client.get(self.url)
         self.assertEqual(todo.status_code, 200)
         self.assertEqual(todo.json()["total"], 2)
@@ -63,7 +63,7 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
             periodo=self.periodo, carrera=self.carrera_sw, version=2, estado="Borrador",
         )
         self.bloque(self.par_sw_1, self.doc_1, self.aula_2, dia=4, horario=borrador)
-        self.client.force_login(self.estudiante)
+        self.client.force_login(self.coordinador)
         vigente = self.client.get(self.url)
         self.assertEqual(vigente.json()["horarios"][0]["id"], self.publicado.pk)
         self.assertNotIn("A-102", [fila["aula"] for fila in vigente.json()["asignaciones"] if fila["dia"] == "Jueves"])
@@ -86,7 +86,7 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
             periodo=anterior, carrera=self.carrera_sw, version=1, estado="Publicado",
         )
         self.bloque(self.par_sw_1, self.doc_1, self.aula_1, dia=3, horario=viejo)
-        self.client.force_login(self.estudiante)
+        self.client.force_login(self.coordinador)
         actual = self.client.get(self.url)
         self.assertEqual(actual.json()["periodo"]["codigo"], "2027-1")
         pedido = self.client.get(self.url, {"periodo": anterior.pk})
@@ -114,7 +114,7 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
             periodo=self.periodo, carrera=self.carrera_cd, version=1, estado="Publicado",
         )
         otro_bloque = self.bloque(self.par_cd_1, self.doc_1, self.aula_2, dia=3, horario=otra_carrera)
-        self.client.force_login(self.estudiante)
+        self.client.force_login(self.coordinador)
 
         todo = self.client.get(self.url).json()
         self.assertCountEqual([h["id"] for h in todo["horarios"]], [self.publicado.pk, otra_carrera.pk])
@@ -123,7 +123,7 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
         self.assertEqual([a["id"] for a in filtrado["asignaciones"]], [otro_bloque.pk])
 
     def test_identificador_fuera_de_rango_devuelve_el_nombre_del_filtro(self):
-        self.client.force_login(self.estudiante)
+        self.client.force_login(self.coordinador)
         for valor in ("0", str(2**63), "9" * 20):
             with self.subTest(valor=valor):
                 respuesta = self.client.get(self.url, {"aula": valor})
@@ -133,7 +133,7 @@ class ConsultaPublicadoSIPAD129Tests(EscenarioChoquesHU11, TestCase):
     def test_sin_publicado_avisa_y_no_muestra_un_aprobado(self):
         self.publicado.estado = "Aprobado"
         self.publicado.save(update_fields=["estado"])
-        self.client.force_login(self.estudiante)
+        self.client.force_login(self.coordinador)
         respuesta = self.client.get(self.url)
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.json()["total"], 0)
