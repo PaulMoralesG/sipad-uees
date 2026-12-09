@@ -148,6 +148,10 @@ Tras la integración de [#132](https://github.com/PaulMoralesG/sipad-uees/pull/1
 | RG-08 · HU12 | En el [borrador v2 de Tecnologías de la Información](https://sipad-r58s.onrender.com/horarios/6/ajuste/), intentar mover Fundamentos de Programación P01 al viernes 14:00–16:00 mostró el aviso de disponibilidad y deshabilitó Mover. Tras recargar se mantuvo el lunes 07:00–09:00, aula A-102. El viernes 09:00–11:00 sí admitió el movimiento pendiente. Deshacer devolvió el bloque al lunes y deshabilitó Guardar. El [horario v4 publicado](https://sipad-r58s.onrender.com/horarios/16/ajuste/) mostró que solo se ajustan borradores. [PR #127](https://github.com/PaulMoralesG/sipad-uees/pull/127) · [SIPAD-125](https://sipad-uees.atlassian.net/browse/SIPAD-125). |
 | RG-07 · PDF del publicado | Desde [Mi horario, filtrado por el aula DEMO-A-ISW](https://sipad-r58s.onrender.com/horarios/mi-horario/?carrera=8&nivel=&paralelo=&docente=&aula=7), se guardó el [PDF de Ciencia de Datos DEMO v4](evidencia/sipad-110/05-horario-ciencia-de-datos-demo-v4.pdf). Conservó el período 2027-2-DEMO, el aula y Estadística DEMO P01, martes 07:00–09:00. Chrome habitual añadió una hoja vacía. La misma URL en Chrome incógnito, con todas las páginas y márgenes predeterminados, generó una sola hoja A4 horizontal, verificada visualmente y por texto. [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131). |
 
+### Descarga directa de Mi horario · PR #133
+
+Tras reproducir la diferencia de paginación entre perfiles de Chrome, el [PR #133](https://github.com/PaulMoralesG/sipad-uees/pull/133) genera el PDF en SIPAD y lo descarga con los filtros del horario publicado. En la rama del PR se verificaron un PDF filtrado de una página, un PDF sin coincidencias y dos horarios extensos con encabezados repetidos y todas sus asignaciones. La suite completa de 317 casos por motor terminó sin fallos (SQLite 314 aprobados y 3 omitidos, PostgreSQL 16.15 316 aprobados y 1 omitido).
+
 ## Pruebas pendientes para el cierre
 
 Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
@@ -155,6 +159,7 @@ Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#
 | Caso | Qué falta | Seguimiento |
 | --- | --- | --- |
 | RG-02 · Importación Excel | Fuera del MVP por decisión del PO del 07/12. [Demanda en Render](https://sipad-r58s.onrender.com/demanda/) permite registro manual. La carga parcial queda para cuando se implemente la historia de backlog. | [SIPAD-151](https://sipad-uees.atlassian.net/browse/SIPAD-151) · [Alcance parcial de SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) |
+| RG-07 · Descarga directa en Render | Repetir la descarga con el horario vigente y filtro de aula tras integrar el PR #133. | [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131) |
 | HU14 · Alcance de Estudiante | Pendiente de PR. Verificar que una cuenta vinculada a carrera y nivel solo vea ese alcance en pantalla, PDF y API, incluso al cambiar filtros manualmente. Probar una cuenta sin ficha y comprobar que Docente y Coordinación conservan el acceso previsto. | [SIPAD-153](https://sipad-uees.atlassian.net/browse/SIPAD-153) |
 | Dirección · Alcance de Demanda y Horarios | Reproducido en base aislada sobre a98883e. Dirección con una carrera asignada consultó la demanda y generó un borrador de otra carrera. Por aprobar respondió 403 fuera de alcance. El error documenta los permisos esperados por rol y carrera. | [SIPAD-154](https://sipad-uees.atlassian.net/browse/SIPAD-154) |
 | Revisión visual móvil | Contrastar HU12, HU13 y HU14 con los wireframes. | [SIPAD-146](https://sipad-uees.atlassian.net/browse/SIPAD-146?focusedCommentId=10777) |
