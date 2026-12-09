@@ -4,7 +4,7 @@
 
 [SIPAD-110](https://sipad-uees.atlassian.net/browse/SIPAD-110) · [develop en 56536f0](https://github.com/PaulMoralesG/sipad-uees/commit/56536f0ea0ed35081d2fde075dc194cf0ab8f51a)
 
-En entorno aislado se verificó el recorrido hasta publicación y consulta, con evidencia de permisos, vigencia del horario y filtros. En Render se revalidaron el bloqueo por disponibilidad, la detección de choques y Deshacer. En Render también se publicó un horario DEMO y se comprobó el PDF guardado. El cierre integral sigue pendiente de la prueba de permisos con cuentas separadas en Render, la importación parcial de Excel y las comprobaciones de interfaz indicadas al final.
+En entorno aislado se verificó el recorrido hasta publicación y consulta, con evidencia de permisos, vigencia del horario y filtros. En Render se revalidaron el bloqueo por disponibilidad, la detección de choques y Deshacer. En Render también se publicó un horario DEMO y se comprobó el PDF guardado. El flujo con cuentas separadas de Coordinación y Dirección quedó comprobado en Render. El cierre documenta por separado el alcance pendiente de Estudiante, el hallazgo de permisos de Dirección y la revisión visual móvil. La importación parcial de Excel sigue fuera del MVP según SIPAD-151.
 
 ## Recorrido inicial del 1 de diciembre
 
@@ -141,14 +141,22 @@ Tras la integración de [#132](https://github.com/PaulMoralesG/sipad-uees/pull/1
 | Copia de la publicación de la misma carrera | A partir de Ciencia de Datos DEMO v4 se creó v5. [Propuesta](https://sipad-r58s.onrender.com/horarios/?horario_id=17) y [Calendario](https://sipad-r58s.onrender.com/horarios/17/calendario/) habilitaron el envío y no mostraron falsos choques. Propuesta envió [v5 a En revisión](https://sipad-r58s.onrender.com/horarios/17/aprobacion/), con constancia en la [bitácora](https://sipad-r58s.onrender.com/admin/auditoria/auditoria/149/change/). [La consulta](https://sipad-r58s.onrender.com/api/horarios/publicado/?periodo=3&carrera=8&docente=) conservó v4 como vigente. |
 | Choque real con otra carrera | Tecnologías de la Información DEMO v1 y la publicación de Ingeniería de Software DEMO comparten DEMO-A-ICD el lunes de 07:00 a 09:00. [Propuesta](https://sipad-r58s.onrender.com/horarios/?horario_id=13) y [Calendario](https://sipad-r58s.onrender.com/horarios/13/calendario/) mostraron un choque y bloquearon el envío. El intento desde [Por aprobar](https://sipad-r58s.onrender.com/horarios/13/aprobacion/) fue rechazado por el servicio y la v1 conservó Borrador. |
 
+## Revalidación de disponibilidad y PDF en Render · 08/12
+
+| Caso | Resultado |
+| --- | --- |
+| RG-08 · HU12 | En el [borrador v2 de Tecnologías de la Información](https://sipad-r58s.onrender.com/horarios/6/ajuste/), intentar mover Fundamentos de Programación P01 al viernes 14:00–16:00 mostró el aviso de disponibilidad y deshabilitó Mover. Tras recargar se mantuvo el lunes 07:00–09:00, aula A-102. El viernes 09:00–11:00 sí admitió el movimiento pendiente. Deshacer devolvió el bloque al lunes y deshabilitó Guardar. El [horario v4 publicado](https://sipad-r58s.onrender.com/horarios/16/ajuste/) mostró que solo se ajustan borradores. [PR #127](https://github.com/PaulMoralesG/sipad-uees/pull/127) · [SIPAD-125](https://sipad-uees.atlassian.net/browse/SIPAD-125). |
+| RG-07 · PDF del publicado | Desde [Mi horario, filtrado por el aula DEMO-A-ISW](https://sipad-r58s.onrender.com/horarios/mi-horario/?carrera=8&nivel=&paralelo=&docente=&aula=7), se guardó el [PDF de Ciencia de Datos DEMO v4](evidencia/sipad-110/05-horario-ciencia-de-datos-demo-v4.pdf). Conservó el período 2027-2-DEMO, el aula y Estadística DEMO P01, martes 07:00–09:00. Chrome habitual añadió una hoja vacía. La misma URL en Chrome incógnito, con todas las páginas y márgenes predeterminados, generó una sola hoja A4 horizontal, verificada visualmente y por texto. [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131). |
+
 ## Pruebas pendientes para el cierre
 
 Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
 
 | Caso | Qué falta | Seguimiento |
 | --- | --- | --- |
-| RG-02 · Importación Excel | **Bloqueado el 07/12.** [Demanda en Render](https://sipad-r58s.onrender.com/demanda/) solo ofrece registro manual y [`develop` en `56536f0`](https://github.com/PaulMoralesG/sipad-uees/commit/56536f0ea0ed35081d2fde075dc194cf0ab8f51a) no incluye la ruta de carga. Cuando esté disponible, probar un lote mixto y confirmar que se guardan las filas válidas y que se informa la causa de cada fila inválida. | [SIPAD-31 en curso](https://sipad-uees.atlassian.net/browse/SIPAD-31?focusedCommentId=10745) · [Alcance parcial de SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) |
-| RG-07 · Paginación de la impresión | Revisar la segunda hoja vacía detectada en Chrome. La consulta y el PDF de una página se cotejaron con la versión publicada. | [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131) |
+| RG-02 · Importación Excel | Fuera del MVP por decisión del PO del 07/12. [Demanda en Render](https://sipad-r58s.onrender.com/demanda/) permite registro manual. La carga parcial queda para cuando se implemente la historia de backlog. | [SIPAD-151](https://sipad-uees.atlassian.net/browse/SIPAD-151) · [Alcance parcial de SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) |
+| HU14 · Alcance de Estudiante | Pendiente de PR. Verificar que una cuenta vinculada a carrera y nivel solo vea ese alcance en pantalla, PDF y API, incluso al cambiar filtros manualmente. Probar una cuenta sin ficha y comprobar que Docente y Coordinación conservan el acceso previsto. | [SIPAD-153](https://sipad-uees.atlassian.net/browse/SIPAD-153) |
+| Dirección · Alcance de Demanda y Horarios | Reproducido en base aislada sobre a98883e. Dirección con una carrera asignada consultó la demanda y generó un borrador de otra carrera. Por aprobar respondió 403 fuera de alcance. El error documenta los permisos esperados por rol y carrera. | [SIPAD-154](https://sipad-uees.atlassian.net/browse/SIPAD-154) |
 | Revisión visual móvil | Contrastar HU12, HU13 y HU14 con los wireframes. | [SIPAD-146](https://sipad-uees.atlassian.net/browse/SIPAD-146?focusedCommentId=10777) |
 
 Conservar Ciencia de Datos de QA como control de capacidad. Para el cierre integral, registrar la versión desplegada, los casos ejecutados y el resultado en SIPAD-110.
