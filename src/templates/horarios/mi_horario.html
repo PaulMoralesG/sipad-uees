@@ -28,7 +28,7 @@
   {% else %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
       <h1 class="h2 fw-bold mb-0"><span class="d-none d-lg-inline">Horario publicado {{ periodo.codigo }}</span><span class="d-lg-none">Mi horario</span></h1>
-      <a class="btn btn-primary d-none d-lg-inline-block" href="{{ enlace_pdf }}" target="_blank" rel="noopener">&#8595; Descargar PDF</a>
+      <a class="btn btn-primary d-none d-lg-inline-block" href="{{ enlace_pdf }}">&#8595; Descargar PDF</a>
     </div>
     <p class="text-muted mb-3 d-lg-none">Horario publicado {{ periodo.codigo }} · Versión {{ horario.version }}</p>
 
@@ -121,7 +121,7 @@
     {% endif %}
 
     <div class="d-lg-none pdf-movil mt-2">
-      <a class="btn btn-primary" href="{{ enlace_pdf }}" target="_blank" rel="noopener">&#8595; Descargar PDF</a>
+      <a class="btn btn-primary" href="{{ enlace_pdf }}">&#8595; Descargar PDF</a>
       <p class="small fst-italic text-muted mt-2">El PDF aplica los filtros seleccionados.</p>
     </div>
   {% endif %}

@@ -1,10 +1,13 @@
 """Pantalla «Mi horario» según el wireframe HU14 (SIPAD-130)."""
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
 from academico.models import PlanEstudio, PlanEstudioCurso
 
+from .pdf import construir_pdf_horario
 from .tests import EscenarioChoquesHU11, H
 
 
@@ -58,6 +61,7 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
 
         self.assertContains(respuesta, "Todavía no hay un horario publicado.")
         self.assertNotContains(respuesta, "Algoritmos")
+        self.assertEqual(self.client.get(self.url, {"descargar": "pdf"}).status_code, 404)
 
     def test_una_nueva_version_en_borrador_no_reemplaza_a_la_publicada(self):
         borrador = self.Horario.objects.create(
@@ -108,7 +112,7 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
         self.assertContains(respuesta, "07:00 - 09:00")
         self.assertContains(respuesta, "Sin clases este día.")
 
-    def test_el_pdf_respeta_los_filtros(self):
+    def test_la_vista_de_impresion_respeta_los_filtros(self):
         respuesta = self.client.get(self.url, {"imprimir": 1, "nivel": 3, "docente": ""})
 
         self.assertTemplateUsed(respuesta, "horarios/mi_horario_pdf.html")
@@ -121,7 +125,7 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
     def test_el_enlace_del_pdf_conserva_los_filtros(self):
         respuesta = self.client.get(self.url, {"nivel": 3, "docente": ""})
         self.assertIn("nivel=3", respuesta.context["enlace_pdf"])
-        self.assertIn("imprimir=1", respuesta.context["enlace_pdf"])
+        self.assertIn("descargar=pdf", respuesta.context["enlace_pdf"])
 
     def test_filtra_por_aula_en_pantalla_enlace_y_pdf(self):
         filtros = {"aula": self.aula_2.pk, "docente": ""}
@@ -135,6 +139,24 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
         self.assertIn(f"aula={self.aula_2.pk}", pantalla.context["enlace_pdf"])
         self.assertContains(pdf, "· Aula A-102")
         self.assertNotContains(pdf, "Algoritmos (P01) · A-101")
+
+    def test_la_descarga_genera_un_pdf_con_el_mismo_horario_y_filtros(self):
+        filtros = {"nivel": 3, "aula": self.aula_2.pk, "docente": ""}
+        pantalla = self.client.get(self.url, filtros)
+        with patch("horarios.views.construir_pdf_horario", wraps=construir_pdf_horario) as generar:
+            respuesta = self.client.get(pantalla.context["enlace_pdf"])
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta["Content-Type"], "application/pdf")
+        self.assertIn("attachment;", respuesta["Content-Disposition"])
+        self.assertEqual(respuesta["Cache-Control"], "private, no-store")
+        self.assertTrue(b"".join(respuesta.streaming_content).startswith(b"%PDF-"))
+        contexto = generar.call_args.args[0]
+        self.assertEqual(contexto["horario"], pantalla.context["horario"])
+        self.assertEqual(contexto["nivel"], 3)
+        self.assertEqual(contexto["aula_id"], self.aula_2.pk)
+        bloques = [bloque for fila in contexto["filas_semana"] for celda in fila["celdas"] for bloque in celda]
+        self.assertEqual([bloque.recurso_id for bloque in bloques], [self.aula_2.pk])
 
     def test_valores_invalidos_se_ignoran(self):
         respuesta = self.client.get(self.url, {"carrera": "x", "nivel": "99", "paralelo": "Z", "docente": "abc"})
@@ -153,8 +175,8 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
                 pantalla = self.client.get(self.url, {"aula": self.aula_2.pk})
                 pdf = self.client.get(pantalla.context["enlace_pdf"])
                 self.assertContains(pantalla, "Bases de Datos (P01) · A-102")
-                self.assertContains(pdf, "Bases de Datos (P01) · A-102")
-                self.assertNotContains(pdf, "Algoritmos (P01) · A-101")
+                self.assertEqual(pdf["Content-Type"], "application/pdf")
+                self.assertTrue(b"".join(pdf.streaming_content).startswith(b"%PDF-"))
 
     def test_estudiante_abre_mi_horario_desde_inicio_sin_otros_modulos(self):
         respuesta = self.client.get(reverse("inicio"))
@@ -166,6 +188,7 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
         self.assertNotContains(self.client.get(reverse("inicio")), ">Mi horario<")
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.get(self.url, {"imprimir": 1}).status_code, 403)
+        self.assertEqual(self.client.get(self.url, {"descargar": "pdf"}).status_code, 403)
 
     def test_otra_carrera_publicada_aparece_en_el_selector(self):
         publicado_cd = self.Horario.objects.create(
