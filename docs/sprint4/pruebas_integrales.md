@@ -1,10 +1,10 @@
 # Pruebas integrales del MVP de SIPAD
 
-**Corte del 8 de diciembre de 2026 · En curso**
+**Corte del 9 de diciembre de 2026 · Informe para revisión**
 
-[SIPAD-110](https://sipad-uees.atlassian.net/browse/SIPAD-110) · [develop en 56536f0](https://github.com/PaulMoralesG/sipad-uees/commit/56536f0ea0ed35081d2fde075dc194cf0ab8f51a)
+[SIPAD-110](https://sipad-uees.atlassian.net/browse/SIPAD-110) · [Referencia de develop para esta revisión, ea29e33](https://github.com/PaulMoralesG/sipad-uees/commit/ea29e336ca34456064b598224b6541fb07620dcd)
 
-En entorno aislado se verificó el recorrido hasta publicación y consulta, con evidencia de permisos, vigencia del horario y filtros. En Render se revalidaron el bloqueo por disponibilidad, la detección de choques y Deshacer. En Render también se publicó un horario DEMO y se comprobó el PDF guardado. El flujo con cuentas separadas de Coordinación y Dirección quedó comprobado en Render. El cierre documenta por separado el alcance pendiente de Estudiante, el hallazgo de permisos de Dirección y la revisión visual móvil. La importación parcial de Excel sigue fuera del MVP según SIPAD-151.
+Se comprobó el recorrido del MVP en entorno aislado y en Render, desde el registro manual de demanda hasta la publicación y la consulta del horario. El corte incluye la descarga directa en PDF, la revisión visual y la decisión del PO sobre Dirección. La validación de Estudiante en Render queda pendiente y el menú lateral cuenta con aprobación local de QA.
 
 ## Recorrido inicial del 1 de diciembre
 
@@ -152,16 +152,26 @@ Tras la integración de [#132](https://github.com/PaulMoralesG/sipad-uees/pull/1
 
 Tras reproducir la diferencia de paginación entre perfiles de Chrome, el [PR #133](https://github.com/PaulMoralesG/sipad-uees/pull/133) genera el PDF en SIPAD y lo descarga con los filtros del horario publicado. En la rama del PR se verificaron un PDF filtrado de una página, un PDF sin coincidencias y dos horarios extensos con encabezados repetidos y todas sus asignaciones. La suite completa de 317 casos por motor terminó sin fallos (SQLite 314 aprobados y 3 omitidos, PostgreSQL 16.15 316 aprobados y 1 omitido).
 
-## Pruebas pendientes para el cierre
+## Corte de QA del 9 de diciembre
 
-Los casos siguen el [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints).
-
-| Caso | Qué falta | Seguimiento |
+| Caso | Resultado | Evidencia |
 | --- | --- | --- |
-| RG-02 · Importación Excel | Fuera del MVP por decisión del PO del 07/12. [Demanda en Render](https://sipad-r58s.onrender.com/demanda/) permite registro manual. La carga parcial queda para cuando se implemente la historia de backlog. | [SIPAD-151](https://sipad-uees.atlassian.net/browse/SIPAD-151) · [Alcance parcial de SIPAD-103](https://sipad-uees.atlassian.net/browse/SIPAD-103?focusedCommentId=10675) |
-| RG-07 · Descarga directa en Render | Repetir la descarga con el horario vigente y filtro de aula tras integrar el PR #133. | [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131) |
-| HU14 · Alcance de Estudiante | Pendiente de PR. Verificar que una cuenta vinculada a carrera y nivel solo vea ese alcance en pantalla, PDF y API, incluso al cambiar filtros manualmente. Probar una cuenta sin ficha y comprobar que Docente y Coordinación conservan el acceso previsto. | [SIPAD-153](https://sipad-uees.atlassian.net/browse/SIPAD-153) |
-| Dirección · Alcance de Demanda y Horarios | Reproducido en base aislada sobre a98883e. Dirección con una carrera asignada consultó la demanda y generó un borrador de otra carrera. Por aprobar respondió 403 fuera de alcance. El error documenta los permisos esperados por rol y carrera. | [SIPAD-154](https://sipad-uees.atlassian.net/browse/SIPAD-154) |
-| Revisión visual móvil | Contrastar HU12, HU13 y HU14 con los wireframes. | [SIPAD-146](https://sipad-uees.atlassian.net/browse/SIPAD-146?focusedCommentId=10777) |
+| HU09 · Carga manual | En Render, como Administrador, se registró `DEMO-ICD101` en Ciencia de Datos DEMO, período `2027-2 DEMO`, jornada Matutina DEMO y Campus DEMO. Se generaron P01 y P02 con 17 cupos cada uno. Al filtrar y recargar persistieron el registro 9 y sus 34 cupos. La suite local verificó el alta y la bitácora como Coordinación. | [Registro en Render](https://sipad-r58s.onrender.com/demanda/9/editar/) · [Constancia de SIPAD-31](https://sipad-uees.atlassian.net/browse/SIPAD-31?focusedCommentId=10844) |
+| RG-07 · PDF directo de Mi horario | Revalidado en Render después de integrar el PR #133. El cierre de SIPAD-131 aporta el resultado y la evidencia de la descarga filtrada. | [SIPAD-131](https://sipad-uees.atlassian.net/browse/SIPAD-131?focusedCommentId=10835) · [PR #133](https://github.com/PaulMoralesG/sipad-uees/pull/133) |
+| Revisión visual de HU12, HU13 y HU14 | Steven entregó la revisión de HU12 y HU14 móvil contra los wireframes, y comprobó la sección de aprobación de HU13 en web con el perfil Dirección. Jira registra el cierre del entregable visual. | [SIPAD-146](https://sipad-uees.atlassian.net/browse/SIPAD-146?focusedCommentId=10838) |
+| SIPAD-155 · Resaltado del menú | QA aprobó el commit `e232d0f`. SQLite ejecutó 321 casos, con 318 aprobados y 3 omitidos. Reglas de asignación y sus subpáginas seleccionan una sola opción. Por aprobar, Mi horario, Horarios e Inicio se verificaron en la regresión. | [Revisión de QA del PR #136](https://github.com/PaulMoralesG/sipad-uees/pull/136#pullrequestreview-6269916120) |
+| SIPAD-153 · Carrera y nivel de Estudiante | En `1713940`, SQLite ejecutó 345 casos, con 342 aprobados y 3 omitidos. Pasaron la consulta de Estudiante con ficha, el caso sin ficha y los controles por carrera y nivel en pantalla, impresión, PDF y API. La prueba adicional confirmó que al añadir el rol Docente a una cuenta Estudiante con ficha válida, la pantalla, el PDF y la API entregan el horario publicado de otra carrera. | [PR #134](https://github.com/PaulMoralesG/sipad-uees/pull/134) · [Decisión del PO para HU14](https://sipad-uees.atlassian.net/browse/SIPAD-37?focusedCommentId=10818) |
 
-Conservar Ciencia de Datos de QA como control de capacidad. Para el cierre integral, registrar la versión desplegada, los casos ejecutados y el resultado en SIPAD-110.
+## Alcance aprobado y limitación conocida
+
+- **Excel de HU09.** La importación, la validación por fila y la carga parcial quedan en el backlog por decisión del PO. La comprobación de HU09 para el MVP se limita al registro manual. [SIPAD-151](https://sipad-uees.atlassian.net/browse/SIPAD-151).
+- **SIPAD-154.** Dirección puede consultar demanda y generar propuestas para carreras fuera de su asignación. En la prueba aislada, Por aprobar respondió 403 fuera de su alcance. El PO aprobó conservar este comportamiento como limitación conocida del MVP. [Decisión y cierre en Jira](https://sipad-uees.atlassian.net/browse/SIPAD-154?focusedCommentId=10836).
+
+## Verificaciones pendientes en Render
+
+| Caso | Condición y verificación |
+| --- | --- |
+| HU14 · Alcance de Estudiante | Resolver la precedencia Estudiante + Docente en el PR #134. Tras integrar y desplegar, revalidar con Estudiante con ficha, Estudiante sin ficha, cuenta con ambos roles y Docente. Cotejar carrera, nivel y PDF, además de la respuesta de la API. Actualizar manual y documentación del Sprint 4 con el alcance aprobado. [SIPAD-153](https://sipad-uees.atlassian.net/browse/SIPAD-153). |
+| SIPAD-155 · Menú | Una vez desplegado el PR #136, comprobar visualmente la selección en Reglas de asignación, Horarios, Por aprobar y Mi horario, en escritorio y móvil. [SIPAD-155](https://sipad-uees.atlassian.net/browse/SIPAD-155). |
+
+Ciencia de Datos de QA se conserva como control de capacidad. El [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints) sigue siendo la referencia para repetir los casos. Registrar en SIPAD-110 el commit del despliegue y los resultados de las comprobaciones pendientes.
