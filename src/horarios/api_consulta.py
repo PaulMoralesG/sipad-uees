@@ -82,7 +82,7 @@ def horario_publicado(request):
         return JsonResponse({"error": "No se encontró el período."}, status=404)
 
     docente_id = filtros["docente"]
-    if "docente" not in request.GET and request.user.groups.filter(name="Docente").exists():
+    if alcance is None and "docente" not in request.GET and request.user.groups.filter(name="Docente").exists():
         propio = obtener_docente_usuario(request.user)
         if propio is None:
             return JsonResponse(

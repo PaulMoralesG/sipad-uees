@@ -60,7 +60,7 @@ def consultar(usuario, parametros):
         horarios = [h for h in horarios if h.carrera_id == alcance.carrera_id]
         if not horarios:
             return vacio
-    docente_propio = obtener_docente_usuario(usuario)
+    docente_propio = obtener_docente_usuario(usuario) if alcance is None else None
     por_id = {h.carrera_id: h for h in horarios}
     bloques_por_horario = {h.pk: bloques_de(h) for h in horarios}
 

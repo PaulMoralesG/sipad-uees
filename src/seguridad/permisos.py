@@ -12,9 +12,6 @@ ROLES_REGLAS_ESCRITURA = ("Administrador", "Coordinador académico")
 ROLES_CATALOGO = ("Administrador", "Coordinador académico")
 ROL_ESTUDIANTE = "Estudiante"
 ROLES_HORARIO_PUBLICADO = (*ROLES_CATALOGO, "Docente", ROL_ESTUDIANTE)
-# Quien además tiene alguno de estos roles consulta el horario publicado sin el límite
-# de carrera y nivel del estudiante (se aplica el rol más amplio).
-ROLES_CONSULTA_SIN_LIMITE = (*ROLES_CATALOGO, "Docente")
 
 
 def tiene_rol(user, nombres):
@@ -73,13 +70,13 @@ def alcance_estudiante(user):
     """Límite de consulta del horario publicado para el rol Estudiante.
 
     Devuelve ``None`` si el usuario no tiene límite: no es estudiante, es superusuario
-    o también tiene un rol más amplio (Administrador, Coordinador académico o Docente).
-    Para un estudiante devuelve su ``AlcanceEstudiante``, vacío si no tiene ficha.
+    o tiene el rol Administrador o Coordinador académico. Una cuenta Estudiante y
+    Docente conserva su alcance de estudiante, que queda vacío si carece de ficha.
     """
     if not getattr(user, "is_authenticated", False) or user.is_superuser:
         return None
     roles = set(user.groups.values_list("name", flat=True))
-    if ROL_ESTUDIANTE not in roles or roles.intersection(ROLES_CONSULTA_SIN_LIMITE):
+    if ROL_ESTUDIANTE not in roles or roles.intersection(ROLES_CATALOGO):
         return None
 
     from academico.models import PlanEstudioCurso
