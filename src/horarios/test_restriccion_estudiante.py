@@ -69,8 +69,15 @@ class AlcanceEstudianteTests(EscenarioEstudiante, TestCase):
         self.assertFalse(alcance.tiene_ficha)
         self.assertEqual(alcance.cursos_ids, frozenset())
 
-    def test_los_demas_roles_y_el_rol_mas_amplio_no_tienen_limite(self):
-        for roles in (("Coordinador académico",), ("Docente",), ("Administrador",), ("Estudiante", "Docente")):
+    def test_docente_y_roles_administrativos_conservan_la_consulta_abierta(self):
+        casos = (
+            ("Docente",),
+            ("Coordinador académico",),
+            ("Administrador",),
+            ("Estudiante", "Coordinador académico"),
+            ("Estudiante", "Administrador"),
+        )
+        for roles in casos:
             with self.subTest(roles=roles):
                 self.assertIsNone(alcance_estudiante(self.usuario(f"u_{'_'.join(r[:4] for r in roles)}", *roles)))
         superusuario = User.objects.create_superuser("root_153", password="Password123!")
@@ -198,14 +205,25 @@ class PantallaMiHorarioEstudianteTests(EscenarioEstudiante, TestCase):
         self.assertEqual(respuesta.context["periodo"], self.periodo)
         self.assertEqual(respuesta.context["horario"], self.publicado_sw)
 
-    def test_con_un_rol_mas_amplio_conserva_la_consulta_abierta(self):
-        self.client.force_login(self.usuario("est_doc_153", "Estudiante", "Docente"))
+    def test_el_estudiante_docente_conserva_su_nivel_en_pantalla_y_pdf(self):
+        self.estudiante.groups.add(Group.objects.get(name="Docente"))
+        self.estudiante.email = self.doc_2.email
+        self.estudiante.save(update_fields=["email"])
+        filtros = {"carrera": self.carrera_cd.pk, "nivel": 3}
 
-        respuesta = self.client.get(self.url, {"carrera": self.carrera_cd.pk, "docente": ""})
+        pantalla = self.client.get(self.url, filtros)
+        self.assertEqual(pantalla.context["horario"], self.publicado_sw)
+        self.assertEqual(pantalla.context["nivel"], 1)
+        self.assertEqual([b.pk for b in self.bloques_del(pantalla.context)], [self.b_nivel_1.pk])
+        self.assertNotContains(pantalla, 'name="carrera"')
 
-        self.assertEqual(respuesta.context["horario"], self.publicado_cd)
-        self.assertContains(respuesta, 'name="carrera"')
-        self.assertContains(respuesta, "Estadística (P01) · A-101", count=2)
+        with patch("horarios.views.construir_pdf_horario", wraps=construir_pdf_horario) as generar:
+            pdf = self.client.get(self.url, {**filtros, "descargar": "pdf"})
+
+        self.assertEqual(pdf.status_code, 200)
+        self.assertIn("Horario-ISW-v1.pdf", pdf["Content-Disposition"])
+        contexto = generar.call_args.args[0]
+        self.assertEqual([b.pk for b in self.bloques_del(contexto)], [self.b_nivel_1.pk])
 
 
 class ApiHorarioPublicadoEstudianteTests(EscenarioEstudiante, TestCase):
@@ -221,6 +239,22 @@ class ApiHorarioPublicadoEstudianteTests(EscenarioEstudiante, TestCase):
         self.assertEqual([a["id"] for a in datos["asignaciones"]], [self.b_nivel_1.pk])
         self.assertEqual(datos["total"], 1)
         self.assertEqual(datos["alcance"], {"carrera_id": self.carrera_sw.pk, "nivel": 1})
+
+    def test_el_estudiante_docente_recibe_su_nivel_con_o_sin_vinculo_docente(self):
+        self.estudiante.groups.add(Group.objects.get(name="Docente"))
+        for email in ("", self.doc_2.email):
+            with self.subTest(vinculo_docente=bool(email)):
+                self.estudiante.email = email
+                self.estudiante.save(update_fields=["email"])
+
+                respuesta = self.client.get(self.url)
+                self.assertEqual(respuesta.status_code, 200)
+                datos = respuesta.json()
+                self.assertEqual(datos["alcance"], {"carrera_id": self.carrera_sw.pk, "nivel": 1})
+                self.assertEqual([a["id"] for a in datos["asignaciones"]], [self.b_nivel_1.pk])
+
+        fuera_de_carrera = self.client.get(self.url, {"carrera": self.carrera_cd.pk})
+        self.assertEqual(fuera_de_carrera.status_code, 403)
 
     def test_pedir_otra_carrera_devuelve_403(self):
         respuesta = self.client.get(self.url, {"carrera": self.carrera_cd.pk})

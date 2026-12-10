@@ -11,7 +11,7 @@
   - descarga del PDF (`?descargar=pdf`);
   - API `GET /api/horarios/publicado/`.
 - **Decisiones aplicadas:**
-  - **Rol más amplio:** si la cuenta también es Docente, Coordinador académico o Administrador, la consulta sigue abierta.
+  - **Estudiante y Docente.** Se aplica la ficha de Estudiante en las cuatro salidas, incluso cuando la cuenta está vinculada a un docente. Los filtros de docente se aplican dentro de su alcance. La cuenta solo Docente conserva su consulta, al igual que Administración y Coordinación. [Decisión del PO](https://sipad-uees.atlassian.net/browse/SIPAD-153?focusedCommentId=10852).
   - **Sin ficha:** la pantalla muestra un aviso y no presenta ningún horario. El PDF responde 403. La API responde 200 vacía, con `motivo`.
   - **Carrera o nivel pedidos en la URL de la pantalla:** se ignoran, igual que los demás valores inválidos.
   - **Carrera ajena pedida en la API:** responde 403.
@@ -22,11 +22,11 @@
 
 | Archivo | Casos |
 |---|---|
-| `src/horarios/test_restriccion_estudiante.py` | 21 casos: alcance por rol, pantalla, impresión, PDF y API (URL manipulada, otro nivel, sin ficha, carrera sin publicado, período, rol Estudiante + Docente) |
+| `src/horarios/test_restriccion_estudiante.py` | 22 casos: alcance por rol, pantalla, impresión, PDF y API (URL manipulada, otro nivel, sin ficha, carrera sin publicado, período, rol Estudiante + Docente) |
 | `src/seguridad/test_ficha_estudiante.py` | 7 casos: lista de usuarios, alta, cambio y baja con bitácora, nivel inexistente, campos obligatorios y permisos |
 | `src/horarios/test_pantalla_mi_horario.py` y `test_api_publicado.py` | Se ajustaron: la consulta abierta se prueba ahora con Coordinación y el estudiante de la prueba de menú tiene ficha |
 
-Resultado: 345 pruebas en SQLite y en PostgreSQL 16, sin fallos. `manage.py check` sin incidencias y `makemigrations --check` sin cambios. Los 14 casos de pantalla, impresión, PDF y API fallan sobre el código de `develop` y pasan con esta rama.
+La revisión inicial ejecutó 345 pruebas en SQLite y PostgreSQL 16. El ajuste de roles amplía la cobertura de pantalla, PDF y API, con un caso adicional para la API.
 
 ```bash
 cd src
@@ -57,7 +57,7 @@ Como cada carrera DEMO tiene un solo curso, en Render la separación se comprueb
 | QA-153-06 · API | Abrir `/api/horarios/publicado/`, luego `?carrera=<id de DEMO-ISW>`. | La primera respuesta trae `alcance` y solo asignaciones de `DEMO-TI`. La segunda responde 403. | Pendiente |
 | QA-153-07 · Sin ficha | Crear `qa.est.sin` con rol Estudiante y sin ficha. Entrar y abrir Mi horario, el PDF y la API. | Aviso «Tu cuenta no tiene carrera y nivel asignados». El PDF responde 403. La API responde vacía con `motivo`. | Pendiente |
 | QA-153-08 · Cambio de carrera | Como Administrador, cambiar la ficha de `qa.est.ti` a `DEMO-ISW`, nivel 1. Volver a entrar como el estudiante. | Solo se ve *Programación DEMO*. La bitácora registra `MODIFICAR` con el antes y el después. | Pendiente |
-| QA-153-09 · Rol más amplio | Asignar a `qa.est.ti` también el rol Docente. | Vuelven los selectores de carrera y nivel (consulta abierta). | Pendiente |
+| QA-153-09 · Estudiante y Docente | Asignar a `qa.est.ti` también el rol Docente. Repetir la consulta de pantalla, impresión, PDF y API con y sin filtro. | Se mantiene la carrera y el nivel actuales de la ficha en las cuatro salidas. La API responde 403 al pedir otra carrera. | Pendiente |
 | QA-153-10 · Otros roles | Entrar como Coordinador académico y como Docente. | Siguen viendo todas las carreras publicadas, igual que antes del cambio. | Pendiente |
 
 Al terminar, desactivar las cuentas `qa.est.*`.
