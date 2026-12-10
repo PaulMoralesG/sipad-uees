@@ -22,9 +22,12 @@
 </style>
 
 <div class="container-fluid p-0">
-  {% if not horario %}
+  {% if sin_ficha %}
     <h1 class="h2 fw-bold mb-3">Mi horario</h1>
-    <div class="alert alert-info" role="status">Todavía no hay un horario publicado. Cuando el director de carrera lo apruebe y se publique, podrás consultarlo aquí.</div>
+    <div class="alert alert-warning" role="status">Tu cuenta no tiene carrera y nivel asignados. Pide a Administración que registre tu ficha de estudiante para consultar tu horario.</div>
+  {% elif not horario %}
+    <h1 class="h2 fw-bold mb-3">Mi horario</h1>
+    <div class="alert alert-info" role="status">Todavía no hay un horario publicado{% if alcance %} para tu carrera{% endif %}. Cuando el director de carrera lo apruebe y se publique, podrás consultarlo aquí.</div>
   {% else %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
       <h1 class="h2 fw-bold mb-0"><span class="d-none d-lg-inline">Horario publicado {{ periodo.codigo }}</span><span class="d-lg-none">Mi horario</span></h1>
@@ -32,7 +35,11 @@
     </div>
     <p class="text-muted mb-3 d-lg-none">Horario publicado {{ periodo.codigo }} · Versión {{ horario.version }}</p>
 
+    {% if alcance %}
+      <p class="mb-2" data-alcance-estudiante><strong>Carrera:</strong> {{ horario.carrera.nombre }} · <strong>Nivel:</strong> {{ nivel|default:alcance.nivel }}</p>
+    {% endif %}
     <form method="get" class="filtros-horario row g-2 align-items-center mb-3">
+      {% if not alcance %}
       <div class="col-12 col-lg-auto">
         <select name="carrera" class="form-select" aria-label="Carrera" onchange="this.form.nivel.value = ''; this.form.paralelo.value = ''; this.form.docente.value = ''; this.form.aula.value = ''; this.form.submit()">
           {% for h in horarios %}
@@ -46,6 +53,7 @@
           {% for n in niveles %}<option value="{{ n }}" {% if n == nivel %}selected{% endif %}>Nivel: {{ n }}</option>{% endfor %}
         </select>
       </div>
+      {% endif %}
       <div class="col-6 col-lg-auto">
         <select name="paralelo" class="form-select" aria-label="Paralelo" onchange="this.form.submit()">
           <option value="">Paralelo: Todos</option>

@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from auditoria.services import registrar_auditoria
-from seguridad.permisos import ROL_ADMIN, exige_rol
+from seguridad.permisos import ROL_ADMIN, ROL_ESTUDIANTE, exige_rol
 
 User = get_user_model()
 
@@ -91,11 +91,20 @@ class UsuarioForm(Form):
 @exige_rol(ROL_ADMIN)
 def usuario_lista(request):
     q = request.GET.get("q", "").strip()
-    usuarios = User.objects.prefetch_related("groups").order_by("username")
+    usuarios = (
+        User.objects.prefetch_related("groups")
+        .select_related("ficha_estudiante__carrera")
+        .order_by("username")
+    )
     for palabra in q.split():
         usuarios = usuarios.filter(
             Q(username__icontains=palabra) | Q(first_name__icontains=palabra) | Q(last_name__icontains=palabra)
         )
+    usuarios = list(usuarios)
+    for usuario in usuarios:
+        # La ficha de estudiante (SIPAD-153) se ofrece a quien tiene el rol o ya tiene una ficha.
+        usuario.ficha = getattr(usuario, "ficha_estudiante", None)
+        usuario.es_estudiante = any(grupo.name == ROL_ESTUDIANTE for grupo in usuario.groups.all())
     return render(request, "seguridad/usuarios_lista.html", {"usuarios": usuarios, "q": q})
 
 

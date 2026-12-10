@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from academico.models import PlanEstudio, PlanEstudioCurso
+from seguridad.models import FichaEstudiante
 
 from .pdf import construir_pdf_horario
 from .tests import EscenarioChoquesHU11, H
@@ -16,7 +17,9 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
         super().setUp()
         self.url = reverse("horarios:mi_horario")
         self.estudiante = self.usuario("est_130", "Estudiante")
-        self.client.force_login(self.estudiante)
+        # La consulta abierta (todas las carreras y niveles) es de Coordinación; el límite
+        # del estudiante por carrera y nivel se prueba en test_restriccion_estudiante (SIPAD-153).
+        self.client.force_login(self.usuario("coord_130", "Coordinador académico"))
 
         plan = PlanEstudio.objects.create(carrera=self.carrera_sw, codigo="PSW", anio_vigencia=2026)
         PlanEstudioCurso.objects.create(plan=plan, curso=self.curso_1, nivel=1)
@@ -170,7 +173,10 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
     def test_el_menu_y_el_pdf_estan_disponibles_para_los_roles_de_consulta(self):
         for rol in ("Docente", "Estudiante", "Coordinador académico"):
             with self.subTest(rol=rol):
-                self.client.force_login(self.usuario(f"qa_{rol.split()[0]}", rol))
+                usuario = self.usuario(f"qa_{rol.split()[0]}", rol)
+                if rol == "Estudiante":
+                    FichaEstudiante.objects.create(usuario=usuario, carrera=self.carrera_sw, nivel=3)
+                self.client.force_login(usuario)
                 self.assertContains(self.client.get(reverse("inicio")), ">Mi horario<")
                 pantalla = self.client.get(self.url, {"aula": self.aula_2.pk})
                 pdf = self.client.get(pantalla.context["enlace_pdf"])
@@ -179,6 +185,7 @@ class PantallaMiHorarioTests(EscenarioChoquesHU11, TestCase):
                 self.assertTrue(b"".join(pdf.streaming_content).startswith(b"%PDF-"))
 
     def test_estudiante_abre_mi_horario_desde_inicio_sin_otros_modulos(self):
+        self.client.force_login(self.estudiante)
         respuesta = self.client.get(reverse("inicio"))
         self.assertEqual(respuesta.context["mi_horario_url"], self.url)
         self.assertContains(respuesta, f'<a class="btn btn-primary" href="{self.url}">Mi horario</a>', html=True)

@@ -272,6 +272,8 @@ def mi_horario_view(request):
     """Consulta y descarga del horario publicado con los mismos filtros (HU14)."""
     contexto = consultar(request.user, request.GET)
     if request.GET.get("descargar") == "pdf":
+        if contexto.get("sin_ficha"):
+            raise PermissionDenied("Tu cuenta de estudiante no tiene carrera y nivel asignados.")
         if contexto["horario"] is None:
             raise Http404("Todavía no hay un horario publicado.")
         horario = contexto["horario"]
