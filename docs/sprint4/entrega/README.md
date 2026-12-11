@@ -25,7 +25,7 @@ El mismo contenido está integrado en el [Documento Visión final](../documento_
 | 5 | Matriz de riesgos actualizada | Cumple (R19 a R23 nuevos: R19 a R22 cerrados y R23 materializado y gestionado) |
 | 6 | Control de cambios con CC-07 a CC-14 | Cumple |
 | 7 | Acta de Constitución corregida y actualizada (pasó del Sprint 3 por decisión del PO) | Cumple |
-| 8 | Resultados de QA y pruebas integrales (SIPAD-110, 125, 128, 131, 153, 155) | Cumple; el informe de QA se integra con el PR #116 |
+| 8 | Resultados de QA y pruebas integrales (SIPAD-110, 125, 128, 131, 153, 155) | Cumple; el informe de QA está integrado en develop (PR #116) |
 | 9 | Evidencias del planificador | Tablas de tareas y avance por responsable y Gantt del Sprint 4 (corte 10/12); tablero en vivo en Jira |
 | 10 | Revisión y retrospectiva | Retrospectiva del equipo el 11/12 (minuta en docs/sprint4/minutas); revisión con la docente en la presentación del 12/12 |
 | 11 | Mismas cifras en el Documento Visión, el Informe y los formatos | Cumple |
