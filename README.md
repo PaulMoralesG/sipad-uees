@@ -117,16 +117,16 @@ src/
 
 Fuera de `src/`: `db/` (script de migraciones), `docs/` (entregables por Sprint), `tools/diagramas/` (generador de diagramas UML y E-R) y `render.yaml` (despliegue). La API del horario está en `horarios/api*.py` y las pruebas viven junto a cada módulo (`test_*.py`); no existen carpetas `src/api` ni `tests/` aparte. `reportes/` y `notificaciones/` están creadas como módulos base.
 
-## Estado actual (Sprint 4, al 08/12/2026)
+## Estado actual (Sprint 4, al 10/12/2026)
 
-Resumen de lo integrado en `develop` durante el Sprint 4; el detalle de cada tarea está en el [tablero de Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1) y los documentos del Sprint en [`docs/sprint4/`](docs/sprint4/README.md).
+Resumen de lo integrado en `develop` durante el Sprint 4. El código se congeló el 10/12 con el merge del PR #134 (`18d4aa2`). El detalle de cada tarea está en el [tablero de Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1) y los documentos del Sprint en [`docs/sprint4/`](docs/sprint4/README.md).
 
 | Ya integrado en `develop` | En curso o pendiente de cierre |
 | --- | --- |
-| HU12: ajuste manual del horario. HU13: envío a aprobación, aprobación o rechazo (con observación) y publicación. HU14: consulta de «Mi horario» | SIPAD-153: restricción del horario del estudiante por carrera y nivel |
-| Descarga del horario publicado como PDF desde el servidor (SIPAD-131, PR #133) | SIPAD-131: repetir la descarga en Render para cerrarla |
-| Flujo del horario: Borrador → En revisión → Aprobado o Rechazado → Publicado. Enviar y publicar corresponde a Coordinación y Administración; aprobar o rechazar, a la Dirección de carrera y Administración | SIPAD-154: alcance del Director de carrera en demanda y generación de horarios (pendiente de la decisión del Product Owner) |
-| La suite del proyecto cuenta con 317 pruebas (QA, 08/12/2026) | Documentos finales (Documento Visión, Informe y formatos), pruebas integrales y exposición final |
+| HU12: ajuste manual del horario. HU13: envío a aprobación, aprobación o rechazo (con observación) y publicación. HU14: consulta de «Mi horario», con el estudiante limitado a la carrera y el nivel de su ficha en pantalla, PDF y API (SIPAD-153, PR #134 y #137) | SIPAD-110: informe de las pruebas integrales, en revisión en el PR #116 |
+| Descarga del horario publicado como PDF desde el servidor (SIPAD-131, PR #133) y resaltado único del menú lateral (SIPAD-155, PR #136) | SIPAD-111: documentos finales (Documento Visión, Informe y formatos), en revisión en el PR #131 |
+| Flujo del horario: Borrador → En revisión → Aprobado o Rechazado → Publicado. Enviar y publicar corresponde a Coordinación y Administración; aprobar o rechazar, a la Dirección de carrera y Administración | SIPAD-152: guía rápida de usuario por perfil. SIPAD-112 y SIPAD-89: exposición final y entrega en Blackboard |
+| La suite del proyecto cuenta con 350 pruebas en `18d4aa2`, sin fallos (QA, 10/12/2026) | Límites conocidos aprobados por el PO: importación desde Excel en el backlog (SIPAD-151) y Dirección con consulta de demanda y generación fuera de sus carreras (SIPAD-154) |
 
 ## Estado del Sprint 3 (al 30/11/2026)
 
