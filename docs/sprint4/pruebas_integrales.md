@@ -184,6 +184,6 @@ El [PR #137](https://github.com/PaulMoralesG/sipad-uees/pull/137) se integró en
 
 No quedan verificaciones pendientes en Render. La última, el alcance de Estudiante de HU14, se cerró con el despliegue `18d4aa2`, según el apartado anterior.
 
-Falta confirmar que el manual de usuario y los documentos del Sprint 4 reflejen el alcance aprobado para Estudiante, como pide [SIPAD-153](https://sipad-uees.atlassian.net/browse/SIPAD-153). La entrega documental está en revisión en el [PR #131](https://github.com/PaulMoralesG/sipad-uees/pull/131) ([SIPAD-111](https://sipad-uees.atlassian.net/browse/SIPAD-111)).
+Los documentos finales del Sprint 4 ya recogen el alcance aprobado para Estudiante (CC-12) y el cierre de SIPAD-153. Están en revisión en el [PR #131](https://github.com/PaulMoralesG/sipad-uees/pull/131) ([SIPAD-111](https://sipad-uees.atlassian.net/browse/SIPAD-111)). Falta la guía rápida de usuario por perfil, que sustituye al manual de usuario y debe incluir ese alcance, como pide [SIPAD-153](https://sipad-uees.atlassian.net/browse/SIPAD-153). Está en Por hacer como [SIPAD-152](https://sipad-uees.atlassian.net/browse/SIPAD-152).
 
 Ciencia de Datos de QA se conserva como control de capacidad. El [plan de regresión](../sprint2/qa/plan_pruebas_SIPAD-49.md#6-regresión-para-los-siguientes-sprints) sigue siendo la referencia para repetir los casos. SIPAD-110 registra el commit del despliegue y los resultados de este cierre.
