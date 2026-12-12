@@ -7,7 +7,7 @@ from seguridad.permisos import ROLES_REGLAS_ESCRITURA, ROLES_REGLAS_LECTURA, exi
 
 from .forms import ReglaAsignacionForm
 from .models import ReglaAsignacion
-from .services import alternar_estado_regla_servicio
+from .services import cambiar_estado_regla_servicio
 
 
 @exige_rol(*ROLES_REGLAS_LECTURA)
@@ -64,7 +64,11 @@ def reglas_asignacion_view(request, regla_id: int | None = None):
 @require_POST
 def toggle_regla_asignacion_view(request, regla_id: int):
     """Activa o desactiva una regla del generador sin cambiar código (HU16 / RF17)."""
-    res = alternar_estado_regla_servicio(regla_id=regla_id, usuario=request.user)
+    estado = request.POST.get("activa")
+    if estado not in ("0", "1"):
+        messages.error(request, "Selecciona si quieres activar o desactivar la regla.")
+        return redirect("horarios:reglas_index")
+    res = cambiar_estado_regla_servicio(regla_id=regla_id, activa=estado == "1", usuario=request.user)
     if res["actualizada"]:
         messages.success(request, res["motivo"])
     else:

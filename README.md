@@ -15,7 +15,11 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Diagrama entidad-relación | [`docs/sprint1/diagrama_entidad_relacion.png`](docs/sprint1/diagrama_entidad_relacion.png) |
 | Esquema de base de datos | [Gestión del esquema y migraciones](#gestión-del-esquema-y-migraciones) |
 | Reglas de trabajo con Git | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Documentación del Sprint 1 | [`docs/sprint1/`](docs/sprint1/) |
+| Documentación del Sprint 2 | [`docs/sprint2/`](docs/sprint2/) |
 | Documentación del Sprint 3 | [`docs/sprint3/`](docs/sprint3/README.md) |
+| Documentación del Sprint 4 | [`docs/sprint4/`](docs/sprint4/README.md) |
+| Cómo retomar el proyecto | [`docs/RETOMAR_PROYECTO.md`](docs/RETOMAR_PROYECTO.md) |
 | Sistema publicado (Render) | https://sipad-r58s.onrender.com |
 
 ## Equipo y módulos
@@ -37,7 +41,7 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Sprint 1 | 24/10 – 08/11/2026 | Documento Visión, Backlog y diseño gráfico del modelo |
 | Sprint 2 | 09/11 – 22/11/2026 | Estructura base, login y gestión de datos base; diagrama de clases |
 | Sprint 3 | 21/11 – 05/12/2026 | Catálogos, disponibilidad, demanda y primera versión del motor de horarios |
-| Sprint 4 | Semana del 05/12/2026 | Ajuste manual, aprobación, publicación, consulta, pruebas integrales y exposición final |
+| Sprint 4 | 05/12 – 11/12/2026 | Ajuste manual, aprobación, publicación, consulta, pruebas integrales y exposición final |
 
 ## Tecnología
 
@@ -79,7 +83,7 @@ SIPAD se publica en Render, desde la rama `develop`: https://sipad-r58s.onrender
 | --- | --- |
 | Configuración | [`render.yaml`](render.yaml) (servicio web `sipad` y base PostgreSQL `sipad-db`) |
 | Despliegue | Automático con cada commit en `develop` |
-| Construcción | [`src/build.sh`](src/build.sh): instala dependencias, ejecuta `collectstatic` y `migrate`, carga los datos de ejemplo (`cargar_datos_demo`, repetible) y asegura el administrador inicial (`asegurar_admin_render`) |
+| Construcción | [`src/build.sh`](src/build.sh): instala dependencias, ejecuta `collectstatic` y `migrate`, carga los datos de ejemplo (`cargar_datos_demo`, repetible), prepara los datos de la demostración del ajuste manual (`preparar_demo_ajuste`) y asegura el administrador inicial (`asegurar_admin_render`) |
 | Plan | Gratuito. Para la entrega final se puede subir a `starter` (servicio) y `basic-256mb` (base), como indica `render.yaml` |
 | Base de datos (verificado en el panel de Render el 30/11/2026) | PostgreSQL 18, región Oregón, 1 GB (6,9 % en uso). Creada el 28/11/2026 y **vence el 28/12/2026** según el panel. Al vencer queda inaccesible. Render da 14 días para ampliar el plan antes de eliminarla. El acceso externo está deshabilitado y el plan no incluye copias de seguridad |
 | Servicio web (mismo día) | Se suspende tras 15 minutos sin visitas y tarda cerca de 1 minuto en volver (Render indica 50 segundos o más). El tiempo de despliegue se consulta en el panel de Render y es independiente del tiempo de reactivación por inactividad. Los puertos de correo 25, 465 y 587 están bloqueados |
@@ -112,7 +116,21 @@ src/
 └── templates/         Plantillas HTML con el diseño UEES
 ```
 
-## Estado actual (Sprint 3, al 30/11/2026)
+Fuera de `src/`: `db/` (script de migraciones), `docs/` (entregables por Sprint), `tools/diagramas/` (generador de diagramas UML y E-R) y `render.yaml` (despliegue). La API del horario está en `horarios/api*.py` y las pruebas viven junto a cada módulo (`test_*.py`); no existen carpetas `src/api` ni `tests/` aparte. `reportes/` y `notificaciones/` están creadas como módulos base.
+
+## Estado final (al 12/12/2026)
+
+El MVP quedó entregado y el Sprint 4 cerrado el 11/12/2026 con sus 26 tareas finalizadas en [Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1). Para continuar el proyecto, empieza por [`docs/RETOMAR_PROYECTO.md`](docs/RETOMAR_PROYECTO.md). Los documentos del Sprint están en [`docs/sprint4/`](docs/sprint4/README.md), incluido el [manual de usuario](docs/sprint4/manual/).
+
+| Integrado | Detalle |
+| --- | --- |
+| HU12 a HU14 | Ajuste manual del horario; envío a aprobación, aprobación o rechazo (con observación) y publicación; consulta de «Mi horario» con el estudiante limitado a la carrera y el nivel de su ficha en pantalla, PDF y API (SIPAD-153, PR #134 y #137) |
+| Mejoras finales | Descarga directa del PDF de Mi horario (SIPAD-131, PR #133) y resaltado único del menú lateral (SIPAD-155, PR #136) |
+| Flujo del horario | Borrador → En revisión → Aprobado o Rechazado → Publicado. Enviar y publicar corresponde a Coordinación y Administración; aprobar o rechazar, a la Dirección de carrera y Administración |
+| Pruebas | Suite automatizada sin fallos y pruebas integrales del flujo completo en Render ([informe](docs/sprint4/pruebas_integrales.md)) |
+| Límites conocidos | Importación desde Excel en el backlog (SIPAD-151) y Dirección con consulta de demanda y generación fuera de sus carreras (SIPAD-154), aprobados por el Product Owner |
+
+## Estado del Sprint 3 (al 30/11/2026)
 
 El detalle de cada tarea está en el [tablero de Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1); esta tabla resume lo que ya está en `develop`. Revisión de modelos, diagramas UML y E-R: [entrega SIPAD-46](docs/sprint2/revision_modelos_SIPAD-46.md).
 

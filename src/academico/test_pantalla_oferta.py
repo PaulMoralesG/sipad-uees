@@ -28,7 +28,7 @@ class PantallaOfertaTests(TestCase):
     def test_columnas_de_horas(self):
         respuesta = self.lista()
         for columna in ("Teoría", "Práctica", "Laboratorio", "Total h/sem"):
-            self.assertContains(respuesta, f"<th>{columna}</th>", html=True)
+            self.assertContains(respuesta, f'<th scope="col">{columna}</th>', html=True)
         self.assertContains(respuesta, "+ Nuevo curso")
 
     def test_quitar_solo_aparece_al_filtrar_por_plan(self):

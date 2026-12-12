@@ -1,4 +1,5 @@
 """Comprueba roles de SIPAD. Los roles son grupos de Django y un usuario puede tener varios."""
+from dataclasses import dataclass
 from functools import wraps
 
 from django.contrib.auth.views import redirect_to_login
@@ -9,6 +10,8 @@ ROL_ADMIN = "Administrador"
 ROLES_REGLAS_LECTURA = ("Administrador", "Coordinador académico", "Director de carrera")
 ROLES_REGLAS_ESCRITURA = ("Administrador", "Coordinador académico")
 ROLES_CATALOGO = ("Administrador", "Coordinador académico")
+ROL_ESTUDIANTE = "Estudiante"
+ROLES_HORARIO_PUBLICADO = (*ROLES_CATALOGO, "Docente", ROL_ESTUDIANTE)
 
 
 def tiene_rol(user, nombres):
@@ -17,6 +20,76 @@ def tiene_rol(user, nombres):
     if user.is_superuser:
         return True
     return user.groups.filter(name__in=nombres).exists()
+
+
+ROLES_SIN_LIMITE_DE_CARRERA = ("Administrador", "Coordinador académico")
+
+
+def carreras_del_usuario(user):
+    """Ids de las carreras que puede ver y decidir, o ``None`` si no tiene límite.
+
+    Administración, Coordinación académica y superusuarios ven todas. Un Director de
+    carrera solo ve las que tiene asignadas (``CarreraAsignada``); sin ninguna, no ve nada.
+    """
+    if user.is_superuser or user.groups.filter(name__in=ROLES_SIN_LIMITE_DE_CARRERA).exists():
+        return None
+    return set(user.carreras_asignadas.values_list("carrera_id", flat=True))
+
+
+def puede_en_carrera(user, carrera_id):
+    carreras = carreras_del_usuario(user)
+    return carreras is None or carrera_id in carreras
+
+
+def puede_decidir_horario_en_carrera(user, carrera_id):
+    """Administración puede decidir en todas las carreras y Dirección en las asignadas."""
+    return tiene_rol(user, (ROL_ADMIN,)) or (
+        tiene_rol(user, ("Director de carrera",))
+        and user.carreras_asignadas.filter(carrera_id=carrera_id).exists()
+    )
+
+
+@dataclass(frozen=True)
+class AlcanceEstudiante:
+    """Carrera, nivel y cursos que un estudiante puede consultar (HU14 / SIPAD-153).
+
+    ``carrera_id`` es ``None`` cuando la cuenta todavía no tiene ficha: en ese caso
+    no puede consultar ningún horario.
+    """
+
+    carrera_id: int | None = None
+    nivel: int | None = None
+    cursos_ids: frozenset = frozenset()
+
+    @property
+    def tiene_ficha(self):
+        return self.carrera_id is not None
+
+
+def alcance_estudiante(user):
+    """Límite de consulta del horario publicado para el rol Estudiante.
+
+    Devuelve ``None`` si el usuario no tiene límite: no es estudiante, es superusuario
+    o tiene el rol Administrador o Coordinador académico. Una cuenta Estudiante y
+    Docente conserva su alcance de estudiante, que queda vacío si carece de ficha.
+    """
+    if not getattr(user, "is_authenticated", False) or user.is_superuser:
+        return None
+    roles = set(user.groups.values_list("name", flat=True))
+    if ROL_ESTUDIANTE not in roles or roles.intersection(ROLES_CATALOGO):
+        return None
+
+    from academico.models import PlanEstudioCurso
+
+    from .models import FichaEstudiante
+
+    ficha = FichaEstudiante.objects.filter(usuario=user).first()
+    if ficha is None:
+        return AlcanceEstudiante()
+    cursos = PlanEstudioCurso.objects.filter(
+        plan__carrera_id=ficha.carrera_id, nivel=ficha.nivel,
+    ).values_list("curso_id", flat=True)
+    return AlcanceEstudiante(ficha.carrera_id, ficha.nivel, frozenset(cursos))
 
 
 def exige_rol(*nombres):

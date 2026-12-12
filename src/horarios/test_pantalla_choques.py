@@ -59,6 +59,41 @@ class PantallaChoquesTests(EscenarioChoquesHU11, TestCase):
 
         self.assertContains(respuesta, "El aula A-101 está asignada a la vez")
         self.assertContains(respuesta, "Cruza con el horario Publicado de Ciencia de Datos.")
+        self.assertContains(respuesta, "disabled aria-describedby")
+
+        propuesta = self.client.get(reverse("horarios:index"), {"horario_id": self.borrador.pk})
+        self.assertEqual(propuesta.context["total_choques"], 1)
+        self.assertContains(propuesta, "disabled aria-describedby")
+
+    def test_una_copia_del_publicado_puede_enviarse_desde_propuesta_y_calendario(self):
+        self.borrador.version = 2
+        self.borrador.save(update_fields=["version"])
+        publicado = self.Horario.objects.create(
+            periodo=self.periodo, carrera=self.carrera_sw, version=1, estado="Publicado",
+        )
+        self.bloque(self.par_sw_1, self.doc_1, self.aula_1, horario=publicado)
+        self.bloque(self.par_sw_2, self.doc_2, self.aula_2, dia=3, horario=publicado)
+        self.bloque(self.par_sw_1, self.doc_1, self.aula_1)
+        self.bloque(self.par_sw_2, self.doc_2, self.aula_2, dia=3)
+
+        propuesta = reverse("horarios:index")
+        respuestas = (
+            self.client.get(propuesta, {"horario_id": self.borrador.pk}),
+            self.client.get(self.url),
+        )
+        for respuesta in respuestas:
+            with self.subTest(plantilla=respuesta.templates[0].name):
+                self.assertEqual(respuesta.context["total_choques"], 0)
+                self.assertContains(respuesta, "Enviar a aprobación")
+                self.assertNotContains(respuesta, "disabled aria-describedby")
+
+        envio = self.client.post(
+            reverse("horarios:enviar_revision", args=[self.borrador.pk]), {"origen": "calendario"},
+        )
+        self.assertRedirects(envio, self.url)
+        self.borrador.refresh_from_db()
+        self.assertEqual(self.borrador.estado, "En revisión")
+        self.assertEqual(self.client.get(reverse("horarios:mi_horario")).context["horario"].pk, publicado.pk)
 
     def test_sin_choques_se_puede_enviar_y_vuelve_al_calendario(self):
         self.bloque(self.par_sw_1, self.doc_1, self.aula_1)

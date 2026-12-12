@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Horario {{ horario.carrera.nombre }} {{ periodo.codigo }} - SIPAD</title>
+  <style>
+    @page { size: A4 landscape; margin: 14mm; }
+    body { font-family: Arial, sans-serif; color: #222; margin: 0; padding: 16px; }
+    h1 { font-size: 20px; margin: 0 0 4px; color: #7b1530; }
+    p { margin: 0 0 12px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+    tr { break-inside: avoid; }
+    th, td { overflow-wrap: anywhere; border: 1px solid #999; padding: 6px 8px; vertical-align: top; text-align: left; }
+    thead th { background: #eee; }
+    .docente { color: #555; font-size: 11px; }
+    .aviso { margin-bottom: 12px; font-size: 13px; }
+    @media print { .aviso { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="aviso">En la ventana de impresión elige «Guardar como PDF». <button type="button" onclick="window.print()">Imprimir o guardar</button></div>
+  <h1>Horario publicado {{ periodo.codigo }}</h1>
+  <p>
+    {{ horario.carrera.nombre }} · Versión {{ horario.version }}
+    {% if nivel %}· Nivel {{ nivel }}{% endif %}
+    {% if paralelo %}· Paralelo {{ paralelo }}{% endif %}
+    {% for id, nombre in docentes %}{% if id == docente_id %}· Docente {{ nombre }}{% endif %}{% endfor %}
+    {% for id, codigo in aulas %}{% if id == aula_id %}· Aula {{ codigo }}{% endif %}{% endfor %}
+  </p>
+  {% if not total_bloques %}
+    <p>No hay clases con los filtros elegidos.</p>
+  {% else %}
+    <table aria-label="Horario semanal">
+      <thead>
+        <tr><th scope="col" style="width: 90px">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for fila in filas_semana %}
+          <tr>
+            <th scope="row">{{ fila.inicio|time:"H:i" }} - {{ fila.fin|time:"H:i" }}</th>
+            {% for celda in fila.celdas %}
+              <td>
+                {% for asig in celda %}
+                  <div>{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</div>
+                  <div class="docente">{{ asig.docente.nombres }}</div>
+                {% empty %}—{% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+  <script>window.addEventListener("load", function () { window.print(); });</script>
+</body>
+</html>

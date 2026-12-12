@@ -6,6 +6,7 @@ from academico.models import (
     Campus, Carrera, Curso, Departamento, Docente, Facultad, Institucion, Jornada, PeriodoAcademico, Recurso,
 )
 from demanda.models import Demanda, Paralelo
+from disponibilidad.models import DisponibilidadDocente
 from horarios.models import AsignacionHorario, Horario
 from .services import ajuste_horario_con_validacion
 
@@ -129,6 +130,39 @@ class AjusteHorarioConValidacionTests(TestCase):
             hora_inicio=time(10, 0),
             hora_fin=time(12, 0),
         )
+
+        DisponibilidadDocente.objects.bulk_create(
+            DisponibilidadDocente(
+                docente=self.docente_1, periodo=self.periodo, dia_semana=dia,
+                hora_inicio=time(7, 0), hora_fin=time(13, 0),
+            )
+            for dia in (1, 2)
+        )
+
+    def test_disponibilidad_contigua_acepta_el_bloque_completo(self):
+        franjas = DisponibilidadDocente.objects.filter(docente=self.docente_1, periodo=self.periodo, dia_semana=1)
+        franjas.update(hora_fin=time(10, 0))
+        DisponibilidadDocente.objects.create(
+            docente=self.docente_1, periodo=self.periodo, dia_semana=1,
+            hora_inicio=time(10, 0), hora_fin=time(11, 0),
+        )
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.id, nuevo_dia_semana=1,
+            nueva_hora_inicio=time(9, 0), nueva_hora_fin=time(11, 0),
+        )
+        self.assertTrue(resultado["guardado"])
+
+    def test_sin_disponibilidad_del_nuevo_docente_no_mueve_el_bloque(self):
+        resultado = ajuste_horario_con_validacion(
+            asignacion_id=self.asig_borrador_1.id, nuevo_dia_semana=1,
+            nueva_hora_inicio=time(9, 0), nueva_hora_fin=time(11, 0),
+            nuevo_docente_id=self.docente_2.id,
+        )
+        self.assertFalse(resultado["guardado"])
+        self.assertIn("no tiene disponibilidad", resultado["motivo"])
+        self.asig_borrador_1.refresh_from_db()
+        self.assertEqual(self.asig_borrador_1.docente, self.docente_1)
+        self.assertEqual(self.asig_borrador_1.hora_inicio, time(8, 0))
 
     def test_movimiento_valido_sin_choques_guarda_en_borrador(self):
         """Mover un bloque a una franja libre y desplazada parcialmente sobre sí misma debe guardar."""

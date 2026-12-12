@@ -6,7 +6,7 @@ Este anexo desarrolla el contexto, el dominio y el modelo entidad-relación de S
 
 ## Base y alcance
 
-Se utilizaron [el Documento Visión](Sprint1_Documento_Vision_SIPAD.pdf), secciones 1 a 6, y [el esquema SQL de referencia](../../db/schema.sql). Las figuras PNG existentes se conservan como referencia del documento original: [contexto](diagrama_contexto.png), [dominio](modelo_dominio.png) y [entidad-relación](diagrama_entidad_relacion.png).
+Se utilizaron [el Documento Visión](Sprint1_Documento_Vision_SIPAD.pdf), secciones 1 a 6, y [el esquema SQL de referencia](../examen_parcial_1/05_Base_de_Datos/schema.sql). Las figuras PNG existentes se conservan como referencia del documento original: [contexto](diagrama_contexto.png), [dominio](modelo_dominio.png) y [entidad-relación](diagrama_entidad_relacion.png).
 
 El dominio expresa conceptos y multiplicidades del negocio; el modelo relacional detalla las tablas, atributos, PK y FK del SQL. El SQL es una referencia de diseño: el README establece que las tablas ejecutables se crean mediante migraciones Django. Este anexo no certifica equivalencia con las migraciones ni realiza la revisión de modelos del Sprint 2 (SIPAD-46). La validación independiente del documento corresponde a SIPAD-22.
 

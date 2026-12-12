@@ -38,14 +38,14 @@
   <!-- TAB CAMPUS -->
   {% if tab == 'campus' %}
     <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de campus" tabindex="0">
-      <table class="table table-hover align-middle">
+      <table aria-label="Tabla de campus" class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Código</th>
-            <th>Nombre</th>
-            <th>Ciudad</th>
-            <th>Institución</th>
-            <th class="text-end">Acciones</th>
+            <th scope="col">Código</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Ciudad</th>
+            <th scope="col">Institución</th>
+            <th scope="col" class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -57,7 +57,7 @@
             <td>{{ item.institucion.nombre }}</td>
             <td class="text-end">
               <a href="{% url 'academico:campus_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:campus_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar el campus?');">
+              <form method="post" action="{% url 'academico:campus_eliminar' item.pk %}" class="d-inline" data-confirmar="¿Eliminar el campus?" data-confirmar-boton="Eliminar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>
@@ -73,14 +73,14 @@
   <!-- TAB FACULTADES -->
   {% elif tab == 'facultades' %}
     <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de facultades" tabindex="0">
-      <table class="table table-hover align-middle">
+      <table aria-label="Tabla de facultades" class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Código</th>
-            <th>Facultad</th>
-            <th>Institución</th>
-            <th>Carreras</th>
-            <th class="text-end">Acciones</th>
+            <th scope="col">Código</th>
+            <th scope="col">Facultad</th>
+            <th scope="col">Institución</th>
+            <th scope="col">Carreras</th>
+            <th scope="col" class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -92,7 +92,7 @@
             <td>{{ item.total_carreras }}</td>
             <td class="text-end">
               <a href="{% url 'academico:facultad_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:facultad_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la facultad?');">
+              <form method="post" action="{% url 'academico:facultad_eliminar' item.pk %}" class="d-inline" data-confirmar="¿Eliminar la facultad?" data-confirmar-boton="Eliminar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
               </form>
@@ -108,15 +108,15 @@
   <!-- TAB CARRERAS -->
   {% else %}
     <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de carreras" tabindex="0">
-      <table class="table table-hover align-middle">
+      <table aria-label="Tabla de carreras" class="table table-hover align-middle">
         <thead class="table-light">
           <tr>
-            <th>Código</th>
-            <th>Carrera</th>
-            <th>Facultad</th>
-            <th>Modalidad</th>
-            <th>Planes</th>
-            <th class="text-end">Acciones</th>
+            <th scope="col">Código</th>
+            <th scope="col">Carrera</th>
+            <th scope="col">Facultad</th>
+            <th scope="col">Modalidad</th>
+            <th scope="col">Planes</th>
+            <th scope="col" class="text-end">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -129,7 +129,7 @@
             <td><span class="badge bg-info text-dark">{{ item.total_planes }}</span></td>
             <td class="text-end">
               <a href="{% url 'academico:carrera_editar' item.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-              <form method="post" action="{% url 'academico:carrera_eliminar' item.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la carrera?');">
+              <form method="post" action="{% url 'academico:carrera_eliminar' item.pk %}" class="d-inline" data-confirmar="¿Eliminar la carrera?" data-confirmar-boton="Eliminar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm" {% if item.total_planes > 0 %}title="Tiene planes de estudio asociados"{% endif %}>
                   Eliminar

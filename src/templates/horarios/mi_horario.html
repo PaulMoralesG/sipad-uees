@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Mi horario - SIPAD{% endblock %}
+
+{% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Mi horario</div>{% endblock %}
+
+{% block content %}
+<style>
+  .filtros-horario select { width: auto; max-width: 100%; padding: 7px 36px 7px 10px; }
+  .calendario-semana { min-width: 760px; }
+  .calendario-semana td { border-right: 1px solid #ddd; }
+  .calendario-semana .bloque + .bloque { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ccc; }
+  .tarjeta-bloque { border: 1px solid #d5d5d5; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .dias-movil button { flex: 1; background: #fff; color: var(--vino); border: 0; border-right: 1.5px solid var(--vino); padding: 8px 2px; }
+  .dias-movil button:last-child { border-right: 0; }
+  .dias-movil button[aria-pressed="true"] { background: #cfe0fa; font-weight: 700; }
+  .dias-movil { border: 1.5px solid var(--vino); border-radius: 6px; overflow: hidden; }
+  @media (max-width: 991.98px) {
+    .filtros-horario select { width: 100%; }
+    .pdf-movil .btn { width: 100%; }
+  }
+</style>
+
+<div class="container-fluid p-0">
+  {% if sin_ficha %}
+    <h1 class="h2 fw-bold mb-3">Mi horario</h1>
+    <div class="alert alert-warning" role="status">Tu cuenta no tiene carrera y nivel asignados. Pide a Administración que registre tu ficha de estudiante para consultar tu horario.</div>
+  {% elif not horario %}
+    <h1 class="h2 fw-bold mb-3">Mi horario</h1>
+    <div class="alert alert-info" role="status">Todavía no hay un horario publicado{% if alcance %} para tu carrera{% endif %}. Cuando el director de carrera lo apruebe y se publique, podrás consultarlo aquí.</div>
+  {% else %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h1 class="h2 fw-bold mb-0"><span class="d-none d-lg-inline">Horario publicado {{ periodo.codigo }}</span><span class="d-lg-none">Mi horario</span></h1>
+      <a class="btn btn-primary d-none d-lg-inline-block" href="{{ enlace_pdf }}">&#8595; Descargar PDF</a>
+    </div>
+    <p class="text-muted mb-3 d-lg-none">Horario publicado {{ periodo.codigo }} · Versión {{ horario.version }}</p>
+
+    {% if alcance %}
+      <p class="mb-2" data-alcance-estudiante><strong>Carrera:</strong> {{ horario.carrera.nombre }} · <strong>Nivel:</strong> {{ nivel|default:alcance.nivel }}</p>
+    {% endif %}
+    <form method="get" class="filtros-horario row g-2 align-items-center mb-3">
+      {% if not alcance %}
+      <div class="col-12 col-lg-auto">
+        <select name="carrera" class="form-select" aria-label="Carrera" onchange="this.form.nivel.value = ''; this.form.paralelo.value = ''; this.form.docente.value = ''; this.form.aula.value = ''; this.form.submit()">
+          {% for h in horarios %}
+            <option value="{{ h.carrera_id }}" {% if h.pk == horario.pk %}selected{% endif %}>Carrera: {{ h.carrera.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-auto">
+        <select name="nivel" class="form-select" aria-label="Nivel" onchange="this.form.submit()">
+          <option value="">Nivel: Todos</option>
+          {% for n in niveles %}<option value="{{ n }}" {% if n == nivel %}selected{% endif %}>Nivel: {{ n }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="col-6 col-lg-auto">
+        <select name="paralelo" class="form-select" aria-label="Paralelo" onchange="this.form.submit()">
+          <option value="">Paralelo: Todos</option>
+          {% for p in paralelos %}<option value="{{ p }}" {% if p == paralelo %}selected{% endif %}>Paralelo: {{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-lg-auto">
+        <select name="docente" class="form-select" aria-label="Docente" onchange="this.form.submit()">
+          <option value="">Docente: Todos</option>
+          {% for id, nombre in docentes %}<option value="{{ id }}" {% if id == docente_id %}selected{% endif %}>Docente: {{ nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-lg-auto">
+        <select name="aula" class="form-select" aria-label="Aula" onchange="this.form.submit()">
+          <option value="">Aula: Todas</option>
+          {% for id, codigo in aulas %}<option value="{{ id }}" {% if id == aula_id %}selected{% endif %}>Aula: {{ codigo }}</option>{% endfor %}
+        </select>
+      </div>
+      <noscript><div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Filtrar</button></div></noscript>
+    </form>
+
+    {% if not total_bloques %}
+      <p class="text-center text-muted py-4">No hay clases con los filtros elegidos.</p>
+    {% else %}
+      <div class="d-none d-lg-block">
+        <div class="table-responsive tabla-desplazable" role="region" aria-label="Horario semanal" tabindex="0">
+          <table aria-label="Horario semanal" class="table tabla-fija calendario-semana align-middle">
+            <thead>
+              <tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+              {% for fila in filas_semana %}
+                <tr>
+                  <th scope="row" class="fw-normal text-nowrap">{{ fila.inicio|time:"H:i" }} - {{ fila.fin|time:"H:i" }}</th>
+                  {% for celda in fila.celdas %}
+                    <td>
+                      {% for asig in celda %}
+                        <div class="bloque">
+                          <span>{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</span>
+                          <div class="small text-muted">{{ asig.docente.nombres }}</div>
+                        </div>
+                      {% empty %}—{% endfor %}
+                    </td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="d-lg-none">
+        <div class="dias-movil d-none mb-3" role="group" aria-label="Día de la semana">
+          {% for dia in dias_semana %}
+            <button type="button" data-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}" aria-pressed="{% if dia.codigo == dia_activo %}true{% else %}false{% endif %}">{{ dia.corto }}</button>
+          {% endfor %}
+        </div>
+        {% for dia in dias_semana %}
+          <section data-panel-dia="{{ dia.codigo }}" aria-label="{{ dia.nombre }}">
+            <h2 class="h6 fw-bold titulo-dia">{{ dia.nombre }}</h2>
+            {% for asig in dia.bloques %}
+              <div class="tarjeta-bloque">
+                <div class="small fw-bold" style="color: var(--vino)">{{ asig.hora_inicio|time:"H:i" }} - {{ asig.hora_fin|time:"H:i" }}</div>
+                <div class="fw-bold">{{ asig.paralelo.demanda.curso.nombre }} ({{ asig.paralelo.codigo }}) · {{ asig.recurso.codigo }}</div>
+                <div class="small">{{ asig.docente.nombres }}</div>
+              </div>
+            {% empty %}
+              <p class="text-muted">Sin clases este día.</p>
+            {% endfor %}
+          </section>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="d-lg-none pdf-movil mt-2">
+      <a class="btn btn-primary" href="{{ enlace_pdf }}">&#8595; Descargar PDF</a>
+      <p class="small fst-italic text-muted mt-2">El PDF aplica los filtros seleccionados.</p>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+  (function () {
+    var selector = document.querySelector(".dias-movil");
+    if (!selector) { return; }
+    var botones = Array.from(selector.querySelectorAll("button"));
+    function mostrar(dia) {
+      botones.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.dia === dia)); });
+      document.querySelectorAll("[data-panel-dia]").forEach(function (panel) {
+        panel.hidden = panel.dataset.panelDia !== dia;
+        panel.querySelector(".titulo-dia").classList.add("visually-hidden");
+      });
+    }
+    botones.forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.dia); }); });
+    selector.classList.remove("d-none");
+    selector.classList.add("d-flex");
+    mostrar("{{ dia_activo }}");
+  })();
+</script>
+{% endblock %}

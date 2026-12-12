@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Período y jornadas - SIPAD{% endblock %}
+{% block title %}{% if ventana %}{{ ventana.titulo }} · {% elif editando %}{% if periodo %}Editar período {{ periodo.codigo }}{% else %}Nuevo período académico{% endif %} · {% endif %}Período y jornadas - SIPAD{% endblock %}
 
 {% block migas %}<div class="migas"><a href="{% url 'inicio' %}">Inicio</a> / Período y jornadas</div>{% endblock %}
 
@@ -77,8 +77,8 @@
   {% else %}
     <div class="d-none d-lg-block">
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de jornadas y franjas" tabindex="0">
-        <table class="table tabla-fija table-hover align-middle">
-          <thead><tr><th>Jornada</th><th>Franja</th><th>Hora inicio</th><th>Hora fin</th><th>Acciones</th></tr></thead>
+        <table aria-label="Tabla de jornadas y franjas" class="table tabla-fija table-hover align-middle">
+          <thead><tr><th scope="col">Jornada</th><th scope="col">Franja</th><th scope="col">Hora inicio</th><th scope="col">Hora fin</th><th scope="col">Acciones</th></tr></thead>
           <tbody>
             {% for jornada in jornadas %}
               {% for franja in jornada.franjas.all %}
@@ -89,7 +89,7 @@
                   <td>{{ franja.hora_fin|time:"H:i" }}</td>
                   <td class="text-nowrap">
                     <a class="btn btn-outline-primary btn-sm" href="{% url 'academico:franja_editar' franja.pk %}">Editar</a>
-                    <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la franja?');">
+                    <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}" class="d-inline" data-confirmar="¿Eliminar la franja?" data-confirmar-boton="Eliminar">
                       {% csrf_token %}
                       <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
                     </form>
@@ -121,7 +121,7 @@
                 <span>Franja {{ forloop.counter }}: {{ franja.hora_inicio|time:"H:i" }}–{{ franja.hora_fin|time:"H:i" }}</span>
                 <span class="d-flex gap-2">
                   <a class="btn btn-outline-primary btn-sm" href="{% url 'academico:franja_editar' franja.pk %}">Editar</a>
-                  <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}" onsubmit="return confirm('¿Eliminar la franja?');">
+                  <form method="post" action="{% url 'academico:franja_eliminar' franja.pk %}" data-confirmar="¿Eliminar la franja?" data-confirmar-boton="Eliminar">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
                   </form>

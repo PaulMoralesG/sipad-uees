@@ -1,5 +1,5 @@
 {% if horario.estado == "Borrador" and puede_enviar_revision %}
-  <form method="post" action="{% url 'horarios:enviar_revision' horario.pk %}" class="envio-revision">
+  <form method="post" action="{% url 'horarios:enviar_revision' horario.pk %}" class="envio-revision" data-confirmar="¿Enviar a aprobación el horario de {{ horario.carrera.nombre }} (versión {{ horario.version }})? Pasará a «En revisión» y el director de carrera deberá decidir." data-confirmar-boton="Enviar" data-confirmar-estilo="primary">
     {% csrf_token %}
     <input type="hidden" name="origen" value="{{ origen }}">
     {% if tiene_choques %}

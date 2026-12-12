@@ -31,7 +31,10 @@
       <h1 class="h2 fw-bold mb-0">Calendario de horario</h1>
       <span class="badge bg-warning text-dark fs-6" role="status">Estado: {{ horario.estado }}</span>
     </div>
-    <div class="d-none d-lg-block">{% include "horarios/_envio.html" with origen="calendario" posicion="arriba" %}</div>
+    <div class="d-none d-lg-flex flex-wrap align-items-center gap-2">
+      {% if horario.estado == "Borrador" and puede_ajustar %}<a class="btn btn-outline-secondary" href="{% url 'horarios:ajuste' horario.pk %}">Ajustar horario</a>{% endif %}
+      {% include "horarios/_envio.html" with origen="calendario" posicion="arriba" %}
+    </div>
   </div>
   <p class="text-muted mb-3">{{ horario.carrera.nombre }} · {{ horario.periodo.codigo }} · Versión {{ horario.version }} · <a href="{% url 'horarios:index' %}?horario_id={{ horario.pk }}">Ver propuesta</a></p>
 
@@ -72,7 +75,7 @@
   {% else %}
     <div class="d-none d-lg-block">
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Calendario semanal" tabindex="0">
-        <table class="table tabla-fija calendario-semana align-middle">
+        <table aria-label="Calendario semanal" class="table tabla-fija calendario-semana align-middle">
           <thead>
             <tr><th scope="col">Hora</th>{% for dia in dias_semana %}<th scope="col">{{ dia.nombre }}</th>{% endfor %}</tr>
           </thead>
@@ -125,8 +128,8 @@
     <div class="d-none d-lg-block detalle-choques">
       <h2 class="h5 mt-4">Detalle de choques</h2>
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Tabla de detalle de choques" tabindex="0">
-        <table class="table tabla-fija align-middle">
-          <thead><tr><th>Tipo</th><th>Dónde</th><th>Detalle</th></tr></thead>
+        <table aria-label="Tabla de detalle de choques" class="table tabla-fija align-middle">
+          <thead><tr><th scope="col">Tipo</th><th scope="col">Dónde</th><th scope="col">Detalle</th></tr></thead>
           <tbody>
             {% for fila in filas_choques %}
               <tr><td>{{ fila.tipo }}</td><td class="text-nowrap">{{ fila.donde }}</td><td>{{ fila.detalle }}</td></tr>
@@ -137,7 +140,10 @@
     </div>
   {% endif %}
 
-  <div class="d-lg-none envio-movil mt-2">{% include "horarios/_envio.html" with origen="calendario" posicion="abajo" %}</div>
+  <div class="d-lg-none envio-movil mt-2">
+    {% if horario.estado == "Borrador" and puede_ajustar %}<a class="btn btn-outline-secondary mb-2" href="{% url 'horarios:ajuste' horario.pk %}">Ajustar horario</a>{% endif %}
+    {% include "horarios/_envio.html" with origen="calendario" posicion="abajo" %}
+  </div>
 </div>
 
 <script>

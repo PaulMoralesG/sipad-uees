@@ -41,7 +41,7 @@ git push -u origin feature/SIPAD-23-login
 
 5. En GitHub abre un **Pull Request** de tu rama hacia `develop`, con título `SIPAD-23 Iniciar sesión`.
 6. **Alejandro** (QA) lo prueba y comenta; **Paúl** lo aprueba e integra. Si el PR es de Alejandro, lo revisa Paúl.
-7. En Jira mueve tu historia: **En curso** al crear la rama → **In Review** al abrir el PR → **Listo** al integrarse.
+7. En Jira mueve tu historia: **En curso** al crear la rama → **En revisión** al abrir el PR → **Finalizada** al integrarse, aprobada por QA y desplegada en Render.
 
 ## Reglas
 

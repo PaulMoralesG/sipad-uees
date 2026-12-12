@@ -55,7 +55,7 @@
       </div>
 
       <div class="table-responsive tabla-desplazable" role="region" aria-label="Grilla semanal" tabindex="0">
-        <table class="table table-bordered table-hover align-middle tabla-fija grilla" data-activo="1">
+        <table aria-label="Grilla semanal" class="table table-bordered table-hover align-middle tabla-fija grilla" data-activo="1">
           <thead>
             <tr>
               <th scope="col">Hora</th>
@@ -87,8 +87,8 @@
       <h2 class="h5 mt-4">Franjas con otro horario</h2>
       <p class="text-muted">Cuentan en tus horas marcadas y bloquean las casillas que ocupan.</p>
       <div class="table-responsive">
-        <table class="table table-hover align-middle">
-          <thead><tr><th>Día</th><th>Hora inicio</th><th>Hora fin</th><th class="text-end">Acciones</th></tr></thead>
+        <table class="table table-hover align-middle" aria-label="Franjas con otro horario">
+          <thead><tr><th scope="col">Día</th><th scope="col">Hora inicio</th><th scope="col">Hora fin</th><th scope="col" class="text-end">Acciones</th></tr></thead>
           <tbody>
             {% for f in franjas_otras %}
               <tr>
@@ -98,7 +98,7 @@
                 <td class="text-end">
                   {% if plazo_abierto %}
                     <a href="{% url 'disponibilidad:franja_editar' f.pk %}" class="btn btn-outline-primary btn-sm">Editar</a>
-                    <form method="post" action="{% url 'disponibilidad:franja_eliminar' f.pk %}" class="d-inline" onsubmit="return confirm('¿Eliminar la franja?');">
+                    <form method="post" action="{% url 'disponibilidad:franja_eliminar' f.pk %}" class="d-inline" data-confirmar="¿Eliminar la franja?" data-confirmar-boton="Eliminar">
                       {% csrf_token %}
                       <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
                     </form>

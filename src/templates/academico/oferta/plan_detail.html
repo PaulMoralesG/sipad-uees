@@ -10,9 +10,9 @@
   <p>{{ plan.carrera.nombre }} · {{ plan.anio_vigencia }} · {{ plan.estado }}</p>
 
   <div class="table-responsive tabla-desplazable" role="region" aria-label="Cursos asociados al plan" tabindex="0">
-    <table class="table align-middle">
+    <table aria-label="Cursos asociados al plan" class="table align-middle">
       <thead>
-        <tr><th>Curso</th><th>Nivel</th><th>Carácter</th><th class="text-end">Acciones</th></tr>
+        <tr><th scope="col">Curso</th><th scope="col">Nivel</th><th scope="col">Carácter</th><th scope="col" class="text-end">Acciones</th></tr>
       </thead>
       <tbody>
         {% for vinculo in vinculos %}
@@ -21,7 +21,7 @@
             <td>{{ vinculo.nivel }}</td>
             <td>{% if vinculo.obligatorio %}Obligatorio{% else %}Optativo{% endif %}</td>
             <td class="text-end">
-              <form method="post" action="{% url 'academico:plan_desvincular_curso' plan.pk vinculo.pk %}">
+              <form method="post" action="{% url 'academico:plan_desvincular_curso' plan.pk vinculo.pk %}" data-confirmar="¿Quitar el curso {{ vinculo.curso }} de este plan? El curso no se elimina." data-confirmar-boton="Quitar">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
               </form>

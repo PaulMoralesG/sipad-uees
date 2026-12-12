@@ -137,12 +137,12 @@
 }
 
 .login-field input::placeholder {
-  color: #777;
+  color: #666;
   opacity: 1;
 }
 
 .login-field input:focus-visible {
-  outline: 3px solid rgb(121 22 50 / 24%);
+  outline: 3px solid var(--marron);
   outline-offset: 1px;
   border-color: var(--marron);
 }
@@ -220,7 +220,7 @@
 }
 
 .auth-form input:focus-visible {
-  outline: 3px solid rgb(121 22 50 / 24%);
+  outline: 3px solid var(--marron);
   outline-offset: 1px;
   border-color: var(--marron);
 }
@@ -386,3 +386,10 @@
     transition: none;
   }
 }
+
+/* Accesibilidad base (SIPAD-148): enlace para saltar al contenido y foco visible en todos los controles */
+.saltar-contenido { position: absolute; left: 8px; top: -64px; z-index: 2000; background: #fff; color: #791632; border: 2px solid #791632; border-radius: 6px; padding: 8px 14px; font-weight: 700; text-decoration: none; }
+.saltar-contenido:focus, .saltar-contenido:focus-visible { top: 8px; outline: 3px solid #791632; outline-offset: 2px; }
+main:focus { outline: 0; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #791632; outline-offset: 2px; }
+.login-header a:focus-visible { outline-color: #fff; }
