@@ -19,6 +19,7 @@ SIPAD centraliza la información académica (carreras, planes de estudio, cursos
 | Documentación del Sprint 2 | [`docs/sprint2/`](docs/sprint2/) |
 | Documentación del Sprint 3 | [`docs/sprint3/`](docs/sprint3/README.md) |
 | Documentación del Sprint 4 | [`docs/sprint4/`](docs/sprint4/README.md) |
+| Cómo retomar el proyecto | [`docs/RETOMAR_PROYECTO.md`](docs/RETOMAR_PROYECTO.md) |
 | Sistema publicado (Render) | https://sipad-r58s.onrender.com |
 
 ## Equipo y módulos
@@ -117,16 +118,17 @@ src/
 
 Fuera de `src/`: `db/` (script de migraciones), `docs/` (entregables por Sprint), `tools/diagramas/` (generador de diagramas UML y E-R) y `render.yaml` (despliegue). La API del horario está en `horarios/api*.py` y las pruebas viven junto a cada módulo (`test_*.py`); no existen carpetas `src/api` ni `tests/` aparte. `reportes/` y `notificaciones/` están creadas como módulos base.
 
-## Estado actual (Sprint 4, al 10/12/2026)
+## Estado final (al 12/12/2026)
 
-Resumen de lo integrado en `develop` durante el Sprint 4. El código se congeló el 10/12 con el merge del PR #134 (`18d4aa2`). El detalle de cada tarea está en el [tablero de Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1) y los documentos del Sprint en [`docs/sprint4/`](docs/sprint4/README.md).
+El MVP quedó entregado y el Sprint 4 cerrado el 11/12/2026 con sus 26 tareas finalizadas en [Jira](https://sipad-uees.atlassian.net/jira/software/projects/SIPAD/boards/1). Para continuar el proyecto, empieza por [`docs/RETOMAR_PROYECTO.md`](docs/RETOMAR_PROYECTO.md). Los documentos del Sprint están en [`docs/sprint4/`](docs/sprint4/README.md), incluido el [manual de usuario](docs/sprint4/manual/).
 
-| Ya integrado en `develop` | En curso o pendiente de cierre |
+| Integrado | Detalle |
 | --- | --- |
-| HU12: ajuste manual del horario. HU13: envío a aprobación, aprobación o rechazo (con observación) y publicación. HU14: consulta de «Mi horario», con el estudiante limitado a la carrera y el nivel de su ficha en pantalla, PDF y API (SIPAD-153, PR #134 y #137) | SIPAD-110: informe de las pruebas integrales, en revisión en el PR #116 |
-| Descarga del horario publicado como PDF desde el servidor (SIPAD-131, PR #133) y resaltado único del menú lateral (SIPAD-155, PR #136) | SIPAD-111: documentos finales (Documento Visión, Informe y formatos), en revisión en el PR #131 |
-| Flujo del horario: Borrador → En revisión → Aprobado o Rechazado → Publicado. Enviar y publicar corresponde a Coordinación y Administración; aprobar o rechazar, a la Dirección de carrera y Administración | SIPAD-152: guía rápida de usuario por perfil. SIPAD-112 y SIPAD-89: exposición final y entrega en Blackboard |
-| La suite del proyecto cuenta con 350 pruebas en `18d4aa2`, sin fallos (QA, 10/12/2026) | Límites conocidos aprobados por el PO: importación desde Excel en el backlog (SIPAD-151) y Dirección con consulta de demanda y generación fuera de sus carreras (SIPAD-154) |
+| HU12 a HU14 | Ajuste manual del horario; envío a aprobación, aprobación o rechazo (con observación) y publicación; consulta de «Mi horario» con el estudiante limitado a la carrera y el nivel de su ficha en pantalla, PDF y API (SIPAD-153, PR #134 y #137) |
+| Mejoras finales | Descarga directa del PDF de Mi horario (SIPAD-131, PR #133) y resaltado único del menú lateral (SIPAD-155, PR #136) |
+| Flujo del horario | Borrador → En revisión → Aprobado o Rechazado → Publicado. Enviar y publicar corresponde a Coordinación y Administración; aprobar o rechazar, a la Dirección de carrera y Administración |
+| Pruebas | Suite automatizada sin fallos y pruebas integrales del flujo completo en Render ([informe](docs/sprint4/pruebas_integrales.md)) |
+| Límites conocidos | Importación desde Excel en el backlog (SIPAD-151) y Dirección con consulta de demanda y generación fuera de sus carreras (SIPAD-154), aprobados por el Product Owner |
 
 ## Estado del Sprint 3 (al 30/11/2026)
 
